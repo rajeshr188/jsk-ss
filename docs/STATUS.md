@@ -2,6 +2,47 @@
 
 ## Current milestone
 
+**15 November 2026 - lean single-host PostgreSQL candidate, local evaluation.**
+Active branch `agent/lean-single-host` is based on the separate resize-evidence
+branch. The owner wants to remove the remaining managed database charge while
+retaining the 1 GB Nanode if capacity permits. Read-only measurements found about
+24 MB of database data, web working set 276.6 MiB, Caddy 22.86 MiB and 384 MiB host
+available RAM. Web cgroup peak since 31 October was about 547 MiB including charged
+cache, with zero recorded container OOM kills. The earlier outage was during an
+on-host build/preflight sequence; it is not proof that ordinary service needs 2 GB.
+
+Prepared a separate, inactive Compose candidate (one worker/two threads; bounded
+web/DB/Caddy containers; verified DB TLS; least-privileged app role; external data
+volume), a custom PostgreSQL/pgBackRest image, serialized maintenance helper and
+configuration guards. [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md)
+and **FW-PROD-010** in MVP_PLAN/FUTURE_WORK track the decision and remaining gates.
+Production Compose, Django financial services/models and schema are unchanged.
+
+The corrected one-worker synthetic lab passed under a shared **768 MiB/no swap/
+one CPU** limit, peaking at **615.1 MiB**, zero limit hits/OOM events. It passed five
+established financial tests (including 20 family/denomination/channel journeys,
+concurrency and migration guards), HTTP reads, integrity jobs, a 12 MP rendition,
+encrypted backup, named PITR with later committed data excluded, financial row-hash
+comparisons and restored-server restart. The separate PostgreSQL wrapper smoke
+passed at 256 MiB with read-only root, verified TLS/least privilege, encrypted
+backup and container-replacement data persistence. Comparison details are in TESTING.
+The two-worker workload peaked at **728.1 MiB**, zero swap/OOM; its five financial
+tests, HTTP bursts, image and backup passed. Its first restore assertion ran while
+PostgreSQL was still replaying WAL in read-only mode. The readiness probe now waits
+for promotion; a fresh constrained recovery-only continuation passed the named
+target, row hashes, integrity checks and restart. The original failed harness report
+is retained separately, not rewritten as a green full run. Five local guard tests,
+final Compose preflight and Bash/Python syntax checks pass. Synthetic containers
+and volumes were removed after retaining evidence; unrelated Docker workloads remain.
+
+This is a Docker-cgroup feasibility result, not whole-host/production acceptance.
+Actual three-container bounds with sustained traffic, private-R2 recovery, alerts,
+off-host key custody, approved RPO/RTO and a reviewed cutover remain. No production
+write/config change, managed-cluster deletion, paid provisioning, hosted CI or
+GitHub push occurred. PR #83's Actions-spend deferral is unchanged. Last verified
+production remains `a41e727`; global payment pause was true at the resize checkpoint,
+and no later reopening has been independently confirmed.
+
 **15 November 2026 - owner-reported single-node database resize; application verification passed.**
 The owner confirmed resizing `postgres-jsk` (513047), Chennai, from three Nanode
 1 GB PostgreSQL nodes to one after enabling the global payment pause. The recovery

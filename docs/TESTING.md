@@ -1,5 +1,130 @@
 # Testing
 
+## Local small-host capacity and recovery evaluation - 15 November 2026
+
+This evaluates `FW-PROD-010`; it does not deploy self-hosted PostgreSQL. The runtime
+baseline is the existing SES application `a41e727`, local image
+`sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+Lab PostgreSQL is 18.6/bookworm, base digest
+`f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5`;
+Caddy is the existing pinned 2.11.4. All builds run on the workstation.
+
+The all-in-one **instrumentation image is not the production architecture**.
+One cgroup shares 768 MiB/no swap/one CPU across PostgreSQL, Caddy, Gunicorn, two
+synthetic HTTPS clients, maintenance, image processing, transaction tests and
+backup/recovery. No host mounts, published ports, Docker socket or external network
+are allowed. Random local credentials and fictional customers are generated;
+no developer/production `.env` is read. SMTP is locmem, payment APIs cannot leave
+the network namespace, and no production snapshot/customer export is used.
+
+Reproduce on a development machine with Docker; choose fresh names, never an
+existing production container. Use an approved local app image matching the tests.
+Do not run this, image builds or the full test suite on the serving Nanode.
+
+```bash
+docker build -f deploy/capacity/Dockerfile \
+  --build-arg APP_IMAGE=YOUR_APPROVED_LOCAL_APP_IMAGE -t jsk-capacity:single-host .
+docker run --name jsk-capacity-candidate-FRESH_SUFFIX \
+  --label com.jsk.synthetic-capacity=true --network none \
+  --memory 768m --memory-swap 768m --cpus 1 --pids-limit 256 \
+  jsk-capacity:single-host --synthetic-local --workers 1
+docker cp jsk-capacity-candidate-FRESH_SUFFIX:/capacity/report.json ./candidate-report.json
+```
+
+Repeat sequentially with another fresh name and `--workers 2`; keep the app/lab
+images, workload and resource limits fixed. Retain structured reports and logs
+outside Git. Inspect the synthetic label before removing only those exact stopped
+containers; do not prune unrelated images, containers or volumes. Reports contain
+synthetic operational data but omit login cookies/provider credentials.
+
+The seed has 15 customers, 14 agreements and 33 genuine service-created synthetic
+cash contributions. The HTTP paths include owner dashboard/contributions/customers/
+exceptions and customer documents/statement. Jobs run eight existing integrity
+commands plus the enabled reminder command (zero delivery candidates). Financial
+tests use a **second disposable test database**, normal hashing and the original
+BuilderActivation and BenefitReplacementTransaction assertions, including actual
+transaction/concurrency and migration round-trip checks. Only established external
+API/time mocks remain. Test-only CREATEDB permission is not the production app role.
+Each HTTP phase is a short 27-request/two-client burst, not continuous endurance
+traffic throughout the longer job/test operation. Sustained traffic under the
+actual three-container caps remains a separate acceptance check.
+
+The remaining phases process a 12-megapixel JPEG into an 800x600 Wagtail rendition,
+take an encrypted pgBackRest full backup while serving HTTPS, archive/retrieve WAL,
+restore to a named recovery point (earlier committed marker present; later committed
+marker absent), compare every retained schemes-model row hash and restart the
+restored server. The repository here is **local encrypted POSIX storage**, not R2.
+It verifies mechanisms, not off-host durability, bucket privacy or achieved host-loss
+RPO/RTO. Filesystem rendition creation is not a production R2 upload test.
+
+Separately, `deploy/capacity/postgres_smoke.py --synthetic-local --output-dir
+IGNORED_SCRATCH_DIRECTORY` verifies the custom PostgreSQL wrapper under a read-only
+root, 256 MiB/no swap, no published ports/external network, a separate least-privileged
+TLS app role, encrypted backup and replacement using the same named data volume.
+First build `deploy/postgres/Dockerfile` with `POSTGRES_BASE` set to the exact reviewed
+PostgreSQL digest and tag `jsk-postgres:single-host-candidate`. The helper creates and
+removes only its own randomly named labelled container/volume; no existing database
+is used. It retains its report and synthetic recovery material in the scratch path.
+
+Local guard verification: `python -m unittest django_project.tests.test_single_host -v`
+passes all five tests, including promotion-aware recovery readiness, secret-safe CLI errors, TLS/role isolation, backup/media separation,
+Compose numeric/string byte limits, public-port refusal and durable external volume.
+Actual Compose JSON renders successfully and its current limits sum to 688 MiB.
+The PostgreSQL wrapper smoke passes verified TLS/least privilege, encrypted backup
+and container-replacement persistence. Completed bounded results follow.
+
+Corrected candidate run `jsk-capacity-candidate-v3-20261115` passed, with lab image
+`sha256:06a0025292b8b586858294004dcbe31da8e4af8582aa31d75283006791d85aa9`.
+Elapsed 421.905s, shared peak 644,976,640 bytes (**615.1 MiB**), no swap and zero
+`memory.events` max/OOM/kill events. Five tests passed; total test-runner operation
+260.604s including test-database setup/teardown. Four HTTP bursts totalled 108
+successful responses; maximum observed response 0.0722s. These are local synthetic
+latencies, not end-user or production performance. Image rendition took 0.429s,
+encrypted full backup 25.769s, named PITR plus restored integrity checks 35.769s.
+All retained schemes-model hashes matched and restored-server restart persisted.
+Raw report is retained in ignored workstation scratch as
+`jsk-capacity-candidate-report.json`; retain it before deleting that synthetic lab.
+
+Development attempts are not acceptance: an initial seed omitted new historical
+identity fields, a second lacked the local reminder-base URL, and a third passed
+its five financial tests but failed JSON serialization of the runner method.
+Those harness defects were corrected without weakening the original assertions.
+Only the complete corrected one-worker run above is accepted as a full end-to-end
+pass; the split two-worker results follow.
+
+Same-image two-worker comparison `jsk-capacity-baseline-v2-20261115` passed its five
+financial tests (309.004s including setup/teardown), 108 HTTP responses (maximum
+0.076s), 12 MP rendition (0.419s) and encrypted backup (23.158s). Shared peak was
+763,441,152 bytes (**728.1 MiB**), with zero swap/limit hits/OOM events. Its initial
+PITR verification failed because `pg_isready` accepted read-only connections before
+WAL replay reached the named target; the marker table was not yet present. This
+was a readiness race, not an OOM or failed financial assertion. Keep its original
+failed report as `jsk-capacity-baseline-initial-report.json`.
+
+The probe now waits for `NOT pg_is_in_recovery()` before reading restored rows;
+a dedicated guard test covers repeated read-only responses followed by promotion.
+To avoid repeating the already-passed expensive tests, a **separate recovery-only
+continuation** copied the stopped synthetic source/repository to a fresh network-none,
+768 MiB/no-swap/one-CPU container. It verified both markers on the source, restored
+again to the named target, verified only the earlier marker, compared financial
+hashes, ran integrity/reminder checks and restarted successfully. Recovery plus
+checks took 24.036s; continuation peak 297,377,792 bytes (283.6 MiB), no swap/OOM.
+This is retained as `jsk-capacity-recovery-report.json`, not substituted for the
+original baseline report. No single clean rerun of the entire final two-worker
+harness is claimed. The workload memory comparison uses the same original image;
+the recovery continuation uses the corrected probe. It is a single-run observation,
+not a statistically controlled throughput or speedup result.
+
+After collecting reports/logs, all six stopped synthetic lab containers were label-
+verified and removed. The wrapper helper removed its own temporary database volumes.
+Unrelated Docker workloads/volumes were preserved. Reusable local images remain;
+no registry upload, hosted CI, cloud resources or production changes occurred.
+
+Before production acceptance, separately test the actual three-container limits,
+private-R2 backup and clean replacement restore, alerts, proposed RPO/RTO, source
+roles/extensions and final cutover/forward recovery. This bounded local run does
+not replace full release CI; the owner's hosted-CI spend deferral remains intact.
+
 ## SES source publication scope - 31 October 2026
 
 The publication branch has the same three changed runtime string constants and

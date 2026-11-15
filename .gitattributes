@@ -1,0 +1,3 @@
+# Bash entrypoints must also work when checked out on a Windows builder.
+deploy/*.sh text eol=lf
+deploy/postgres/*.sh text eol=lf

@@ -1,0 +1,22 @@
+# Protected file on the host, never source control. Bucket must be PRIVATE,
+# separate from CMS media. Retain the encryption key outside the serving host.
+[global]
+repo1-type=s3
+repo1-path=/jsk-postgres
+repo1-s3-endpoint=REPLACE_ACCOUNT_ID.r2.cloudflarestorage.com
+repo1-s3-bucket=REPLACE_PRIVATE_BACKUP_BUCKET
+repo1-s3-region=auto
+repo1-s3-uri-style=path
+repo1-s3-key=REPLACE_BUCKET_SCOPED_ACCESS_KEY
+repo1-s3-key-secret=REPLACE_BUCKET_SCOPED_SECRET
+repo1-storage-verify-tls=y
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=REPLACE_WITH_RANDOM_OFF_HOST_RECOVERY_KEY
+repo1-retention-full=2
+repo1-retention-diff=7
+process-max=1
+log-level-console=warn
+log-level-file=off
+[jsk]
+pg1-path=/var/lib/postgresql/18/docker
+pg1-socket-path=/var/run/postgresql

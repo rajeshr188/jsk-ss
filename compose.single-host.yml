@@ -1,0 +1,146 @@
+# Candidate only: do not apply until isolated capacity, R2 recovery and cutover approval.
+# No build directives: images must be built/scanned off the serving host.
+name: jsk-savings
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?Set the approved digest-pinned PostgreSQL plus pgBackRest image}
+    restart: unless-stopped
+    stop_grace_period: 90s
+    mem_limit: 256m
+    memswap_limit: 256m
+    shm_size: 64m
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /run/postgresql:size=8m,mode=0755
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: jsk_savings
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin_password
+      PGDATA: /var/lib/postgresql/18/docker
+      PGBACKREST_CONFIG: /run/postgresql/pgbackrest.conf
+    secrets:
+      - postgres_admin_password
+      - postgres_app_password
+      - postgres_server_certificate
+      - postgres_server_key
+      - pgbackrest_configuration
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=20
+      - -c
+      - max_parallel_workers=0
+      - -c
+      - max_wal_size=256MB
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/postgresql/server.crt
+      - -c
+      - ssl_key_file=/run/postgresql/server.key
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=60s
+      - -c
+      - archive_command=pgbackrest --stanza=jsk archive-push %p
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U postgres -d jsk_savings']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    security_opt: [no-new-privileges:true]
+    networks: [database, backup_egress]
+    logging: &logging
+      driver: local
+      options: {max-size: 10m, max-file: '3'}
+
+  web:
+    image: ${APP_IMAGE:?Set the approved digest-pinned application image}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 40s
+    mem_limit: 384m
+    memswap_limit: 384m
+    pids_limit: 64
+    read_only: true
+    tmpfs: ['/tmp:size=32m,mode=1777']
+    env_file: ["${APP_ENV_FILE:?Set the protected production environment path}"]
+    environment:
+      DATABASE_URL: ${SINGLE_HOST_DATABASE_URL:?Set the verified local PostgreSQL TLS URL}
+      DATABASE_CONN_MAX_AGE: '60'
+      APP_RELEASE: ${APP_RELEASE:?Set the approved revision}
+    command: [gunicorn, --no-control-socket, --bind, ':8000', --workers, '1', --threads, '2',
+      --timeout, '30', --graceful-timeout, '30', --max-requests, '1000',
+      --max-requests-jitter, '100', --error-logfile, '-', django_project.wsgi]
+    expose: ['8000']
+    secrets: [single_host_ca]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      com.jsk.component: web
+      com.jsk.release: ${APP_RELEASE:?Set the approved revision}
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/health/ready/', headers={'Host':'jaishrikrishnajewellery.com','X-Forwarded-Proto':'https'}),timeout=5).read()"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 30s
+    networks: [edge, database]
+    logging: *logging
+
+  caddy:
+    image: caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648
+    restart: unless-stopped
+    mem_limit: 48m
+    memswap_limit: 48m
+    pids_limit: 64
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Set certificate contact}
+      APP_RELEASE: ${APP_RELEASE:?Set the approved revision}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web: {condition: service_healthy}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      com.jsk.component: edge
+      com.jsk.release: ${APP_RELEASE:?Set the approved revision}
+    networks: [edge]
+    logging: *logging
+
+networks:
+  edge:
+  database: {internal: true}
+  # Only the DB joins this separate network to archive backups to R2 over HTTPS.
+  backup_egress:
+volumes:
+  # External volume survives compose down -v. Explicit deletion is a separate action.
+  postgres_data:
+    external: true
+    name: ${POSTGRES_DATA_VOLUME:?Set the pre-created protected PostgreSQL data volume}
+  caddy_data:
+  caddy_config:
+secrets:
+  postgres_admin_password: {file: '${POSTGRES_ADMIN_PASSWORD_FILE:?Set admin password file}'}
+  postgres_app_password: {file: '${POSTGRES_APP_PASSWORD_FILE:?Set app password file}'}
+  postgres_server_certificate: {file: '${POSTGRES_SERVER_CERT_FILE:?Set server certificate file}'}
+  postgres_server_key: {file: '${POSTGRES_SERVER_KEY_FILE:?Set server key file}'}
+  pgbackrest_configuration: {file: '${PGBACKREST_CONFIG_FILE:?Set private encrypted R2 repository configuration}'}
+  single_host_ca: {file: '${POSTGRES_CA_FILE:?Set CA for the PostgreSQL server certificate}'}

@@ -1,5 +1,37 @@
 # MVP Plan
 
+## Active cost-reduction evaluation - 15 November 2026
+
+Owner priority is to eliminate the managed PostgreSQL charge if the existing
+1 GB application host can safely run both workloads. The single-node managed
+resize is verified at application level; it is not the self-hosting cutover.
+Track this bounded deployment change as **FW-PROD-010**, under
+[ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
+
+- [x] Audit actual RAM, database size, worker/job overlap and the historical OOM.
+  On-host build/preflight overlap explains the earlier incident; normal-traffic
+  incapacity has not been demonstrated. Continue off-host builds.
+- [x] Prepare a separate candidate profile: private PostgreSQL 18, verified TLS,
+  least-privileged app role, protected persistent volume, bounded resources,
+  encrypted backup configuration and serialized maintenance helper.
+- [x] Finish bounded baseline/candidate capacity rehearsal, financial/concurrency
+  assertions, image processing, encrypted backup/PITR and restart evidence.
+  One-worker peak 615.1 MiB; two-worker peak 728.1 MiB, both without swap/OOM.
+  The baseline recovery-readiness race was fixed and recovery alone rechecked;
+  see TESTING.md for the separate run and the remaining scope limits.
+- [ ] Accept the actual three-container limits and fresh private-R2 recovery,
+  failure/backup-age/WAL/disk alerts, off-host keys and measured recovery objectives.
+- [ ] Review the concrete source/destination, extension/role compatibility,
+  exact-row and denomination baselines, maintenance window and forward-safe
+  rollback; obtain separate production cutover approval.
+- [ ] Perform controlled migration, compare history/liabilities, verify payments,
+  timers, media and a fresh off-host recovery. Observe before separately approving
+  managed-cluster deletion. Until then the managed database remains authoritative.
+
+This work neither activates PR #83's full hosted CI nor provisions paid resources.
+Existing financial/product work is unchanged. The current lab is synthetic and
+cannot prove full-host capacity, production R2 durability or migration acceptance.
+
 ## Owner builder v1 release contract (approved 24 October 2026)
 
 **Current engineering item - 29 October 2026:** owner authorized `FW-UX-006` while

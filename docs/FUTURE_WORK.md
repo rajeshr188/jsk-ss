@@ -1,5 +1,30 @@
 # Future Work Register
 
+## Cost-reduction execution priority - 15 November 2026
+
+**FW-PROD-010 — Small single-host PostgreSQL:** active engineering evaluation,
+not deployed. The owner wants to remove the managed database charge while keeping
+the existing 1 GB host if measured capacity permits. The earlier on-host build/
+preflight OOM does not establish that ordinary traffic needs a larger VM.
+Candidate boundaries and remaining acceptance are tracked at the start of
+[MVP_PLAN.md](MVP_PLAN.md#active-cost-reduction-evaluation---15-november-2026)
+and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
+
+- Candidate configuration, five guard tests, isolated PostgreSQL wrapper smoke and
+  bounded capacity/recovery evaluation are complete locally. One-worker peak
+  615.1 MiB versus two-worker 728.1 MiB, with no swap/OOM. The baseline restore
+  readiness race was corrected and recovery rechecked separately; TESTING.md
+  preserves that distinction and the short-burst/full-host limits.
+- Actual separate-container acceptance, private off-host R2 backup/recovery,
+  measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
+  maintenance/forward-recovery procedure remain before production cutover.
+- Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
+  production configuration change, or full hosted CI is implied. Keep PR #83 draft
+  until the owner resumes the deferred Actions spend.
+
+Older dated priorities below remain product history. This overrides their delivery
+order without marking unrelated acceptance or external operations complete.
+
 This is the actionable backlog for known limitations that remain unresolved, with
 completed foundations distinguished from outstanding acceptance. It does not relax
 the financial invariants in [Domain rules](DOMAIN_RULES.md).

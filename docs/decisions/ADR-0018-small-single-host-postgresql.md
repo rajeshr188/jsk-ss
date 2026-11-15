@@ -1,0 +1,67 @@
+# ADR-0018: Cost-bounded single-host PostgreSQL candidate
+
+Date: 15 November 2026
+Status: Accepted for isolated engineering evaluation; production cutover is not approved.
+
+## Context
+
+JSK is one low-traffic business, not a multi-tenant service. The owner wants to
+eliminate the managed database charge if the existing 1 GB Nanode can serve the
+application and PostgreSQL reliably. Three managed nodes cost USD 37/month; the
+owner has reduced the cluster to one (listed USD 16/month). Application-visible
+database size is about 24 MB. Current web working set is about 277 MiB, Caddy
+23 MiB; the web cgroup peak since 31 October is about 547 MiB including charged
+cache, with zero recorded container OOM events. These are observations, not peak
+load or capacity guarantees. The September outage occurred during an on-host
+build/preflight sequence, not a demonstrated normal-traffic memory failure.
+
+## Decision
+
+Evaluate PostgreSQL 18, Django and Caddy on the existing host before prescribing a
+larger VM. Use separate production containers, a private database network, verified
+database TLS, a least-privileged application role and an explicitly named external
+data volume. Build/scan images off-host; never run builds or the full test suite
+on the serving Nanode. Keep all existing financial services, constraints, audit,
+Decimal precision, payment rules and CustomUser unchanged.
+
+The candidate allocates 384 MiB to web (one worker/two threads), 256 MiB to database
+including pgBackRest work, and 48 MiB to Caddy. These are testable limits, not RAM
+created by configuration. Serial maintenance avoids overlapping extra Django
+processes. Scheduled provider checks must retain their safety semantics. A short
+deployment maintenance window, with one app generation at a time, is acceptable
+for engineering evaluation; the actual owner window must be approved before use.
+
+Use encrypted base backups and WAL archives in a separate private R2 bucket, not
+the public CMS-media bucket. Keep encryption/recovery material independently of
+the host, restrict repository credentials, monitor backup/archive freshness and
+test restoration on a clean replacement. A nightly SQL dump or local Docker
+volume alone does not provide off-host point-in-time recovery. RPO/RTO and
+retention must be explicitly accepted based on measured behaviour before cutover.
+
+## Acceptance and limits
+
+The local capacity lab uses one Docker cgroup without privileged mode (no Docker socket,
+host mounts or external network) with a strict 768 MiB memory limit, no swap and
+one CPU. PostgreSQL, Caddy, Gunicorn, synthetic clients, image processing,
+financial tests and backup/recovery share the cap. This reserves about 193 MiB of
+the observed 961 MiB host RAM. It is not a full VM/host-kernel/Docker-daemon test.
+Both the baseline and candidate use the same existing application image and
+normal hashing. No production accounts, exports, keys, messages or payments are
+used. Record actual versions, OOM counts, memory peaks, latency and exact failures.
+
+Production acceptance also needs the actual separate-container profile, independent
+private-R2 restore, verified monitoring, disk/WAL retention bounds, off-host image
+security checks, schema/role/extension/financial comparisons and a reviewed cutover.
+After accepting writes on the new database, the old managed database is stale:
+rollback cannot simply point DATABASE_URL back at it. Preserve and reconcile the
+new writes or restore the new source before changing the database authority.
+Do not delete the managed service until acceptance and explicit deletion approval.
+
+## Consequences
+
+Potential recurring saving is the managed database fee, less backup costs, if the
+1 GB candidate passes. Patching, recovery and alerts become our responsibility.
+One host is one failure domain for web and database. Upgrade RAM only if bounded
+measurements fail; low traffic is not proof that deployment/backup/image-processing
+peaks fit. This ADR does not alter default production Compose, weaken TLS, authorize
+paid resources, claim R2 acceptance or schedule a production migration.

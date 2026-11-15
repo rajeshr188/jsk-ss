@@ -1,0 +1,11 @@
+**
+!deploy/
+!deploy/capacity/
+!deploy/capacity/**
+!schemes/
+!schemes/tests/
+!schemes/tests/**
+!accounts/
+!accounts/test*.py
+**/__pycache__/
+**/*.pyc

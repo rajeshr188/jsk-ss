@@ -7,6 +7,115 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Small single-host candidate - FW-PROD-010 (15 November 2026)
+
+**Evaluation only; the managed database is still authoritative.** The owner wants
+to eliminate its remaining fee, using the existing 1 GB Nanode if measured capacity
+permits. See [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md), the
+current MVP checklist and TESTING.md. The earlier OOM occurred during on-host image
+build/preflight overlap. It does not prove normal web/database traffic needs a
+larger instance. Continue building/scanning off-host and pulling exact artifacts.
+
+The separate `compose.single-host.yml` is a candidate, not an overlay to append to
+the managed-DB production file. It has no build directives, publishes only Caddy's
+80/443, and limits web/PostgreSQL/Caddy to **384/256/48 MiB** respectively (688 total).
+One Gunicorn worker uses two threads. Container swap is disabled for an explicit
+budget; existing host swap is not removed. PostgreSQL uses 64 MiB shared buffers,
+2 MiB work memory, 20 connections and one backup process. These are measured
+starting points, not a guarantee for larger uploads or arbitrary traffic bursts.
+
+PostgreSQL 18 mounts its parent `/var/lib/postgresql` in a separately created,
+named **external** volume. Container replacement preserves that data; deleting the
+volume or losing the host does not. The database joins an internal app network
+and a separate outbound network for R2 HTTPS. Never publish port 5432. The app
+authenticates as `jsk_app`, with no superuser/role/database-creation rights, over
+`sslmode=verify-full`; issue a certificate whose SAN includes **postgres**. The
+entrypoint makes postgres-owned copies of the mounted key/config in tmpfs because
+Compose file-secret UID/mode overrides are not portable. It does not chmod the
+host originals. Retain admin credentials separately; URL-encode the app password
+and make it match its secret file. Preserve the current public HTTPS/CSRF boundary.
+
+Prepare a protected, **separate** `.env.single-host` from
+`deploy/single-host.env.example`; do not overwrite `.env.production` or copy its
+contents into a shell/output. The latter remains the app's env file, with only
+the candidate's local database URL deliberately overriding its managed URL. New
+database secrets and the pgBackRest configuration belong outside Git under
+`/opt/jsk/secrets`. Pin both app and custom PostgreSQL image to approved digests;
+build `deploy/postgres/Dockerfile` on the workstation/CI using a reviewed exact
+PostgreSQL 18 base. Publishing/scanning that custom image remains a release task.
+No production build or full test suite is allowed on the serving host.
+
+Once real candidate files are prepared, **read-only** structural validation is:
+
+```bash
+umask 077
+docker compose --env-file .env.single-host -f compose.single-host.yml config --quiet
+docker compose --env-file .env.single-host -f compose.single-host.yml \
+  config --format json > /opt/jsk/secrets/single-host-rendered.json
+python3 deploy/single_host.py \
+  --rendered-config /opt/jsk/secrets/single-host-rendered.json \
+  --repository /opt/jsk/secrets/pgbackrest.conf \
+  --media-bucket YOUR_EXISTING_MEDIA_BUCKET
+```
+
+Rendered Compose contains the application environment and credentials: never paste,
+upload or commit it. A pass checks structure, memory, local-role TLS, immutable
+image references and a separately named encrypted backup repository. It does not
+verify secret equality, certificate validity, image approval, bucket privacy,
+provider access or backup age. Placeholders intentionally cannot pass a real setup.
+
+**Maintenance and deployment:** `deploy/single-host-job.sh` supplies one shared
+`flock` for reminder dispatch, checkout reconciliation, backups and archive checks.
+It is not installed by this change. At rollout, create a persistent runtime lock
+directory with systemd-tmpfiles (`d /run/jsk-maintenance 0700 deploy deploy -`), add
+`ReadWritePaths=/run/jsk-maintenance` to both hardened systemd services and replace
+their ExecStart with `/usr/bin/bash /opt/jsk/app/deploy/single-host-job.sh reminders`
+or `checkout` using an explicit cleared `ExecStart=` first. Preserve each service's
+existing user, Docker config, observability environment and security settings.
+Allow the three-minute lock wait **plus** command duration (start with ten-minute
+service timeout); exercise timeout/failure alerting. A lock timeout is failure,
+not a successful skipped reconciliation. Do not enable the older standalone
+financial-exceptions timer alongside checkout reconciliation's existing check.
+
+Use that same lock for prospective backup services (`backup-full`, `backup-diff`,
+`archive-check`), manual maintenance and release preflights. Stop timers and serving
+web during memory-heavy migration/restore/preflight work so only one Django app
+generation runs. Resume timers and verify future runs and alert delivery afterward.
+No synthetic rehearsal on the serving host. The new helper retains the existing
+financial-check/reconciliation commands and their provider bounds/heartbeat.
+
+**Recovery requirements before migration:** create a separate **private** R2 backup
+bucket without a custom public domain. Restrict its API credentials to that bucket;
+use `deploy/postgres/pgbackrest.conf.example` with a random encryption secret kept
+independently of the host. Keep recovery instructions, CA, registry access and
+credentials recoverable after total VM loss. Weekly full and nightly differential
+backups, two full chains/seven differentials, continuous WAL archival and a daily
+archive check are the initial proposed schedule; measure actual compressed storage
+and API cost. R2's free allowance is not a guarantee that this is free.
+
+Run `stanza-create`, archive checks, encrypted backup and a **fresh independent R2
+restore**, verifying historical row hashes, separate INR/grade liabilities and the
+original-method refund/audit evidence. Confirm the CMS-media bucket remains public
+only as intended and is not the backup bucket. Proposed objectives for owner review:
+**RPO <=5 minutes and RTO <=2 hours**, including replacement-host recovery; neither
+is accepted/proven merely by `archive_timeout=60s`. Alert externally on archive
+failure/staleness, backup age, disk/WAL growth, OOM and unhealthy services. A failed
+archive can grow WAL beyond `max_wal_size`; that setting is not a hard disk cap.
+Include database-certificate expiry and an exercised renewal procedure.
+Retention and alerts must be working before removing managed recovery.
+
+**Cutover remains separate:** confirm the source version/extensions/roles and exact
+destination image/volume, pause intake and settle/reconcile pending provider work,
+hold background writes and capture final protected backups/hashes/liabilities.
+Rehearse dump/restore to the local least-privileged database, compare sequences,
+schema and rows, then switch authority under an approved maintenance window.
+Preserve existing payment modes/idempotency and signed webhook retry semantics.
+Before accepting new writes a failed cutover can return to the frozen managed
+source. **After new writes the old database is stale**: preserve/reconcile those
+writes or restore the new authority; never silently repoint and lose them. Capture
+a new off-host backup, observe real workload and perform a replacement restore.
+Deleting the managed cluster requires a later, explicit approval.
+
 ### Single-node PostgreSQL resize - 15 November 2026
 
 The owner reported completing the reduction of `postgres-jsk` (513047), Chennai,
