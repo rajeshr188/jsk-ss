@@ -8,6 +8,12 @@ resize is verified at application level; it is not the self-hosting cutover.
 Track this bounded deployment change as **FW-PROD-010**, under
 [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 
+**16 November owner priority:** defer new external backup-heartbeat account setup
+and proceed with real-source compatibility and cutover review. It does not block
+those read-only steps. Keep encrypted automated backups/WAL/recovery verification;
+a reduced local-check/manual-review operating mode requires explicit acceptance of
+its missed-failure risk before actual cutover. Existing financial alerts remain.
+
 - [x] Audit actual RAM, database size, worker/job overlap and the historical OOM.
   On-host build/preflight overlap explains the earlier incident; normal-traffic
   incapacity has not been demonstrated. Continue off-host builds.
@@ -54,12 +60,27 @@ Track this bounded deployment change as **FW-PROD-010**, under
   Healthchecks.io checks within its current free quota; account/provider acceptance
   and actual alert delivery remain pending. Existing financial alerts are unchanged.
   Daily/weekly and false-200 acknowledgement handling pass 23 focused Linux tests.
+- [x] Read-only actual-source inventory: PostgreSQL 18.6, 24.8 MB, verified TLS,
+  standard plpgsql only, existing jsk_app ownership, no public unlogged/RLS or
+  unvalidated constraints; both existing timers remain active. See STATUS/TESTING.
+- [ ] Protected real-source logical dump/restore rehearsal with 18.x client,
+  exact live app image, rebuilt target collation indexes, schema/sequences/rows,
+  canonical separate-denomination liabilities and least-privileged role checks.
+  Source host clients are 16.15; source/target libc versions differ (2.42/2.36).
 - [ ] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.
 - [ ] Perform controlled migration, compare history/liabilities, verify payments,
   timers, media and a fresh off-host recovery. Observe before separately approving
   managed-cluster deletion. Until then the managed database remains authoritative.
+
+**Next execution order:** real-source rehearsal -> minimal operating controls and
+approved maintenance/rollback plan -> controlled cutover -> fresh R2 recovery plus
+one scheduled backup cycle -> separately approved managed-cluster deletion.
+New external backup-alert setup is deferred follow-up, not a new-subscription gate.
+Do not silently disable the current helper's required heartbeat delivery or label a
+local-only check as external acceptance; any temporary manual mode must be wired,
+tested and explicitly approved before its use. Readiness is not cutover approval.
 
 This work neither activates PR #83's full hosted CI nor provisions paid resources.
 Existing financial/product work is unchanged. The current lab is synthetic and

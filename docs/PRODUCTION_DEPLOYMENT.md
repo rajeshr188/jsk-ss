@@ -116,6 +116,63 @@ writes or restore the new authority; never silently repoint and lose them. Captu
 a new off-host backup, observe real workload and perform a replacement restore.
 Deleting the managed cluster requires a later, explicit approval.
 
+#### Owner-prioritized migration sequence (16 November)
+
+New external backup-heartbeat setup is **deferred**, not a prerequisite for database
+compatibility inventory or cutover review. Do not require a Better Stack upgrade
+or another monitoring account to begin that work. Existing financial/website
+monitoring remains in place. The following keeps the work focused on retiring
+the managed-database charge, without an application-feature release or a new host:
+
+1. **Actual source compatibility inventory — complete.** Read-only inspection on
+   `172.235.9.77` found PostgreSQL 18.6, UTF8/en_US.UTF-8, 24,762,047 bytes,
+   verified TLS, only standard plpgsql, jsk_app ownership and ordinary permanent
+   public tables/sequences/indexes. No public unvalidated constraints, RLS or
+   custom tablespaces were found. Web is healthy and existing timers are active.
+   This inventory does not establish a complete financial baseline or restore success.
+2. **Protected real-source rehearsal — next.** Use an 18.x dump/restore client;
+   the app contains none and the host has 16.15, which cannot dump this newer
+   server. The already-built candidate supplies 18.6 clients. Rehearse a logical
+   dump into a clean isolated target, retaining schemas, sequences, rows, history
+   and separate-denomination liabilities through the existing canonical checks.
+   Source libc collation 2.42 differs from target 2.36; en_US.utf8 is available.
+   Rebuild indexes by logical restore and verify constraints/data, rather than
+   copy files or just refresh a collation version. Reconcile the exact live app
+   image (52ff796c8f54..., not currently in the local lab) and disable all external
+   customer/payment/mail writes in rehearsal. Keep exports/private images protected
+   and outside public Git/GHCR. See [dump/client compatibility](https://www.postgresql.org/docs/18/app-pgdump.html)
+   and [collation/index implications](https://www.postgresql.org/docs/18/sql-altercollation.html).
+3. **Concrete deployment/operating review.** Retain the currently deployed app
+   revision; prepare the destination image, verified TLS, role/password files,
+   external volume and serialized backup jobs. Build off-host, with no paid CI
+   triggered merely by this review. Review the latest managed recovery point,
+   owner-approved maintenance window and two rollback cases below. If external
+   alerts remain deferred, explicitly wire/test local-only backup status and name
+   the owner who will check backup age, WAL/disk and job failures during the initial
+   period. The current helper requires heartbeat delivery by default: do not ignore
+   failed units or silently substitute success. Manual checks leave failures
+   undetected between reviews and cannot establish unattended RPO/alert acceptance.
+   That temporary operating risk needs separate owner acceptance before cutover.
+4. **Approved short cutover.** Pause new financial intake, reconcile pending
+   provider work, freeze application/background writes, take the final consistent
+   export, restore to local PostgreSQL and compare the final financial/history
+   baseline. Recreate only the reviewed serving stack; resume signed callbacks,
+   background jobs and intake after health, connection/role/TLS and integrity pass.
+   Preserve the managed source. Before accepting new writes, a failed migration
+   can return to that frozen source; afterward it is stale and rollback must
+   preserve/reconcile the new writes or restore the new authority.
+5. **Prove the new recovery, then stop the managed charge.** Take a fresh encrypted
+   R2 full backup/WAL chain from the new authority, test independent recovery and
+   verify at least one scheduled backup cycle and normal operation. Then seek the
+   separate, explicit approval to delete the old managed cluster. Avoid leaving
+   both databases running indefinitely, and never delete the source merely because
+   the web container is healthy.
+
+Only step 1 was performed on the real database in this review. No export, restored
+customer copy, pause, service recreation, authority switch or deletion is implied.
+The external-provider setup can be revisited after the core migration work; it is
+not marked completed or waived by a healthy local check.
+
 #### Private R2 backup bucket setup (evaluation complete)
 
 Preparation update, 15 November: **jsk-postgres-backups** now has verified S3 access

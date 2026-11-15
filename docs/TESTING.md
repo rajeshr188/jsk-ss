@@ -1,5 +1,40 @@
 # Testing
 
+## Actual-source compatibility inventory - 16 November 2026
+
+Scope: authorized read-only SSH inspection of JSK `deploy@172.235.9.77` and local
+candidate image metadata. No dump/export, customer rows, source mutation, service
+change, application build, account creation or paid resource was involved.
+
+The metadata probe used psycopg already present in the running web container,
+`default_transaction_read_only=on`, a 10-second statement limit and three-second
+lock limit. It asserted `transaction_read_only=on`, queried catalog/aggregate
+counts and explicitly rolled back. It did not start another Django generation.
+Connection details/passwords were never printed; only aggregate metadata follows.
+
+| Source check | Observed result |
+| --- | --- |
+| App release | a41e7277ac125e86f5a3aae258b26dc52a7d3bfc; web healthy |
+| Exact source image | sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9; absent from local lab |
+| Host | 961 MiB RAM, 387 MiB available; 7.2 GiB disk free; existing reminder/checkout timers active |
+| Database | PostgreSQL 18.6; 24,762,047 bytes; UTF8; en_US.UTF-8; libc collation recorded/actual 2.42 |
+| TLS | verify-full with configured CA; active TLS 1.3 |
+| Extensions/schema | plpgsql 1.0 only; public only beyond system schemas |
+| Objects | 133 permanent public tables, 117 sequences, 636 indexes, all owned by jsk_app |
+| Constraints/storage | No public unvalidated constraints, unlogged relations, RLS or non-default tablespaces found |
+| Financial aggregate counts | 14 agreements, 33 contributions, 21 allocations, zero redemptions; no per-customer data or liability reconciliation |
+| Migration evidence | accounts 0009; schemes 0057 name with 59 applied entries; full per-app counts/heads read without schema changes |
+| Source dump client | Absent inside app; host pg_dump/pg_restore 16.15 |
+| Local candidate | PostgreSQL and dump client 18.6, glibc 2.36, en_US.utf8 available |
+
+The 16.x source-host client is unsuitable for exporting an 18.6 server. Source and
+target collation libraries also differ: logical restore/index/constraint validation
+must be exercised, not replaced with a collation-version refresh. Inventory alone
+does not certify compatibility. Protected real-source export/restore, exact app
+image reconciliation, sequences/rows and canonical grade/INR liability checks are
+the next execution step. The one-off probe resides only in ignored local scratch;
+it contains no credentials or customer record values. Source remains authoritative.
+
 ## Budget-aware heartbeat compatibility - 16 November 2026
 
 **23 focused tests pass in 1.834s under isolated Linux**, combining

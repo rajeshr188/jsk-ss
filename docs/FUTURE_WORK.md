@@ -10,6 +10,14 @@ Candidate boundaries and remaining acceptance are tracked at the start of
 [MVP_PLAN.md](MVP_PLAN.md#active-cost-reduction-evaluation---15-november-2026)
 and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 
+**16 November execution override:** new external backup-heartbeat setup is deferred
+at owner request. Proceed with actual database compatibility and cutover review;
+no new monitoring subscription/account is required for that review. Metadata-only
+source inventory is complete. Next is protected real-source restore rehearsal.
+Keep automatic encrypted backups/WAL and recovery checks. A temporary manual
+operating fallback needs explicit owner acceptance before migration; do not claim
+delivered-alert acceptance or reuse the existing financial heartbeat for backup health.
+
 - Candidate configuration, nine current guard tests, isolated PostgreSQL wrapper smoke and
   bounded capacity/recovery evaluation are complete locally. One-worker peak
   615.1 MiB versus two-worker 728.1 MiB, with no swap/OOM. The baseline restore

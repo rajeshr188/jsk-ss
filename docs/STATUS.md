@@ -2,6 +2,33 @@
 
 ## Current milestone
 
+**16 November 2026 - external backup-alert setup deferred; production compatibility review started.**
+The owner redirected work to removing the managed-database cost. New Better Stack/
+Healthchecks setup is deferred and is not a prerequisite for read-only compatibility
+or cutover planning. Existing financial/website monitoring stays unchanged. A
+temporary local-check/manual-review operating alternative is proposed for explicit
+owner risk acceptance before cutover; unattended alert delivery is not marked passed.
+
+Read-only SSH inspection of the authorized JSK host `172.235.9.77` confirmed release
+`a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`, healthy web, both existing timers active,
+961 MiB RAM/387 MiB available and 7.2 GiB disk free. PostgreSQL is 18.6 with verified
+TLS 1.3; database size 24,762,047 bytes. Only `plpgsql` is installed, all 133 public
+tables/117 sequences/636 indexes belong to `jsk_app`, and no unvalidated public
+constraints, unlogged public relations, RLS or custom tablespaces were found.
+Aggregate counts: 14 agreements, 33 contributions, 21 allocations, zero redemptions.
+These counts are not a replacement for denomination/liability reconciliation.
+
+Concrete rehearsal issues: host pg_dump/pg_restore are **16.15** and cannot be the
+export tools for this 18.6 source; the candidate already supplies **18.6** clients.
+Source libc collation version **2.42** differs from the candidate's **2.36** (locale
+`en_US.utf8` is available): use a logical restore that rebuilds indexes, and validate
+constraints/data; never copy source files or merely refresh away a mismatch.
+The exact live app image `sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`
+is present on the host but absent from the local lab; exact-image reconciliation
+remains part of rehearsal. No source export, data change, pause/restart, cutover,
+new service account, paid resource or GitHub action occurred. Next: protected
+real-source dump/restore rehearsal, then the concrete maintenance/rollback review.
+
 **16 November 2026 - no Better Stack upgrade; free backup-heartbeat option prepared.**
 The owner confirmed an upgrade is unaffordable. No new Better Stack checks or
 subscription changes were submitted; existing website/financial heartbeats remain

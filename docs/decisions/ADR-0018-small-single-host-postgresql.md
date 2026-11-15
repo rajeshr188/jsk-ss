@@ -1,7 +1,15 @@
 # ADR-0018: Cost-bounded single-host PostgreSQL candidate
 
 Date: 15 November 2026
-Status: Accepted for isolated engineering evaluation; production cutover is not approved.
+Status: Accepted for isolated engineering evaluation and read-only production compatibility review; production cutover is not approved.
+
+16 November scope clarification: the owner deferred new external monitoring-provider
+setup and requested compatibility/cutover review first. The service signup is not
+a prerequisite for read-only inventory or rehearsal planning. A temporary local
+backup-check/manual-review alternative may be proposed for explicit owner acceptance
+of delayed/silent failure detection before cutover. This clarification does not
+mark monitoring accepted, waive off-host recovery, authorize migration/deletion or
+silently bypass the helper's current fail-closed delivery requirement.
 
 ## Context
 
