@@ -2,6 +2,33 @@
 
 ## Current milestone
 
+**15 November 2026 - owner-reported single-node database resize; application verification passed.**
+The owner confirmed resizing `postgres-jsk` (513047), Chennai, from three Nanode
+1 GB PostgreSQL nodes to one after enabling the global payment pause. The recovery
+point is owner-reported as **15 November 2026, 4:00 PM IST**; no new backup restore
+drill or independent provider backup verification is claimed. Public Linode plan
+prices were checked: USD 37/month for three nodes and USD 16/month for one, an
+expected USD 21/month saving before taxes. The final provider bill/node inventory
+has not been independently inspected.
+
+Production remains on `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`, same healthy
+web/Caddy containers. Public HTTPS liveness and database readiness return 200;
+PostgreSQL 18.6 connectivity and TLS pass. All 14 read-only financial, payment,
+contract, instalment, grade, cash, INR, closure, benefit and email-integrity checks
+pass. Pending Razorpay payments and all financial-exception counters are zero.
+Both scheduled services report success/exit 0 and their timers have future runs.
+The final timer inspection was **4:31 PM IST**. Global payment pause remains true;
+the owner can reopen it, followed by a fresh operations check. Reopening is not
+yet claimed. No application deployment, schema migration, financial write or
+customer message was performed by this verification.
+
+Read-only post-resize summary: 15 customers, 14 agreements, 33 contributions;
+outstanding GOLD_22K_916 **3.833892 g**, GOLD_24K_9999 **0.329272 g**, SILVER_999
+**0.000000 g**; legacy cash principal/earned bonus and INR purchase-credit
+principal are **INR 0.00**. This is current invariant verification, not a complete
+pre/post row-hash comparison. Single-node service loses standby failover; managed
+recovery and maintenance-window monitoring remain operational requirements.
+
 **31 October 2026 - SES source reconciliation and observation checkpoint.**
 The owner authorised publication of the deployed SES changes through the normal
 GitHub PR/CI process. This branch preserves the runtime patch from deployed local

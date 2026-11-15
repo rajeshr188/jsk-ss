@@ -7,6 +7,38 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Single-node PostgreSQL resize - 15 November 2026
+
+The owner reported completing the reduction of `postgres-jsk` (513047), Chennai,
+from three Nanode 1 GB PostgreSQL nodes to one. The owner supplied a recovery-point
+timestamp of **15 November 2026, 4:00 PM IST** and enabled the global payment pause
+before the resize. The publicly listed plan prices are USD 37/month versus USD
+16/month; expected recurring saving is USD 21/month (USD 252/year), before taxes
+and any overlap. This is not independent invoice or provider node-count acceptance.
+
+Post-resize, the existing app release `a41e727` and healthy web/Caddy containers
+remain. Both public HTTPS health endpoints return 200, PostgreSQL 18.6 is reachable
+over TLS and 14 read-only integrity commands pass: payment operations, financial
+exceptions, Razorpay Live readiness, graded rates, in-store cash, configurations,
+agreements, instalment schedules/payments, INR principal, closures, benefit awards/
+reapplications and auth email integrity. No pending Razorpay payments or financial
+exceptions were found. Reminder and checkout-reconciliation services report
+success/exit 0 with future timer runs, inspected at **4:31 PM IST**.
+
+The global payment pause remains enabled at this checkpoint. Reopen through the
+existing owner control after these checks, then verify `check_payment_operations`
+reports the intended grade availability. Do not override a separate schedule,
+kill switch or grade pause to force OPEN. No database URL/certificate edit,
+application deployment, migration or financial mutation was required by the
+verification. Current aggregate liabilities are recorded in STATUS.md; no complete
+pre/post row-hash baseline was captured for this resize.
+
+One node has no standby failover. Continue managed backup/recovery checks and plan
+for maintenance interruptions. Confirm the actual one-node configuration and new
+charge in Cloud Manager; elapsed time or a green app check alone does not verify
+the final provider configuration. Sources: [public database plans](https://api.linode.com/v4/databases/types)
+and [Akamai managed database operations](https://techdocs.akamai.com/cloud-computing/docs/aiven-manage-database).
+
 ### First configured enrolment acceptance - 29 October 2026
 
 After the owner completed the customer journey, read-only checks verified agreement
