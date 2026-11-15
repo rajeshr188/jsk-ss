@@ -10,6 +10,45 @@ from deploy.single_host import validate_connection, validate_repository, validat
 
 
 class SingleHostIsolationTests(unittest.TestCase):
+    def test_r2_rehearsal_never_uses_production_prefix_or_changes_recovery_key(self):
+        from deploy.capacity.r2_recovery import evaluation_config
+        import configparser
+        text='[global]\nrepo1-type=s3\nrepo1-path=/jsk-evaluation-123abc\nrepo1-cipher-type=aes-256-cbc\nrepo1-cipher-pass='+'x'*48+'\n'+(
+            'repo1-s3-endpoint='+'a'*32+'.r2.cloudflarestorage.com\nrepo1-s3-bucket=jsk-postgres-backups\n'
+            'repo1-s3-key=synthetic-id\nrepo1-s3-key-secret=synthetic-secret\nprocess-max=1\n'
+            '[jsk]\npg1-path=/var/lib/postgresql/18/docker\n')
+        derived,prefix,secrets=evaluation_config(text,'jsk-postgres-backups','1234567890')
+        config=configparser.ConfigParser(interpolation=None);config.read_string(derived)
+        self.assertEqual(prefix,'/jsk-evaluation-123abc/run-1234567890')
+        self.assertEqual(config['global']['repo1-cipher-pass'],'x'*48)
+        self.assertEqual(config['global']['repo1-s3-key-secret'],'synthetic-secret')
+        self.assertEqual(config['global']['repo1-bundle'],'y')
+        for bad in (text.replace('/jsk-evaluation-123abc','/jsk-postgres'),
+                text.replace('jsk-postgres-backups','public-media')):
+            with self.assertRaises(ValueError): evaluation_config(bad,'jsk-postgres-backups','1234567890')
+        with self.assertRaises(ValueError) as captured:
+            evaluation_config('[global]\nSYNTHETIC_PRIVATE_LINE_WITHOUT_EQUALS\n','jsk-postgres-backups','1234567890')
+        self.assertNotIn('SYNTHETIC_PRIVATE_LINE',str(captured.exception))
+
+    def test_backup_egress_is_exclusive_and_secret_output_is_redacted(self):
+        from deploy.capacity import three_container as lab
+        valid={'services':{name:{'mem_limit':128*1024**2,'memswap_limit':128*1024**2,'networks':['edge']}
+            for name in ('web','postgres','caddy')},'networks':{'database':{'internal':True},'edge':{},'backup_egress':{}},
+            'volumes':{'postgres_data':{'external':True,'name':'synthetic-data'}}}
+        valid['services']['postgres']['networks']=['database','backup_egress']
+        valid['services']['caddy']['volumes']=[]
+        valid['services']['web']['environment']={
+            'DATABASE_URL':'postgresql://jsk_app:synthetic@postgres:5432/jsk_savings?sslmode=verify-full&sslrootcert=/run/secrets/single_host_ca',
+            'EMAIL_BACKEND':'django.core.mail.backends.locmem.EmailBackend','PAYMENT_GATEWAY':'mock','MEDIA_STORAGE_BACKEND':'filesystem'}
+        result=lab.isolated_profile(valid,'synthetic','x'*48,Path('/synthetic'),{'web':'app','postgres':'pg','caddy':'proxy'},r2=True)
+        self.assertFalse(result['networks']['backup_egress']['internal'])
+        self.assertTrue(result['networks']['edge']['internal'])
+        valid['services']['web']['networks'].append('backup_egress')
+        with self.assertRaises(ValueError):
+            lab.isolated_profile(valid,'synthetic','x'*48,Path('/synthetic'),{'web':'app','postgres':'pg','caddy':'proxy'},r2=True)
+        with patch.object(lab,'SECRET_VALUES',('synthetic-secret','synthetic-passphrase')):
+            self.assertEqual(lab.redact('error synthetic-secret and synthetic-passphrase'), 'error [REDACTED] and [REDACTED]')
+
     def test_separate_workload_refuses_live_configuration_or_wrong_marker(self):
         from deploy.capacity.workload import synthetic_target_allowed
         valid = {'DATABASE_URL':'postgresql://jsk_app:synthetic@postgres:5432/jsk_savings',

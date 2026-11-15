@@ -66,7 +66,7 @@ def upload_image(base, context, owner_cookie):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['verify','traffic','upload'])
+    parser.add_argument('action',choices=['ready','verify','traffic','upload'])
     parser.add_argument('--config',type=Path,default=Path('/synthetic/client.json'))
     args=parser.parse_args()
     config=json.loads(args.config.read_text())
@@ -85,7 +85,9 @@ def main():
             if response.status!=200 or response.geturl()!=url:
                 raise AssertionError('HTTP status or authentication redirect: '+path)
         return {'path':path,'seconds':round(time.monotonic()-at,4),'bytes':len(body)}
-    if args.action=='upload':
+    if args.action=='ready':
+        result={'response':visit(('/health/ready/',''))}
+    elif args.action=='upload':
         result=upload_image(config['base'],context,config['owner_cookie'])
     elif args.action=='verify':
         result={'responses':[visit(item) for item in paths]}

@@ -2,6 +2,40 @@
 
 ## Current milestone
 
+**15 November 2026 - encrypted R2 independent recovery passed, synthetic scope.**
+The owner filled the protected configuration. Its endpoint was normalized from an
+HTTPS URL to pgBackRest's bare hostname without changing the keys. Authenticated
+R2 access succeeded after adding the missing standard public CA bundle to the
+candidate PostgreSQL image; TLS verification stayed enabled. The corrected image
+is `sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`.
+The existing application and managed production database were not changed.
+
+Accepted synthetic run `jsk-capacity-three-6c9b065ea8` used bucket
+**jsk-postgres-backups**, a unique child of the evaluation-only repository,
+AES-256-CBC, one backup worker and small-file bundles. It served 326 successful
+HTTPS responses over 180.907s while running the CMS upload, integrity jobs and
+encrypted R2 backup. The source data volume was deleted before restoring from R2
+to a new empty volume. Archived WAL retrieval, named PITR (later committed marker
+excluded), financial row hashes, integrity checks, both role journeys and restart
+persistence passed. Restore/application checks took 58.169s, not a whole-host RTO.
+
+The 384/256/48 MiB service limits held with no swap/OOM. Web/Caddy peaks were
+234.8/21.1 MiB. Source PostgreSQL reached its 256 MiB cap, with 357 max events during
+load and up to 541 before removal; cache/working-set details are in TESTING.md.
+A separate observer measured the clean restore worker at 71.8 MiB and restored
+server at 150.9 MiB, no OOM/swap/max events. A wrong-key read was rejected. Read-only
+access checks gave backup bucket 200 and media bucket 403; anonymous S3 HEAD was
+400, which is not proof of public-domain settings. Owner confirmation of disabled
+public access and independent key custody remains pending.
+
+Both the passed run and earlier readiness-failed attempt had their own synthetic
+R2 stanzas removed and prefixes verified empty. Local test containers/volumes and
+per-run provider-config copies were removed; the canonical protected config/key
+and non-secret reports remain. Nine guard tests pass. Monitoring/automatic-archive
+acceptance, real-source compatibility, reviewed artifacts and an approved cutover
+remain under FW-PROD-010. No real customer records, payments, messages, production
+settings, GitHub push, hosted CI or managed-database deletion occurred.
+
 **15 November 2026 - protected R2 configuration prepared; provider credentials pending.**
 The owner reports bucket name **jsk-postgres-backups**. Its Cloudflare privacy,
 storage settings and token scope have not been independently verified. The earlier

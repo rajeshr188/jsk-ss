@@ -26,11 +26,17 @@ Track this bounded deployment change as **FW-PROD-010**, under
   bounded local test, not whole-VM capacity or off-host recovery acceptance.
 - [x] Prepare the protected local R2 configuration with a unique evaluation prefix
   and generated encryption key. Owner reports bucket **jsk-postgres-backups**.
-- [ ] Fill the account/S3 access credentials locally, verify bucket privacy/token
-  scope and independent key custody, then test encrypted backup/WAL/clean recovery.
-  Provider access remains unverified; see PRODUCTION_DEPLOYMENT.md. No keys in Git/chat.
+- [x] Validate filled credentials and perform encrypted R2 backup, archived-WAL
+  retrieval and clean-volume PITR after deleting the synthetic source volume.
+  Financial hashes, role access and restart pass; restore/checks 58.169s.
+  Real CA bundle installed, TLS retained; nine guard tests pass. Synthetic remote
+  objects and temporary credential copies cleaned; production remains managed.
+- [ ] Confirm Cloudflare private/public-domain settings and independent key custody.
+  Backup access 200/media denial 403 are verified; anonymous S3 400 alone does not
+  prove public-domain absence. Owner confirmations remain pending. No keys in Git/chat.
 - [ ] Exercise failure/backup-age/WAL/disk alerts, off-host key custody and measured
-  recovery objectives; review memory pressure with the real backup path.
+  recovery objectives. R2 memory observations are recorded; automatic archival
+  timing and on-host operational monitoring still need acceptance.
 - [ ] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.

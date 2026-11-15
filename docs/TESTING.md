@@ -1,5 +1,107 @@
 # Testing
 
+## Independent encrypted R2 recovery - 15 November 2026
+
+Accepted run **jsk-capacity-three-6c9b065ea8**, starting **18:15:23 UTC / 23:45:23
+IST**, used real R2 bucket **jsk-postgres-backups** with exclusively synthetic
+database data. This closes the engineering R2 recovery step of `FW-PROD-010`, not
+production migration or operational sign-off. The existing application image and
+Caddy are unchanged. The PostgreSQL candidate is now
+`sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`.
+
+The filled protected configuration's `https://` endpoint prefix was removed, with
+all secret values preserved. The first Linux check found that the original
+PostgreSQL image lacked public CA certificates; `ca-certificates` is now an explicit
+runtime dependency. The server certificate was issued by Google Trust Services.
+After rebuilding off-host, verified-TLS pgBackRest repository listing succeeded.
+No TLS/certificate-verification bypass or custom unverified root was used.
+
+The opt-in `--r2-config` mode of the existing separate-container harness:
+
+- Rejects production repository roots, wrong buckets, provider placeholders and
+  output directories inside the Git workspace. The canonical config/key is kept
+  outside Git; each run derives a fresh child below its evaluation prefix without
+  changing the encryption key. Only serving PostgreSQL has backup egress and
+  credentials. Web/Caddy remain internal, with mock payment configuration and
+  locmem email; no host ports are published.
+- Uses AES-256-CBC and one worker. Small files are bundled into 4 MiB targets with
+  a 1 MiB file limit, following [pgBackRest's object-store guidance](https://pgbackrest.org/configuration.html#section-repository/option-repo-bundle).
+  This bounds object overhead; no monthly price or provider-free-tier guarantee is
+  inferred from one test.
+- Serves sustained owner/customer HTTPS, uploads a 12 MP image through the actual
+  CMS form, runs the existing integrity commands/reminders and takes an encrypted
+  full backup to R2. Source financial row hashes remain unchanged.
+- Commits a marker before a named restore point and a second marker afterward,
+  switches WAL and verifies archive retrieval. It then stops/removes the source
+  generation and **deletes its labelled database volume**. Recovery cannot reuse
+  that source disk or a local POSIX backup cache.
+- Restores from R2 onto a new empty volume, waits for actual target promotion,
+  verifies the earlier marker is present and later committed marker absent,
+  compares every retained schemes-model row hash, runs integrity checks, verifies
+  both role journeys and repeats them after app/database restart.
+- Stops pgBackRest before deleting only the run's synthetic stanza, verifies the
+  R2 prefix is empty and removes local containers/volumes. Temporary copied provider
+  configurations are removed after remote cleanup; canonical credentials/key and
+  non-secret evidence are preserved. No real customer/payment/message operation
+  or production change is involved.
+
+Results:
+
+| Check | Observed result |
+| --- | --- |
+| Fixture | 15 customers, 14 agreements, 33 service-created cash contributions |
+| Sustained HTTPS | 326 successful responses, 180.907s, no unexpected auth redirects/failures |
+| Latency | Median 0.0561s; p95 0.3376s; maximum 1.3416s |
+| CMS image | 4,000x3,000, 189,512-byte multipart request, image plus rendition, 0.992s |
+| Remote backup | One full encrypted R2 backup; archived WAL retrieved and hashed |
+| Independent PITR | Source volume absent; earlier marker only; financial hashes and checks pass |
+| Restore/application checks | 58.169s, excluding VM provisioning and later restart/cleanup |
+| Restart | Financial hashes and owner/customer access still pass |
+| Cleanup | Both synthetic run prefixes verified empty; no test Docker volumes remain |
+
+Resource limits stayed web **384 MiB**, PostgreSQL **256 MiB**, Caddy **48 MiB**,
+all without swap. The artificial serving CPU quotas total one CPU. Forty-five
+source samples recorded web/Caddy peaks **234.8/21.1 MiB**, PostgreSQL approximately
+**256 MiB** and a maximum sampled sum of current service usage **431.9 MiB**.
+PostgreSQL recorded **357 max events during load**, increasing to **541 before
+source removal**; OOM/kill and swap stayed zero. `memory.stat` now records the
+split: source PostgreSQL maxima were anonymous 79.5 MiB, file 179.5 MiB, shared
+memory 26.6 MiB and inactive file 112.1 MiB. These independent maxima are not
+simultaneous/additive; the sampled `current - inactive_file` estimate peaked at
+205.3 MiB. Cache pressure is present and must be monitored; successful reclamation
+is not an OOM nor a reason by itself to prescribe a larger instance.
+
+A separate read-only observer captured 65 recovery-phase observations. The clean
+restore worker peaked at **71.8 MiB**; the fresh restored PostgreSQL service peaked
+at **150.9 MiB**, with zero observed max/OOM/kill/swap events. The observation covers
+recovery/restart and supplements the source-stage sampler. Whole-host Docker/kernel
+overhead and arbitrary bursts/uploads remain outside this bounded workstation test.
+
+Additional read-only probes returned **200** for the approved backup bucket and
+**403** for the existing media bucket with the backup credentials. Anonymous S3
+HEAD returned **400**, not a verified authorization-specific 403; this alone cannot
+establish public development/custom-domain settings. A separate wrong-encryption-key
+read was rejected with `FormatError`, while correct-key recovery passed. Only
+flags/error categories were printed; keys and malformed secret lines are redacted.
+
+An earlier startup attempt reached R2 but its HTTPS probe raced Caddy startup.
+The client now waits for readiness while retaining strict status/redirect checks.
+That run remains a failed report; its synthetic stanza was separately stopped,
+deleted and verified empty. The corrected complete run above is the acceptance.
+Windows-client connection-reset and missing-CA diagnostics are not successful
+provider checks. Linux verified-TLS access with the corrected image is the evidence.
+
+Evidence is in the protected local rehearsal directory
+`C:\Users\rajes\.config\jsk-database-backups\rehearsals\jsk-capacity-three-6c9b065ea8`
+(`report.json`, service/client logs), plus ignored `r2-recovery-observer.json` on
+the workstation. Reports retain no provider key values. Nine guard tests, Python
+compilation and the actual Docker/R2 exercise pass. No hosted CI was triggered.
+Normal source auto-archive delay, failure/staleness/WAL/disk alert delivery, accepted
+RPO/RTO, bucket UI privacy and independent key-copy confirmation remain before
+production sign-off. WAL was manually switched in this test; 58.169s is not a
+replacement-host RTO or proof of automatic five-minute RPO. The managed database
+remains authoritative and the R2 bucket contains no production database backup yet.
+
 ## Separate-container sustained capacity follow-up - 15 November 2026
 
 `FW-PROD-010` now has a successful local run of the actual separate runtime

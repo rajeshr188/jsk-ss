@@ -1,8 +1,8 @@
 """Opt-in workstation rehearsal of the candidate's separate container limits.
 
-No production env is read. All Docker networks are internal; no host ports are
-published. An external synthetic client drives HTTPS. The app, financial services and CMS
-forms are used unchanged. Encrypted backups here use local POSIX, not R2.
+No production env is read. Networks stay internal except explicit R2 egress for
+PostgreSQL; no host ports are published. An external synthetic client drives
+HTTPS. Backups use local POSIX by default, or an opt-in synthetic R2 repository.
 """
 import argparse
 from copy import deepcopy
@@ -22,17 +22,26 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 from deploy.single_host import validate_topology
 
+SECRET_VALUES=()
+
+
+def redact(value):
+    for secret in SECRET_VALUES:
+        if secret: value=value.replace(secret,'[REDACTED]')
+    return value
+
 
 def docker(*args, env=None, timeout=120, check=True):
     result = subprocess.run(['docker', *args], text=True, capture_output=True,
-        env=env, timeout=timeout)
+        encoding='utf-8', errors='replace', env=env, timeout=timeout)
+    result.stdout=redact(result.stdout); result.stderr=redact(result.stderr)
     if check and result.returncode:
         # All inputs are synthetic, but do not echo environment/credential output.
         raise RuntimeError('Docker operation failed: ' + ' '.join(args[:3]) + '\n' + result.stderr[-1600:])
     return result
 
 
-def isolated_profile(rendered, project, token, root, images):
+def isolated_profile(rendered, project, token, root, images, *, r2=False):
     """Derive the runtime from the real candidate; isolate every host resource."""
     validate_topology(rendered)
     profile = deepcopy(rendered)
@@ -40,6 +49,10 @@ def isolated_profile(rendered, project, token, root, images):
     for key, network in profile['networks'].items():
         network['name'] = project + '-' + key
         network['internal'] = True
+    if r2:
+        profile['networks']['backup_egress']['internal']=False
+        if any('backup_egress' in profile['services'][name]['networks'] for name in ('web','caddy')):
+            raise ValueError('Only PostgreSQL may reach the backup service')
     for key, volume in profile['volumes'].items():
         volume['name'] = project + '-' + key
     for name, service in profile['services'].items():
@@ -72,10 +85,13 @@ def isolated_profile(rendered, project, token, root, images):
 
 
 def main():
+    global SECRET_VALUES
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--synthetic-local',action='store_true',required=True)
     parser.add_argument('--output-dir',type=Path,required=True)
     parser.add_argument('--seconds',type=int,default=180)
+    parser.add_argument('--r2-config',type=Path,help='Protected real R2 credentials; synthetic evaluation repository only')
+    parser.add_argument('--r2-bucket',default='jsk-postgres-backups')
     args = parser.parse_args()
     if not 120 <= args.seconds <= 1800: raise ValueError('Use 120-1800 seconds')
     endpoint = docker('context','inspect','--format','{{.Endpoints.docker.Host}}').stdout.strip()
@@ -87,6 +103,9 @@ def main():
     token = secrets.token_hex(24)
     project = 'jsk-capacity-three-' + uuid.uuid4().hex[:10]
     root = args.output_dir.resolve()/project
+    if args.r2_config and (root.is_relative_to(REPO) or root.is_relative_to(REPO.parents[1])):
+        raise ValueError('Real R2 rehearsal material must be stored outside the Git workspace')
+    root.parent.mkdir(parents=True,exist_ok=True)
     root.mkdir(mode=0o700)
     (root/'empty.env').write_text('')
     (root/'marker.json').write_text(json.dumps({'synthetic':True,'token':token,'project':project}))
@@ -94,7 +113,12 @@ def main():
     password = secrets.token_urlsafe(24)
     (root/'postgres_admin_password').write_text(secrets.token_urlsafe(24))
     (root/'postgres_app_password').write_text(password)
-    (root/'pgbackrest_configuration').write_text('[global]\nrepo1-path=/var/lib/postgresql/backup\nrepo1-retention-full=2\n'
+    if args.r2_config:
+        from deploy.capacity.r2_recovery import evaluation_config
+        contents,r2_prefix,SECRET_VALUES=evaluation_config(args.r2_config.read_text(encoding='utf-8-sig'),args.r2_bucket,project.rsplit('-',1)[1])
+        (root/'pgbackrest_configuration').write_text(contents)
+    else:
+        (root/'pgbackrest_configuration').write_text('[global]\nrepo1-path=/var/lib/postgresql/backup\nrepo1-retention-full=2\n'
         'repo1-cipher-type=aes-256-cbc\nrepo1-cipher-pass=' + secrets.token_urlsafe(32) +
         '\nprocess-max=1\nlog-level-console=warn\n[jsk]\npg1-path=/var/lib/postgresql/18/docker\npg1-socket-path=/run/postgresql\n')
     database_url = f'postgresql://jsk_app:{password}@postgres:5432/jsk_savings?sslmode=verify-full&sslrootcert=/run/secrets/single_host_ca&connect_timeout=5'
@@ -124,7 +148,7 @@ def main():
         env[name] = str(root/file)
     rendered = json.loads(docker('compose','--env-file',str(root/'empty.env'),'-f',str(REPO/'compose.single-host.yml'),
         'config','--format','json',env=env).stdout)
-    profile = isolated_profile(rendered,project,token,root,images)
+    profile = isolated_profile(rendered,project,token,root,images,r2=bool(args.r2_config))
     profile_path = root/'compose.json'; profile_path.write_text(json.dumps(profile))
     def compose(*items,**kwargs):
         return docker('compose','--env-file',str(root/'empty.env'),'-f',str(profile_path),'-p',project,*items,**kwargs)
@@ -137,8 +161,12 @@ def main():
         'started_utc':datetime.now(timezone.utc).isoformat(),'image_ids':image_ids,'project':project,
         'limits_mib':{name:int(service['mem_limit'])//1024**2 for name,service in profile['services'].items()},
         'cpu_quotas':{name:service['cpus'] for name,service in profile['services'].items()}}
+    if args.r2_config:
+        report.update(scope='synthetic three-service R2 backup and independent recovery; only PostgreSQL has backup egress',
+            r2_bucket=args.r2_bucket,r2_evaluation_prefix=r2_prefix)
     data_volume = profile['volumes']['postgres_data']['name']
     docker('volume','create','--label','com.jsk.synthetic-capacity='+token,data_volume)
+    volumes=[data_volume]
     stop = Event(); samples=[]; timings=[]; failures=[]; threads=[]
     client_name=project+'-client'; traffic=None; traffic_log=None
     try:
@@ -147,6 +175,9 @@ def main():
         while docker('inspect',container('postgres'),'--format','{{.State.Health.Status}}').stdout.strip() != 'healthy':
             if time.monotonic()>deadline: raise RuntimeError('Synthetic database health timeout')
             time.sleep(.5)
+        if args.r2_config:
+            listing=json.loads(docker('exec','--user','postgres',container('postgres'),'pgbackrest','--output=json','repo-ls').stdout)
+            if set(listing)-{'.'}: raise RuntimeError('Synthetic R2 run prefix is not empty')
         docker('exec','--user','postgres',container('postgres'),'pgbackrest','--stanza=jsk','stanza-create')
         # Migration/seed runs instead of the serving generation, as the runbook requires.
         seed = compose('run','--rm','--no-deps','web','python','/tmp/capacity-workload.py','seed',timeout=600).stdout
@@ -165,6 +196,15 @@ def main():
             '--mount',f'type=bind,src={REPO}/deploy/capacity/client.py,dst=/synthetic/client.py,readonly',
             '--entrypoint','python',images['web'],'-c','import time; time.sleep(3600)')
         def client_action(action):
+            if action=='verify':
+                deadline=time.monotonic()+90
+                while True:
+                    try:
+                        client_action('ready')
+                        break
+                    except RuntimeError:
+                        if time.monotonic()>deadline: raise
+                        time.sleep(.5)
             output=docker('exec',client_name,'python','/synthetic/client.py',action,timeout=120).stdout
             return json.loads(next(line.split('=',1)[1] for line in output.splitlines() if line.startswith('CAPACITY_CLIENT=')))
         client_action('verify')
@@ -172,16 +212,18 @@ def main():
         started=time.monotonic()
         traffic_log=(root/'client-traffic.log').open('w')
         traffic=subprocess.Popen(['docker','exec',client_name,'python','/synthetic/client.py','traffic'],
-            stdout=traffic_log,stderr=subprocess.STDOUT,text=True)
+            stdout=traffic_log,stderr=subprocess.STDOUT,text=True,encoding='utf-8',errors='replace')
         def sample():
             while not stop.is_set():
                 try:
                     values={}
                     for name,cid in ids.items():
                         lines=docker('exec',cid,'cat','/sys/fs/cgroup/memory.current','/sys/fs/cgroup/memory.peak',
-                            '/sys/fs/cgroup/memory.swap.current','/sys/fs/cgroup/memory.events').stdout.splitlines()
+                            '/sys/fs/cgroup/memory.swap.current','/sys/fs/cgroup/memory.events','/sys/fs/cgroup/memory.stat').stdout.splitlines()
+                        counters=dict(line.split() for line in lines[3:])
                         values[name]={'current':int(lines[0]),'peak':int(lines[1]),'swap':int(lines[2]),
-                            'events':dict(line.split() for line in lines[3:])}
+                            'events':{key:counters[key] for key in ('low','high','max','oom','oom_kill','oom_group_kill')},
+                            'stat':{key:int(counters.get(key,0)) for key in ('anon','file','shmem','inactive_file','slab')}}
                     samples.append({'seconds':round(time.monotonic()-started,3),'containers':values})
                 except Exception as error:
                     failures.append('Resource sampling failed: '+type(error).__name__); stop.set()
@@ -199,7 +241,7 @@ def main():
         assert report['media']['dimensions']==[[4000,3000]]
         print('THREE_CONTAINER_PHASE=encrypted_backup',flush=True)
         for operation in [('stanza-create',),('check',),('--type=full','backup')]:
-            docker('exec','--user','postgres',ids['postgres'],'pgbackrest','--stanza=jsk',*operation,timeout=240)
+            docker('exec','--user','postgres',ids['postgres'],'pgbackrest','--stanza=jsk',*operation,timeout=900)
         report['jobs_after_upload']=workload('jobs')
         if workload('snapshot')!=baseline: raise AssertionError('Read-only traffic/maintenance changed financial rows')
         if traffic.wait(timeout=args.seconds+60)!=0: raise RuntimeError('Synthetic client failed')
@@ -220,9 +262,15 @@ def main():
             for sample_value in samples:
                 state=sample_value['containers'][name]
                 assert state['swap']==0 and int(state['events']['oom'])==0 and int(state['events']['oom_kill'])==0
-        report.update(status='passed',financial_hashes_unchanged=True,elapsed_traffic_seconds=round(time.monotonic()-started,3))
+        report.update(financial_hashes_unchanged=True,elapsed_traffic_seconds=round(time.monotonic()-started,3))
+        if args.r2_config:
+            from deploy.capacity.r2_recovery import recover_from_r2
+            recover_from_r2(docker=docker,compose=compose,container=container,profile=profile,
+                profile_path=profile_path,token=token,project=project,baseline=baseline,
+                workload=workload,client_action=client_action,report=report,volumes=volumes)
+        report['status']='passed'
     except Exception as error:
-        report.update(status='failed',error=str(error))
+        report.update(status='failed',error=redact(str(error)))
         raise
     finally:
         stop.set()
@@ -243,9 +291,19 @@ def main():
         # This exact generated project only. External database volume has its own label.
         (root/'services.log').write_text(compose('logs','--no-color',check=False).stdout)
         compose('down','--volumes','--remove-orphans',check=False)
-        info=json.loads(docker('volume','inspect',data_volume).stdout)[0]
-        if info['Labels'].get('com.jsk.synthetic-capacity')!=token: raise RuntimeError('Refusing unlabelled volume cleanup')
-        docker('volume','rm',data_volume)
+        for volume in volumes:
+            info=docker('volume','inspect',volume,check=False)
+            if info.returncode:
+                continue
+            metadata=json.loads(info.stdout)[0]
+            if metadata['Labels'].get('com.jsk.synthetic-capacity')!=token: raise RuntimeError('Refusing unlabelled volume cleanup')
+            docker('volume','rm',volume)
+        if args.r2_config and report.get('status')=='passed' and report.get('r2_evaluation_prefix_empty'):
+            # The canonical protected config/key remains. Rehearsal evidence
+            # needs no extra persistent copy of its real provider credentials.
+            (root/'pgbackrest_configuration').unlink()
+            report['temporary_provider_config_removed']=True
+            (root/'report.json').write_text(json.dumps(report,indent=2))
         print('THREE_CONTAINER_REPORT='+str(root/'report.json'),flush=True)
         print(json.dumps({k:v for k,v in report.items() if k not in {'samples','jobs','jobs_after_upload'}}),flush=True)
 

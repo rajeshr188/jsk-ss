@@ -118,12 +118,18 @@ Deleting the managed cluster requires a later, explicit approval.
 
 #### Private R2 backup bucket setup (pending)
 
-Preparation update, 15 November: the owner now reports **jsk-postgres-backups**.
+Preparation update, 15 November: **jsk-postgres-backups** now has verified S3 access
+and a successful synthetic encrypted backup/independent restore, recorded in
+TESTING.md. Public-domain settings and independent key-custody confirmation remain
+owner follow-up, along with monitoring and production cutover acceptance.
 The protected local file
 `C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf` has been created
 with owner/SYSTEM/administrator access, a random encryption key and a unique
-evaluation prefix. Its three Cloudflare placeholders still need to be filled.
-Bucket privacy/token scope and an independent recovery-key copy remain unverified.
+evaluation prefix. The owner filled its three provider fields; only the endpoint's
+`https://` prefix was removed to match pgBackRest syntax. Backup access returned
+200 and the adjacent media-bucket permission probe returned 403. That does not
+establish all token/bucket settings; the independent recovery-key copy and actual
+public URL/domain state still need owner confirmation.
 Do not recreate this file or regenerate its key while finishing setup. The general
 steps below are for a new setup; existing R2 media settings are not backup acceptance.
 
@@ -187,6 +193,48 @@ For the current prepared file, fill only these three provider values locally:
 a Cloudflare key. R2 credentials authorize storage access; the encryption secret
 protects backup contents before upload. Neither replaces PostgreSQL login
 credentials or the Django secret. Keep all secret values out of chat and Git.
+
+#### Reproduce the synthetic R2 recovery rehearsal
+
+The corrected PostgreSQL candidate image explicitly installs `ca-certificates`.
+The original image could reach R2 but had no public CA trust bundle; never work
+around that with disabled TLS verification. Rebuild/test off the serving host.
+The pgBackRest image/actual approved artifact still needs normal publication and
+security/release review before production.
+
+Run this only on the development workstation with the reviewed local images:
+
+```powershell
+python deploy/capacity/three_container.py --synthetic-local `
+  --output-dir "C:\Users\rajes\.config\jsk-database-backups\rehearsals" `
+  --r2-config "C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf" `
+  --r2-bucket jsk-postgres-backups --seconds 180
+```
+
+Real rehearsal material must stay outside the Git workspace. The helper requires
+the exact approved backup bucket and an evaluation prefix; `/jsk-postgres` and
+other production roots are refused. Each run uses a new child prefix, encrypted
+backup/WAL and one worker. It bundles small files into 4 MiB targets (1 MiB file
+limit) to reduce object-store requests; this is a tested trial setting, not a
+measurement of future monthly storage/operations cost. See
+[pgBackRest bundles](https://pgbackrest.org/configuration.html#section-repository/option-repo-bundle).
+
+Only the serving PostgreSQL container has backup egress/credentials; web/Caddy
+stay internal with dummy payments and locmem email. The helper verifies archive
+retrieval, stops the source, deletes its labelled data volume, restores from R2
+to a new empty volume, waits for target promotion, compares financial rows, checks
+both role journeys and restart. It then stops pgBackRest and removes only that
+run's synthetic stanza, verifies the prefix is empty and deletes temporary local
+credential copies. The canonical protected configuration/key is preserved. Reports
+and logs stay in the protected rehearsal directory; do not commit/export secrets.
+
+This is a synthetic database recovery test, not a restore of production customer
+data, a replacement-host provisioning drill, tested automatic RPO or production
+cutover approval. Manual WAL switching was used to make the named target available.
+Automatic archival delay, backup freshness/failure/WAL/disk alerts and accepted
+RPO/RTO remain operational acceptance. Record the owner private-access/key-custody
+confirmations before production use; an S3 anonymous non-200 response alone cannot
+verify the absence of a public R2 custom domain.
 
 ### Single-node PostgreSQL resize - 15 November 2026
 

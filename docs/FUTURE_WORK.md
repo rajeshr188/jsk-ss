@@ -10,18 +10,21 @@ Candidate boundaries and remaining acceptance are tracked at the start of
 [MVP_PLAN.md](MVP_PLAN.md#active-cost-reduction-evaluation---15-november-2026)
 and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 
-- Candidate configuration, seven current guard tests, isolated PostgreSQL wrapper smoke and
+- Candidate configuration, nine current guard tests, isolated PostgreSQL wrapper smoke and
   bounded capacity/recovery evaluation are complete locally. One-worker peak
   615.1 MiB versus two-worker 728.1 MiB, with no swap/OOM. The baseline restore
   readiness race was corrected and recovery rechecked separately; TESTING.md
   preserves that distinction and the short-burst/full-host limits.
 - Separate-container synthetic acceptance passed: 331 sustained HTTPS responses,
   actual CMS upload/rendition, serialized jobs/local encrypted backup, no OOM/swap
-  and unchanged financial hashes. PostgreSQL max events at its cap are recorded;
-  recheck against real R2 and distinguish cache from non-reclaimable pressure.
-- Private off-host R2 backup/recovery (owner reports **jsk-postgres-backups**;
-  protected local config/encryption key prepared, provider credentials and privacy
-  verification still pending),
+  and unchanged financial hashes. The R2 follow-up below now records cache and
+  anonymous-memory observations; ongoing pressure monitoring remains operational work.
+- Encrypted off-host R2 **synthetic** recovery passed after source-volume deletion:
+  WAL/PITR, financial hashes, role journeys and restart verified, with 58.169s for
+  restore/checks. The candidate's public CA dependency was corrected without a TLS
+  downgrade; R2 trial objects/config copies were cleaned. This is not a production
+  backup or whole-host RTO/RPO acceptance.
+- Cloudflare public-access settings/independent key custody confirmations,
   measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
   maintenance/forward-recovery procedure remain before production cutover.
 - Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
