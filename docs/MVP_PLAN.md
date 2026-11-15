@@ -2,6 +2,19 @@
 
 ## Active cost-reduction evaluation - 15 November 2026
 
+**16 November production update:** approved cutover is complete on the existing 1 GB
+host, preserving app `a41e727`. Frozen history/liabilities/exact sequences, native
+restart, actual encrypted R2 recovery and a real one-time scheduled differential
+backup pass. Normal timers and financial monitoring are restored. See STATUS.md and
+TESTING.md. The owner explicitly chose suspension of old cluster 513047; Cloud
+Manager confirms **Suspended**, stopping cluster billing. Post-suspension health,
+financial checks and timers pass. Permanent deletion is deferred for owner review
+on **23 November 2026**. The original goal's deletion step is not marked complete.
+
+The following preparation narrative is historical. Its earlier approval/authority
+status is superseded by the live update above; the execution checklist records
+completed steps and the deferred deletion review.
+
 Owner priority is to eliminate the managed PostgreSQL charge if the existing
 1 GB application host can safely run both workloads. The single-node managed
 resize is verified at application level; it is not the self-hosting cutover.
@@ -82,12 +95,21 @@ its missed-failure risk before actual cutover. Existing financial alerts remain.
   exact live app image, rebuilt target collation indexes, schema/sequences/rows,
   canonical separate-denomination liabilities and least-privileged role checks.
   Source host clients are 16.15; source/target libc versions differ (2.42/2.36).
-- [ ] Review the concrete source/destination, extension/role compatibility,
+- [x] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.
-- [ ] Perform controlled migration, compare history/liabilities, verify payments,
+- [x] Perform controlled migration, compare history/liabilities, verify payments,
   timers, media and a fresh off-host recovery. Observe before separately approving
-  managed-cluster deletion. Until then the managed database remains authoritative.
+  managed-cluster deletion. The local database is authoritative after cutover;
+  the retained managed copy is stale and must not receive new application traffic.
+
+  Update: the local database became authoritative on 16 November after all frozen
+  checks and independent recovery passed. The managed copy is now stale, even if
+  retained/suspended. A real scheduled differential cycle passed at 04:12:30 IST.
+- [x] Obtain and execute the separate owner decision to suspend managed cluster
+  513047. Cloud Manager confirms Suspended; post-action checks pass.
+- [ ] Review permanent deletion on 23 November 2026, with separate owner approval.
+  The owner chose to retain the suspended source during initial observation.
 
 **Next execution order:** real-source rehearsal -> minimal operating controls and
 approved maintenance/rollback plan -> controlled cutover -> fresh R2 recovery plus

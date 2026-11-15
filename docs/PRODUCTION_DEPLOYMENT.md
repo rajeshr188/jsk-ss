@@ -7,9 +7,91 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
-### Small single-host candidate - FW-PROD-010 (15 November 2026)
+### Active single-host production profile — 16 November 2026
 
-**Evaluation only; the managed database is still authoritative.** The owner wants
+FW-PROD-010 cutover is complete on `ubuntu-in-maa-jsk` (`172.235.9.77`).
+PostgreSQL 18.6 on this host is now authoritative. The old managed cluster
+`postgres-jsk` (513047) is a stale retained source, **Suspended** by separate owner
+approval. Review permanent deletion on **23 November 2026**; it is not authorized
+yet. Never switch back to that old database after new production writes.
+The application remains release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`.
+Exact artifact identities and recovery evidence are in TESTING.md.
+
+The installed deployment files are **separate from the app checkout**:
+
+| Purpose | Active path |
+| --- | --- |
+| Compose profile | `/opt/jsk/single-host/compose.single-host.yml` |
+| Protected Compose interpolation and image/release selection | `/opt/jsk/single-host/single-host.env` |
+| Application/provider settings | `/opt/jsk/app/.env.production` |
+| Persistent database volume | `jsk-postgres18-production` |
+| Database/TLS/backup secrets | `/opt/jsk/secrets/` |
+| Protected cutover evidence | `/opt/jsk/single-host/migration/` |
+
+Both database URLs in the active interpolation/application settings select local
+`postgres:5432/jsk_savings`, role `jsk_app`, and verified TLS using
+`/run/secrets/single_host_ca`. Preserve their agreement. Never print either file,
+rendered Compose JSON or a full container environment into a ticket/chat/log.
+The former `compose.production.yml` commands below are historical managed-profile
+instructions, **not commands for the current deployment**.
+
+Read-only application/health inspection on the migrated host:
+
+```bash
+sudo docker compose \
+  --env-file /opt/jsk/single-host/single-host.env \
+  -f /opt/jsk/single-host/compose.single-host.yml ps
+sudo docker exec jsk-savings-web-1 python manage.py check_financial_exceptions
+curl --fail --silent --show-error https://jaishrikrishnajewellery.com/health/live/
+curl --fail --silent --show-error https://jaishrikrishnajewellery.com/health/ready/
+```
+
+For future releases, build/scan off-host and transfer/pull an approved immutable
+artifact. Update the active image/release selection, not only the app environment.
+Use this active profile and the shared `/run/jsk-maintenance/jobs.lock` while
+serializing migrations, backup jobs and extra Django processes. Reuse the earlier
+candidate-review/financial-baseline/health procedure with these paths; do not run
+an old deployment script unchanged or overlap two web generations on this 1 GB host.
+Never use `down -v`, volume pruning or production `stanza-delete` as cleanup.
+
+Encrypted backups/WAL use private R2 bucket `jsk-postgres-backups`, repository
+`/jsk-postgres`; retain its cipher key independently. Production full/differential
+and archive/monitor timers are enabled. The accepted operating mode is manual
+backup-alert review at **09:00 and 21:00 IST for seven days from 16 November**;
+reassess on **23 November 2026**. Use the manual-check commands later in this guide.
+Automated backups/WAL and original financial alerting remain active. No unattended
+backup-alert delivery or whole-host recovery SLA is claimed.
+
+The first encrypted full backup and a real timer-triggered differential passed,
+as did an isolated recovery of the full backup and all frozen history/liabilities.
+Recovery must target the correct system identifier and backup set, keep the
+workstation copy archive-off, and preserve production repository objects.
+The protected workstation recovery material is outside Git under
+`C:\Users\rajes\.config\jsk-database-backups\migration-rehearsals\20261116-single-host`.
+Custody of a complete off-host application/provider environment is a separate
+follow-up; this database export approval did not authorize exporting those secrets.
+
+The owner chose suspension now and deletion review on 23 November; Cloud Manager
+confirms Suspended, and post-suspension application/financial/monitor checks pass.
+Akamai documents
+[suspension without cluster billing](https://techdocs.akamai.com/cloud-computing/docs/aiven-manage-database)
+and a 180-day resume window, after which automatic deletion applies. Already accrued
+charges remain payable. Suspension defers the original deletion objective; do not
+wait for the provider's automatic-deletion deadline instead of the agreed review.
+Preserve the new local database and R2 backups. Permanent deletion needs separate
+approval at that review; no deletion was performed during this rollout.
+
+The owner separately approved cleanup of the two disposable production-recovery
+folders' credential/configuration copies (eleven files removed). Reports, source
+exports, private image archives, CA/recovery keys and real R2 backups remain intact.
+Independent production repository configuration is stored as
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-production.conf`;
+the original `pgbackrest-r2.conf` remains the evaluation configuration. Do not use
+the evaluation stanza-cleanup helper against the production repository.
+
+### Historical preparation — FW-PROD-010 (15 November 2026)
+
+**Pre-cutover history, superseded by the active profile above.** The owner wanted
 to eliminate its remaining fee, using the existing 1 GB Nanode if measured capacity
 permits. See [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md), the
 current MVP checklist and TESTING.md. The earlier OOM occurred during on-host image

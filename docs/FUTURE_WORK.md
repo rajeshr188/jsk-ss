@@ -1,6 +1,34 @@
 # Future Work Register
 
+### Post-cutover operational follow-ups — 16 November 2026
+
+- Perform accepted backup/WAL/disk/failed-job reviews at 09:00/21:00 IST for seven
+  days; reassess 23 November. External backup alerts remain deferred; financial
+  monitoring stays active. Observe ordinary nightly/weekly cycles as they occur.
+- Preserve independent recovery keys/artifacts and review whole-host recovery,
+  including separate authorized custody of the complete application/provider
+  environment. The proven database restore time is not a replacement-host SLA.
+- Correct public R2 rendition MIME metadata after a separate review. One sampled
+  WebP fully decodes but returns `application/octet-stream`; no media objects were
+  changed during the database migration and earlier MIME metadata was not measured.
+- **23 November:** review permanent deletion of managed cluster 513047 with the
+  owner. Approved suspension is complete and verified; cluster billing stops while
+  suspended. Deletion remains deferred and needs separate approval. Never repoint
+  the application to the stale managed database after new local writes.
+
 ## Cost-reduction execution priority - 15 November 2026
+
+**16 November live state:** FW-PROD-010 migration, real encrypted R2 recovery and
+scheduled-cycle acceptance are complete. Production uses local PostgreSQL on the
+existing host, with the same app image and restored financial/reminder automation.
+The owner-approved suspension of managed cluster 513047 is complete and verified;
+cluster billing stops. The goal's permanent-deletion step is deferred for owner
+review on 23 November, with separate approval still required.
+Perform accepted 09:00/21:00 IST manual reviews and reassess on 23 November.
+External backup alerts remain deferred, not passed; existing financial alerts stay.
+
+The preparation entries below are historical; the live state above supersedes
+their earlier cutover/authority/approval status.
 
 16 November update: approved real-source restore passes (TESTING.md). The owner
 accepted explicit manual checks at 09:00/21:00 IST for seven days after migration,

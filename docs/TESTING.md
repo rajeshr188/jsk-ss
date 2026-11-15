@@ -1,5 +1,96 @@
 # Testing
 
+## Production single-host cutover and recovery acceptance — 16 November 2026
+
+The owner explicitly approved the maintenance cutover and sensitive database/R2
+recovery data flow. Actual production evidence is protected outside Git under
+`migration-rehearsals/20261116-single-host/production-cutover`; independent recovery
+report: `production-recovery-7334837955/report.json`. No paid CI or serving-host build
+was run. Application code and all feature/provider settings were preserved.
+
+- Exact unchanged application: release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`,
+  source image `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`;
+  workstation config ID `sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+- Corrected PostgreSQL 18.6 source image
+  `jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`;
+  workstation config ID `sha256:314993b01af3fbd149388e684dc15907b9ca231d336d536e99713aa08e7f40c5`.
+  These identity representations were reconciled; no on-host rebuild occurred.
+- All writers froze at **03:49:23 IST**, intake resumed **04:07:56 IST**:
+  **18m 33s** maintenance. Final logical export: 844,401 bytes. Restored all
+  **133 tables, 1,803 constraints, 636 indexes and 117 exact sequence values**.
+  Canonical liability/read checks and eleven integrity commands passed, migration
+  plan empty. Native Linux database restart and app TLS/least privilege passed.
+- Frozen history: 14 agreements, 33 contributions, 21 allocations, no redemptions.
+  Gold 22K 3.833892g, gold 24K 0.329272g, silver zero. Legacy cash/bonus and INR
+  purchase-credit principal zero. No pending Razorpay orders. These are timestamped
+  baselines, not claims that later live counts must stay unchanged.
+- Production external volume: `jsk-postgres18-production`, system identifier
+  `7708526908057501741`. Only Caddy 80/443 published. Web/PostgreSQL/Caddy caps
+  384/256/48 MiB, no recorded container OOM, healthy public apex/www HTTPS.
+- Encrypted R2 full **`20261115-222404F`**, completed **04:02:11 IST** (487s).
+  Labels use UTC. Initial private configuration omitted bundling; corrected future
+  configuration enables 4 MiB bundles / 1 MiB limit with the same keys/path and one
+  production backup process. Successful subsequent differential took three seconds.
+- Independent R2 recovery **`jsk-production-recovery-7334837955`** pinned that full
+  set with immediate promotion. Verified system ID, every table/schema hash, exact
+  sequence values, liabilities, eleven checks, least privilege/TLS and restart.
+  Workstation database had archival off/read-only default; app helpers had internal
+  networking, no serving ports or customer/provider credentials. Physical restore
+  and promotion **106.989s** excludes surrounding work and is not whole-host RTO.
+  Owned workstation containers/volume were removed; production backups untouched.
+- A genuine one-time systemd timer fired the existing differential service at
+  **04:12:27 IST**; completed backup **`20261115-222404F_20261115-224227D`** at
+  **04:12:30 IST**. Repository status zero, AES256CBC and current system ID match.
+  Retained journal proves timer invocation; empty state after transient-unit garbage
+  collection is not acceptance evidence. Normal nightly/weekly timers remain active;
+  this does not claim that the next ordinary nightly run has happened already.
+- Original reminder and checkout services passed after cutover; existing financial
+  heartbeat requirements preserved. Database monitor passed and remains scheduled.
+  Manual mode logs `unattended_alerts=false`; failures retain nonzero status. Owner
+  checks 09:00/21:00 IST for seven days, reassessment 23 November. External backup
+  delivery and full replacement-host RTO are explicitly unproven.
+- Public R2 rendition GET/decode passed: WebP 480x360, 22,336 bytes. Response uses
+  `application/octet-stream`; the strict MIME assertion failed but Pillow fully
+  decoded the image. Record metadata correction as follow-up, not as a failed DB
+  restore. R2 media objects were not changed and pre-migration MIME was not measured.
+- Linux file-secret ownership differed from Windows rehearsal: fixed scoped host
+  ownership/read modes under root-only secret parents, then verified native init,
+  restart and application access. A transient SSH reset during the first full backup
+  did not cause a duplicate backup; process/repository state confirmed completion.
+
+Before suspension, UI selection confirmed JSK cluster 513047: one-node Nanode 1 GB,
+Chennai, PostgreSQL 18.6; catalog-only
+inventory shows `jsk_savings`, empty `defaultdb` and provider `_aiven`, with zero
+remaining app-role connections. No unrelated database rows or credentials were
+inspected. Provider backup controls are available; exact latest recovery point
+remains owner-attested (**16 November 02:00 AM IST**).
+
+The owner subsequently explicitly chose **suspension now; deletion review on
+23 November**. Cloud Manager's database list shows `postgres-jsk` **Suspended**,
+with its settings link identifying cluster 513047. Permanent deletion was not
+performed. Protected records: `managed-suspension.json`, `post-suspension-health.json`.
+After suspension, apex/www HTTPS live/ready return the same release, the app confirms
+local PostgreSQL/verified TLS, financial exceptions are zero, all three containers
+run without recorded OOM, and all six timers are active with successful job results.
+Python urllib's public health probe received HTTP 403; the runbook's curl probes
+passed without disabling certificate checks or changing access controls.
+
+An initial combined cleanup/recording command was rejected by automatic approval
+review before execution. The owner then specifically approved the exact file cleanup,
+protected recovery copy and host acceptance-record update. Eleven credential/config
+copies were removed from only the two known disposable recovery folders after
+confirming their containers/volumes absent; reports, real backups and recovery keys
+remain. The newly generated local recovery configuration initially duplicated a
+setting because of whitespace; it was normalized and strictly parsed. The active
+production configuration was untouched by this local-copy correction.
+The resulting off-host `pgbackrest-production.conf` then passed an actual read-only
+pgBackRest `info` against R2 as the non-root postgres user: repository status zero,
+current system ID and both accepted full/differential labels present. No repository
+write or database connection was used for that configuration check.
+
+Earlier rehearsal/preapproval sections below are historical evidence; their claims
+that production remained managed describe those earlier runs only.
+
 ## Approved actual-source restore — 16 November 2026
 
 The owner approved a full database export to the protected directory

@@ -2,6 +2,57 @@
 
 ## Current milestone
 
+**16 November 2026 — FW-PROD-010 cutover accepted; old managed cluster suspended.**
+The owner explicitly approved the cutover, credential installation, encrypted full
+production R2 backup, isolated recovery and scheduled-backup verification. Production
+on `172.235.9.77` now uses private PostgreSQL 18.6 on the existing 1 GB host. The app
+release remains `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`; feature/provider settings
+are preserved. Active deployment profile: `/opt/jsk/single-host/compose.single-host.yml`
+with `/opt/jsk/single-host/single-host.env`. Application settings remain in
+`/opt/jsk/app/.env.production`, whose database URL now points to the verified local
+database. Do not use the old managed deployment profile for ordinary releases.
+
+Maintenance ran **03:49:23–04:07:56 IST**, **18m 33s**. Frozen-source logical restore,
+all 133 table hashes, 117 exact sequence values, schema, separate INR/grade liabilities,
+eleven checks and native-host restart pass. The first encrypted R2 full backup is
+`20261115-222404F` (UTC label). Independent recovery
+`jsk-production-recovery-7334837955` passes exact data/sequences, least privilege/TLS,
+archive-off/read-only isolation and restart. Physical restore/promotion took 106.989s;
+this excludes the rest of the recovery process and is not whole-host RTO.
+
+A genuine one-time systemd acceptance timer subsequently ran a differential backup:
+`20261115-222404F_20261115-224227D`, completed **04:12:30 IST**. Journal invocation and
+repository evidence identify the new cluster. Normal nightly/weekly/archive/monitor
+timers and original financial/reminder timers are active; financial, reminder and
+backup-monitor units pass. Existing financial heartbeat requirements are preserved.
+Public HTTPS live/ready pass for apex/www; no DB/web port is published, all three
+services run within 384/256/48 MiB caps without recorded container OOM. Latest snapshot:
+409,008 KiB memory available and 6,617,993,216 bytes disk free.
+
+The first backup used the older private config's unbundled format and took longer;
+reviewed bundling is now enabled for subsequent backups with keys unchanged. Linux
+bind-secret ownership and administrative-helper limitations were resolved without
+changing the app artifact or building on-host. Details/limits are in TESTING.md.
+
+Managed `postgres-jsk` **513047** is now **Suspended**, explicitly approved by the
+owner and verified in Cloud Manager. Cluster billing stops during suspension under
+Akamai's documented policy; charges already accrued are not reversed. Permanent
+deletion is **deferred for owner review on 23 November**, not completed or approved.
+Before suspension, provider UI confirmed
+one-node Nanode 1 GB/PostgreSQL 18.6/Chennai; source catalog shows only `jsk_savings`,
+empty `defaultdb` and provider `_aiven`, with zero remaining app-role connections.
+After suspension, public apex/www live/ready, active local database TLS, financial
+integrity, three containers and all six timers pass. An explicitly approved cleanup
+removed eleven disposable rehearsal credential/configuration copies, preserved all
+reports/backups/keys, and saved a protected `pgbackrest-production.conf` recovery
+copy outside Git. The production acceptance record is updated. Original evaluation
+configuration is preserved. A local-copy duplicate-setting error was corrected and
+parsed strictly; no active production configuration was changed by that correction.
+Accepted manual reviews start **09:00/21:00 IST**, reassess **23 November 2026**.
+No hosted CI, public artifact push, new paid resource or monitoring subscription ran.
+
+The entries below are historical checkpoints, superseded by the live state above.
+
 **16 November 2026 — approved real-source restore rehearsal passed; cutover pending.**
 The owner approved the full protected export and isolated local restore. Run
 `jsk-migration-real-4fc2e10b21` passes all 133 table hashes, 117 sequence floors,

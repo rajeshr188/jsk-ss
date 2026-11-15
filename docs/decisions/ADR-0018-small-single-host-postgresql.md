@@ -1,7 +1,17 @@
 # ADR-0018: Cost-bounded single-host PostgreSQL candidate
 
 Date: 15 November 2026
-Status: Accepted for isolated engineering evaluation and read-only production compatibility review; production cutover is not approved.
+Status: Accepted; owner-approved production cutover and managed-cluster suspension completed 16 November 2026. Permanent deletion deferred for owner review on 23 November.
+
+Production acceptance: frozen history/schema/sequences/liabilities, native Linux
+restart, real encrypted R2 recovery and a genuine scheduled backup cycle pass;
+STATUS.md/TESTING.md contain evidence. The app artifact is unchanged. Explicit manual
+backup reviews apply for the first seven days; external delivery is not claimed.
+No on-host build or paid CI ran. The managed source is stale and remains intact,
+**Suspended** by separate owner approval with cluster billing halted. Post-suspension
+application/financial/timer checks pass. Permanent deletion requires separate owner
+approval at the 23 November review. Earlier preapproval paragraphs below record
+the decision history; they do not describe the current production authority.
 
 16 November scope clarification: the owner deferred new external monitoring-provider
 setup and requested compatibility/cutover review first. The service signup is not
