@@ -38,6 +38,11 @@ def healthy():
 
 
 class DatabaseBackupMonitorTests(unittest.TestCase):
+    def setUp(self):
+        defaults = patch.dict(monitor.os.environ, {'DATABASE_BACKUP_ALERT_MODE': 'external'})
+        defaults.start()
+        self.addCleanup(defaults.stop)
+
     def test_idle_database_does_not_need_recent_archived_wal(self):
         # No forced WAL switch, SQL write or invented archive freshness for an idle DB.
         self.assertEqual(monitor.assess(healthy(), now=NOW), [])
@@ -166,6 +171,38 @@ class DatabaseBackupMonitorTests(unittest.TestCase):
                 side_effect=[urllib.error.URLError('private'), None]) as notify, redirect_stdout(StringIO()):
             self.assertEqual(monitor.main(['--report-job', 'backup-full']), 1)
             self.assertEqual(notify.call_count, 2)
+
+    def test_explicit_manual_checks_preserve_failure_without_external_delivery(self):
+        for failed in (False, True):
+            facts = healthy()
+            if failed:
+                facts['database']['archive_failed'] = True
+            output = StringIO()
+            with patch.dict(monitor.os.environ, {'DATABASE_BACKUP_ALERT_MODE': 'manual'}), \
+                    patch.object(monitor, 'collect', return_value=facts), patch.object(monitor, 'time') as clock, \
+                    patch.object(monitor, 'notify') as notify, redirect_stdout(output):
+                clock.time.return_value = NOW
+                self.assertEqual(monitor.main([]), int(failed))
+                notify.assert_not_called()
+            self.assertIn('delivery=manual_review unattended_alerts=false', output.getvalue())
+
+    def test_explicit_manual_job_mode_retains_backup_failure(self):
+        for job in ('backup-full', 'backup-diff', 'archive-check'):
+            for status in (0, 7):
+                with patch.dict(monitor.os.environ, {'DATABASE_BACKUP_ALERT_MODE': 'manual'}), \
+                        patch.object(monitor, 'notify') as notify, redirect_stdout(StringIO()) as output:
+                    self.assertEqual(monitor.main(['--report-job', job, '--job-status', str(status)]), bool(status))
+                    notify.assert_not_called()
+                    self.assertIn('unattended_alerts=false', output.getvalue())
+
+    def test_unknown_alert_mode_is_not_a_silent_manual_fallback(self):
+        with patch.dict(monitor.os.environ, {'DATABASE_BACKUP_ALERT_MODE': 'typo'}), \
+                patch.object(monitor, 'collect') as collect, patch.object(monitor, 'notify') as notify, \
+                patch('sys.stderr', StringIO()), self.assertRaises(SystemExit) as error:
+            monitor.main([])
+        self.assertEqual(error.exception.code, 2)
+        collect.assert_not_called()
+        notify.assert_not_called()
 
     @unittest.skipUnless(os.name == 'posix' and shutil.which('flock'), 'Linux maintenance wrapper')
     def test_linux_job_wrapper_retains_command_lock_and_delivery_failures(self):

@@ -72,6 +72,13 @@ def validate_repository(text, *, media_bucket):
         raise ValueError('Requires an encrypted separate R2 repository and verified HTTPS')
 
 
+def validate_image_reference(value):
+    # Private docker-save archives can import with a config ImageID but no
+    # RepoDigest. Both full forms are immutable; tags and abbreviated IDs are not.
+    if not re.fullmatch(r'(?:[^\s@]+@)?sha256:[a-f0-9]{64}', value):
+        raise ValueError('Requires a full immutable image digest or local ImageID')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rendered-config', help='Protected docker compose config --format json output')
@@ -88,8 +95,7 @@ def main():
             POSTGRES_DATA_VOLUME=config['volumes']['postgres_data']['name'],
             SINGLE_HOST_DATABASE_URL=config['services']['web']['environment']['DATABASE_URL'])
     for key in ('APP_IMAGE','POSTGRES_IMAGE'):
-        if not re.fullmatch(r'[^\s@]+@sha256:[a-f0-9]{64}',values.get(key,'')):
-            raise ValueError(key + ' must identify an approved immutable image')
+        validate_image_reference(values.get(key,''))
     if not re.fullmatch(r'jsk-postgres18-[a-z0-9-]+',values.get('POSTGRES_DATA_VOLUME','')):
         raise ValueError('Use an explicitly named jsk-postgres18 data volume')
     validate_connection(values.get('SINGLE_HOST_DATABASE_URL',''))

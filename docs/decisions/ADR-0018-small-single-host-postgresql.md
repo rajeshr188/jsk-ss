@@ -13,6 +13,14 @@ silently bypass the helper's current fail-closed delivery requirement.
 
 ## Context
 
+16 November accepted operating exception: the owner explicitly accepted manual
+backup/WAL/disk/failed-job checks at 09:00 and 21:00 IST for seven days after migration,
+then reassessment, including delayed detection. Explicit manual mode preserves
+failure exits; external delivery remains the default. This does not waive automated
+encrypted R2 backups/WAL, independent restore or existing financial alerts. The owner
+also approved protected real-source export and isolated restore; that rehearsal now
+passes (TESTING.md). Actual cutover and deletion still require separate approval.
+
 JSK is one low-traffic business, not a multi-tenant service. The owner wants to
 eliminate the managed database charge if the existing 1 GB Nanode can serve the
 application and PostgreSQL reliably. Three managed nodes cost USD 37/month; the

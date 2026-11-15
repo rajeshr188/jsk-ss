@@ -6,10 +6,18 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
-from deploy.single_host import validate_connection, validate_repository, validate_topology
+from deploy.single_host import validate_connection, validate_image_reference, validate_repository, validate_topology
 
 
 class SingleHostIsolationTests(unittest.TestCase):
+    def test_private_recovery_accepts_full_image_ids_but_never_mutable_tags(self):
+        for value in ('sha256:'+'a'*64, 'private-image@sha256:'+'b'*64):
+            validate_image_reference(value)
+        for value in ('private-image:latest', 'sha256:abcdef', 'a'*64,
+                'sha256:'+'A'*64, 'private-image@sha256:'+'b'*63, ' sha256:'+'a'*64):
+            with self.assertRaises(ValueError):
+                validate_image_reference(value)
+
     def test_r2_rehearsal_never_uses_production_prefix_or_changes_recovery_key(self):
         from deploy.capacity.r2_recovery import evaluation_config
         import configparser

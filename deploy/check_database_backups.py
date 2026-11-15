@@ -183,9 +183,17 @@ def main(argv=None):
     parser.add_argument('--report-job', choices=('backup-full', 'backup-diff', 'archive-check'))
     parser.add_argument('--job-status', type=int, default=0)
     args = parser.parse_args(argv)
+    alert_mode = os.environ.get('DATABASE_BACKUP_ALERT_MODE', 'external')
+    if alert_mode not in {'external', 'manual'}:
+        parser.error('DATABASE_BACKUP_ALERT_MODE must be external or manual')
     if args.report_job:
         if args.local_only or not 0 <= args.job_status <= 255:
-            parser.error('Job delivery requires a real heartbeat and a valid exit status')
+            parser.error('Job reporting refuses local-only and requires a valid exit status')
+        if alert_mode == 'manual':
+            print('database_backup_job job=' + args.report_job + ' status=' +
+                ('failed' if args.job_status else 'ok') +
+                ' delivery=manual_review unattended_alerts=false')
+            return 1 if args.job_status else 0
         # A full backup also satisfies the daily backup deadline on Sunday.
         # Daily differential success never clears the independent weekly signal.
         variables = {'backup-full': ('DATABASE_BACKUP_FULL_HEARTBEAT_URL', 'DATABASE_BACKUP_DAILY_HEARTBEAT_URL'),
@@ -204,6 +212,8 @@ def main(argv=None):
         caddy=args.caddy_container, disk_path=args.disk_path))
     if args.local_only:
         delivery = 'local_only'
+    elif alert_mode == 'manual':
+        delivery = 'manual_review unattended_alerts=false'
     else:
         try:
             notify(os.environ.get('DATABASE_BACKUPS_HEARTBEAT_URL', ''), failed=bool(issues))

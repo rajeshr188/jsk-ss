@@ -2,6 +2,35 @@
 
 ## Current milestone
 
+**16 November 2026 — approved real-source restore rehearsal passed; cutover pending.**
+The owner approved the full protected export and isolated local restore. Run
+`jsk-migration-real-4fc2e10b21` passes all 133 table hashes, 117 sequence floors,
+1,803 constraints / 636 indexes, separate INR/cash/grade liabilities, eleven
+application checks, an empty migration plan and restart verification. Logical
+restore took 1.194s, excluding the surrounding work; this is not whole-host RTO.
+The exact live app image was reconciled. The compressed 844,401-byte export and
+private image archives remain outside Git in the approved protected directory.
+Owned local containers/volumes were removed. Production remains managed and
+unchanged; no mail, payment-provider calls, source writes or restarts occurred.
+See TESTING.md for schema-rendering normalization and sequence comparison limits.
+
+The owner accepted manual backup/WAL/disk/failed-job checks at **09:00 and 21:00 IST
+for seven days after migration**, then reassessment. Explicit manual mode preserves
+failure exit codes and logs `unattended_alerts=false`; external delivery remains
+the default and is not marked accepted. Twenty-six focused Linux tests pass.
+Existing financial monitoring is unchanged. Latest owner-reported managed recovery
+point: **16 November 2026 02:00 AM IST**. Concrete cutover and separate managed-cluster
+deletion approvals remain outstanding.
+
+Final candidate follow-up: **27 Linux guard tests pass**, all database units/calendar
+expressions validate on Ubuntu, and the exact unchanged app passes its fresh critical
+scan. Corrected PostgreSQL image adds checksum-verified gosu 1.20; official binary
+analysis finds no affected symbols (the raw TLS version finding is documented,
+not globally ignored). Repeat real-data restore `cd757996a6` and synthetic R2 run
+`457d80cd0f` pass; the latter served 323 responses and recovered from a fresh volume
+in 56.571s. Prepared TLS/secrets/configuration remain local; no cutover occurred.
+Concrete review and accepted manual operating commands are in the production guide.
+
 **16 November 2026 - external backup-alert setup deferred; production compatibility review started.**
 The owner redirected work to removing the managed-database cost. New Better Stack/
 Healthchecks setup is deferred and is not a prerequisite for read-only compatibility

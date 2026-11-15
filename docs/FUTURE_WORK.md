@@ -2,6 +2,14 @@
 
 ## Cost-reduction execution priority - 15 November 2026
 
+16 November update: approved real-source restore passes (TESTING.md). The owner
+accepted explicit manual checks at 09:00/21:00 IST for seven days after migration,
+then reassessment. Preserve nonzero failures, automated encrypted R2 backup/WAL and
+existing financial alerts. External backup alert delivery remains deferred. Next is
+the concrete maintenance/rollback review and separate cutover approval, followed by
+fresh production recovery and a scheduled backup cycle before separate deletion
+approval. No paid hosted CI or additional subscription is required by this sequence.
+
 **FW-PROD-010 — Small single-host PostgreSQL:** active engineering evaluation,
 not deployed. The owner wants to remove the managed database charge while keeping
 the existing 1 GB host if measured capacity permits. The earlier on-host build/
@@ -13,9 +21,10 @@ and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 **16 November execution override:** new external backup-heartbeat setup is deferred
 at owner request. Proceed with actual database compatibility and cutover review;
 no new monitoring subscription/account is required for that review. Metadata-only
-source inventory is complete. Next is protected real-source restore rehearsal.
+source inventory and the approved real-source restore rehearsal pass; next is
+the concrete maintenance/rollback review and separate cutover approval.
 Keep automatic encrypted backups/WAL and recovery checks. A temporary manual
-operating fallback needs explicit owner acceptance before migration; do not claim
+operating mode has explicit owner acceptance above; do not claim
 delivered-alert acceptance or reuse the existing financial heartbeat for backup health.
 
 - Candidate configuration, nine current guard tests, isolated PostgreSQL wrapper smoke and

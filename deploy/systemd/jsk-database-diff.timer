@@ -2,7 +2,7 @@
 Description=Nightly JSK differential database backup (Monday-Saturday 02:00 IST)
 
 [Timer]
-OnCalendar=Sun..Fri *-*-* 20:30:00 UTC
+OnCalendar=Sun,Mon,Tue,Wed,Thu,Fri *-*-* 20:30:00 UTC
 RandomizedDelaySec=60s
 Persistent=true
 Unit=jsk-database-backup@backup-diff.service

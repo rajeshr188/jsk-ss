@@ -168,10 +168,137 @@ the managed-database charge, without an application-feature release or a new hos
    both databases running indefinitely, and never delete the source merely because
    the web container is healthy.
 
-Only step 1 was performed on the real database in this review. No export, restored
-customer copy, pause, service recreation, authority switch or deletion is implied.
+Steps 1 and 2 are now complete: the owner explicitly approved the protected real
+export and isolated restore, and TESTING.md records acceptance. No production pause,
+service recreation, authority switch or deletion is implied.
 The external-provider setup can be revisited after the core migration work; it is
 not marked completed or waived by a healthy local check.
+
+#### Concrete cutover review — prepared 16 November, not authorized
+
+The protected actual-source rehearsal now passes; see TESTING.md. The owner reported
+managed recovery point **16 November 2026 02:00 AM IST**. It is not independently
+provider-verified. Re-check the running release and financial baseline immediately
+before maintenance; a rehearsal snapshot must not replace the final frozen export.
+
+Recovery images may use a full `repository@sha256:…` reference **or a full local
+`sha256:…` ImageID**, after the private archive/configuration/layer checks. Docker's
+image stores can assign different manifest/config representations on archive load.
+Never substitute a mutable tag or truncated ID. Keep verified private archives and
+identity reports outside this host; load, inspect and reconcile their content before
+selecting recovered immutable IDs. Preflight rejects tags and abbreviated IDs.
+
+| Item | Reviewed boundary |
+| --- | --- |
+| Serving host | Existing `deploy@172.235.9.77`; no replacement VM or paid resource |
+| App | Preserve `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc` and existing production environment/flags; no feature rollout or migration |
+| Image refs | Existing `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`; corrected prebuilt `jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`; artifact-specific security assessment in TESTING.md |
+| Destination | PostgreSQL 18.6, private port 5432, TLS hostname `postgres`, least-privileged `jsk_app`, explicit external `jsk-postgres18-production` volume |
+| Config install | Versioned/checksummed overlay under `/opt/jsk/single-host`; protected DB/server-key/R2 files under `/opt/jsk/secrets`; preserve the app checkout and a separate protected managed-connection environment for rollback |
+| HTTPS/monitoring | Existing Caddy volumes and Caddyfile preserved; financial checkout script hash matches the candidate and its required heartbeat is unchanged |
+| Backup destination | Private `jsk-postgres-backups`, encrypted `/jsk-postgres` repository; continuous WAL, two full chains/seven differentials; no public domain or media-bucket reuse |
+| Temporary operations | Owner-accepted 09:00/21:00 IST checks for seven days after migration, then reassessment; no unattended backup-alert receipt claimed |
+| Deletion | Managed cluster stays intact until separate explicit deletion approval after recovery/scheduled-cycle acceptance |
+
+Preparation generated new DB passwords and a `postgres` SAN server certificate in
+the protected local directory. The signing CA key stays off-host. Only the server
+key/certificate and CA certificate are intended for the Linode. Never transfer the
+CA private key, reuse managed DB passwords or print URLs/keys. The original R2
+encryption key is preserved; its independent recovery copy remains required.
+
+The controlled maintenance sequence is:
+
+1. Verify image identities, off-host security review, available RAM/disk and current
+   health. Re-read pending/held payment counts; read-only preparation found none.
+   If a new unresolved order appears, inspect/reconcile it safely before proceeding;
+   do not abandon, refund or edit financial records to force a clean count.
+2. During an explicitly approved brief outage, stop intake/proxy, allow active requests
+   to finish and stop the web generation and both reminder/checkout timers/services.
+   Preserve prior unit/config states. Freeze every app writer, not just payment UI.
+   A helper may use the old connection to take a final read-only consistent export.
+3. Capture final schema/table hashes, exact sequence values and canonical separate
+   liabilities. Retain the final export protected on the host and approved workstation.
+   Start only the candidate DB and one bounded helper at a time. Restore logically
+   with matching client, retain ownership, rebuild indexes and verify all final data.
+   Never copy the managed PGDATA or refresh away a collation mismatch.
+4. Initialize encrypted production R2 protection and obtain a successful full backup
+   plus archive check. Save the original production environment to the protected
+   rollback location, then update its database URL to the verified local connection;
+   preserve every other application flag/credential. Never leave the active environment
+   pointing to the old source while relying only on a Compose override: a later
+   ordinary deployment could silently return to the stale managed database.
+   Recreate web/Caddy using the existing app artifact/environment,
+   then verify health, TLS/least privilege, financial/grade/contract integrity, media
+   and canonical totals. Do not accept new writes before these checks pass.
+5. Resume the preserved payment controls and financial/reminder automation through
+   the shared maintenance lock. Install backup/monitor units and explicit manual
+   mode. Prove a fresh independent R2 restore and an actual systemd-scheduled backup
+   cycle. A temporary scheduled acceptance run must be labelled as such; it does not
+   prove a later nightly run happened. Keep the managed source until separate review.
+
+**Rollback:** before new writes, stop the candidate generation and return to the
+preserved managed environment/profile, then verify health/timers and financial
+baseline. After accepting new writes, the managed copy is stale: stop writes, retain
+both sides and reconcile/restore the new authority. Never simply repoint the app to
+the old source. Keep TLS keys, database secrets, pgBackRest configuration, image
+archives and restore instructions recoverable independently of this host.
+
+After cutover all releases/maintenance must use the reviewed single-host profile
+and its protected interpolation file. The old managed profile is rollback material,
+not a routine deployment command. Update the rollout's active-profile record before
+handoff. Retaining an old source connection does not make it safe to use after new
+writes; remove its obsolete credentials only after separately approved retirement.
+
+#### Accepted temporary manual backup operation
+
+For this rollout the owner explicitly accepted **09:00 and 21:00 IST review for the
+first seven days after migration**, followed by reassessment. This supersedes any
+earlier requirement to finish a new external monitoring-provider signup first.
+No paid upgrade or new account is required. It does **not** claim unattended alert
+delivery, guaranteed RPO/RTO or remove existing financial monitoring.
+
+Set only in the protected backup observability file:
+
+```dotenv
+DATABASE_BACKUP_ALERT_MODE=manual
+```
+
+External mode remains the default and requires configured heartbeat URLs. Invalid
+modes fail. Manual mode logs actual results with `unattended_alerts=false`; failures
+remain nonzero. Never ignore failed units or silently replace them with success.
+Automatic encrypted backups and continuous WAL still run. Operational recovery
+targets remain best-effort: archival freshness under five minutes while healthy,
+and restoration within two hours after incident response starts; delayed manual
+detection and full replacement-host recovery have not been proven within an SLA.
+
+At each accepted review time on the migrated host:
+
+```bash
+sudo systemctl start jsk-database-monitor.service
+sudo systemctl show jsk-database-monitor.service \
+  jsk-database-backup@backup-full.service \
+  jsk-database-backup@backup-diff.service \
+  jsk-database-backup@archive-check.service \
+  --property=Id,Result,ExecMainStatus,ExecMainExitTimestamp
+sudo systemctl list-timers 'jsk-database-*' --no-pager
+sudo journalctl -u jsk-database-monitor.service --since '13 hours ago' --no-pager
+df -h / /var/lib/docker
+```
+
+Require monitor success and current successful backup/archive evidence. A never-run
+differential unit on the full-backup day is not itself failure; the monitor checks
+current-cluster encrypted full/differential backup age independently. Investigate any
+nonzero result, missed job, archive backlog, WAL/disk growth, OOM or certificate
+warning immediately. Inspect backup-job logs privately; never paste secrets/raw
+repository errors. Failed WAL archival can exhaust disk despite `max_wal_size`.
+Record both checks and the seven-day reassessment date in rollout evidence. If this
+routine is missed or unsustainable, revisit free external alerts or managed hosting.
+
+Ubuntu validation caught that a wrapping `Sun..Fri` range is invalid. The candidate
+now lists `Sun,Mon,Tue,Wed,Thu,Fri` explicitly; all four calendar expressions and
+database units validate on the actual Ubuntu host. No units were installed during
+that check. Reminder/checkout drop-ins preserve existing base environment/heartbeat
+requirements and only serialize execution through the shared maintenance lock.
 
 #### Private R2 backup bucket setup (evaluation complete)
 

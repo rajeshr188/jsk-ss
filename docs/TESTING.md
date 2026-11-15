@@ -1,5 +1,138 @@
 # Testing
 
+## Approved actual-source restore — 16 November 2026
+
+The owner approved a full database export to the protected directory
+`C:\Users\rajes\.config\jsk-database-backups\migration-rehearsals\20261116-single-host`
+and isolated local restore. Dumps, private archives and diagnostics stay outside
+Git; the compressed custom dump is 844,401 bytes, not an encrypted recovery backup.
+Production remained on the managed database throughout.
+
+- Source PostgreSQL 18.6 and a matching 18.6 client used verified TLS and a
+  read-only exported repeatable-read snapshot. All table hashes and canonical
+  liability totals used that same snapshot. Source transactions rolled back.
+- Exact app release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc` was copied privately.
+  Source RepoDigest is `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`;
+  its local import has config digest `sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+  Runtime configuration and RootFS layer hashes match. These are different Docker
+  identity representations of the same artifact, not different app builds.
+- Candidate PostgreSQL local config digest `sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`
+  was delivered prebuilt; source-host RepoDigest is
+  `jsk-postgres@sha256:696aba4cc462c8fd20b7a72e69943f9ea169f2023e461a89212163a7ff3148ec`.
+  Configuration/layer identity match. No on-host build or public upload occurred.
+- **jsk-migration-real-4fc2e10b21** passes clean-volume logical restore in **1.194s**,
+  all **133 table multiset hashes**, **117 sequence floors**, **1,803 constraints**,
+  **636 indexes**, liabilities and restart persistence. Source sequences were live:
+  final cutover must freeze writers and compare exact values, not just floors.
+- Logical restore rebuilt indexes under target libc 2.36, versus source 2.42.
+  Initial raw schema hashes differed for 46 constraints / eight partial indexes.
+  Every difference was equivalent rendering of constant varchar-array-to-text-array
+  coercion versus per-element text coercion. Comparison canonicalizes only that
+  exact literal-array form, preserving values/order/types and every other definition.
+  Fresh source catalog hashes matched the original snapshot hashes first; no source
+  DDL changed. No general cast removal or collation-version refresh was used.
+- Eleven read-only checks pass: Django checks, auth email integrity, financial
+  exceptions, grades, in-store cash, configurations, agreements, INR principal,
+  closures, benefit reapplications and instalment schedules. Migration plan is
+  empty. Local feature/provider flags are deliberately disabled; this proves
+  retained-data integrity, not provider readiness or feature activation.
+- Canonical totals match: 22K gold **3.833892 g**, 24K gold **0.329272 g**, silver
+  **0.000000 g**. INR purchase principal, legacy cash principal, earned/projected
+  cash bonuses are all **0.00**. Re-capture totals during the final writer freeze.
+- Internal networks only, no published ports, no mail/payment credentials, read-only
+  sessions, verified TLS and non-superuser/no-createdb/no-createrole app role.
+  Checks did not change table hashes. Owned containers/networks/volumes were cleaned.
+
+Earlier attempts exposed a metadata SQL syntax error, missing settings initialization
+and strict raw schema-rendering differences; none was accepted as success. The final
+protected report is `restore-4fc2e10b21/report.json`. The 1.194s excludes provisioning,
+export, recovery and operator time. Production cutover, fresh production R2 recovery,
+scheduled-cycle acceptance and explicit managed-cluster deletion approval remain.
+
+## Explicit manual backup operating mode — 16 November 2026
+
+The owner accepted review at **09:00/21:00 IST for seven days after migration**,
+then reassessment, including delayed detection between checks. Explicit
+`DATABASE_BACKUP_ALERT_MODE=manual` preserves nonzero job/check failures and fixed
+logs state `delivery=manual_review unattended_alerts=false`. External remains the
+default; unknown modes fail. Three added tests cover healthy/failed monitoring,
+all backup-job failures and unknown modes; **26 focused Linux tests pass**, retaining
+loopback TLS and shell locking tests. This is not external alert receipt. Automated
+encrypted backup/WAL and independent recovery remain required; existing financial
+heartbeats remain separate. No paid hosted CI was run.
+
+Final focused rerun passes **26 tests in 2.567s** under Linux. An initial rerun used
+a no-exec tmpfs and its executable shell fixture returned 126; repeating with an
+executable test-only temporary directory passes. This does not change production
+tmpfs settings. Actual Ubuntu `systemd-analyze verify` caught the unsupported
+wrapping `Sun..Fri` calendar range. Explicit `Sun,Mon,Tue,Wed,Thu,Fri` now passes,
+as do all four database timer expressions and service unit syntax. Candidate units
+were written only to a temporary directory and removed; none was installed.
+
+Private archive recovery exposed Docker's manifest-versus-config ImageID
+representation difference. Preflight now accepts either a full repository digest
+or full immutable local ImageID, with tags/short IDs still refused. This does not
+skip private archive/config/layer verification. The added recovery guard and all
+previous focused checks pass: **27 Linux tests in 2.012s**, no skips.
+
+## Off-host image security review — 16 November 2026
+
+The unchanged exact production app archive passes a fresh local fixable-critical
+Trivy scan (zero findings). No paid Actions or serving-host build ran. The scanner
+was pinned to `aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb`.
+Archives/reports remained private; only public vulnerability metadata was downloaded.
+
+Initial PostgreSQL candidate scanning reported CVE-2025-68121 in `gosu`'s embedded
+Go 1.24.6 version. Official `govulncheck v1.9.0` binary/symbol analysis confirmed the
+advisory exists in its database but its TLS symbols are absent from that executable.
+It separately found reachable symbols for GO-2026-6686 in gosu 1.19's user parser.
+The candidate Dockerfile now installs official **gosu 1.20**, checksummed
+`b1892636c281590f34bc63c1118f058cd9de66c4ea463772e3909672d8b302ac`, and verifies
+privilege switching at build time. This is explicitly the reviewed **amd64** target;
+an incompatible architecture fails that build check. PostgreSQL remains 18.6.
+
+The exact updated binary matches the upstream checksum. Repeated official binary
+analysis reports **zero affected-symbol findings**; neither TLS nor user-parser
+affected symbols remain. This is an artifact-specific applicability assessment,
+not a global CVE suppression, a claim that version-only scanning is empty, or a
+change to hosted CI gates. Retain raw scan and reachability reports privately and
+repeat the assessment when the binary/image changes. Upstream explains this
+method in [gosu's security policy](https://github.com/tianon/gosu/blob/1.20/SECURITY.md);
+see the [Go TLS advisory](https://pkg.go.dev/vuln/GO-2026-4337) and
+[gosu 1.20 release](https://github.com/tianon/gosu/releases/tag/1.20).
+
+Corrected image config ID is
+`sha256:314993b01af3fbd149388e684dc15907b9ca231d336d536e99713aa08e7f40c5`;
+private delivery maps to source-host RepoDigest
+`jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`.
+Its raw fixable-critical scan reports only the same investigated TLS advisory;
+the exact 1.20 helper has no affected-symbol findings. No global ignore was added.
+The approved real-source restore was repeated with this corrected image as
+**jsk-migration-real-cd757996a6**: all 133 table hashes, schema, 117 sequence floors,
+liabilities, eleven checks, empty migration plan and restart pass again. Logical
+restore took **1.725s**, with the same scope limits as the first run. It did not
+re-export or alter production. Final R2/capacity evidence is recorded separately.
+
+### Corrected-image R2/capacity acceptance
+
+Run **jsk-capacity-three-457d80cd0f** uses the corrected image and passes **323 HTTPS
+responses**, zero failures, a real 12 MP CMS upload/rendition and unchanged synthetic
+financial hashes under the actual 384/256/48 MiB limits. The load phase took 194.992s;
+median/p95/max response times were 0.0606/0.3931/1.7569s. Automatic R2 WAL archival
+took **45.820s**, with retrieval, deliberate failure detection and healthy recovery.
+Observed web peak was 233.93 MiB. PostgreSQL/Caddy reached their caps (reported
+peaks 256.01/48.01 MiB, 333/75 max-limit reclaim events), without observed
+OOM/kill/swap. Those pressure events remain an operational follow-up; this does not
+claim spare whole-host capacity or prove arbitrary traffic/image bursts fit.
+
+After deleting its labelled synthetic source volume, fresh-volume R2 PITR passes
+the before-only marker, financial hashes, integrity/role/HTTPS checks and restart.
+Restore/checks took **56.571s**. The run's R2 stanza was deleted and its evaluation
+prefix confirmed empty; copied provider configuration and owned containers/volumes
+were removed. The canonical key/configuration and prepared protected cutover files
+remain. No production rows, emails or payment APIs were used. This remains a local
+bounded lab, not whole-host RTO, delivered backup alerts or production recovery.
+
 ## Actual-source compatibility inventory - 16 November 2026
 
 Scope: authorized read-only SSH inspection of JSK `deploy@172.235.9.77` and local

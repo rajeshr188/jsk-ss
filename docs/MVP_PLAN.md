@@ -8,6 +8,21 @@ resize is verified at application level; it is not the self-hosting cutover.
 Track this bounded deployment change as **FW-PROD-010**, under
 [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 
+**16 November progress:** owner approved the protected real-source rehearsal; run
+4fc2e10b21 passes exact app-image reconciliation, 133 table hashes, 117 sequence
+floors, schema, separate liabilities, eleven checks and restart. See TESTING.md.
+Explicit manual review at 09:00/21:00 IST for seven days after migration is accepted
+and implemented without hiding failures (26 focused Linux tests). External backup
+alert receipt is deferred, not passed. Next: concrete host/unit/cutover review and
+separate migration approval; no authority switch or deletion is authorized yet.
+
+Final review follow-up: corrected-image real-source restore and fresh synthetic
+R2 recovery pass again; 27 focused Linux guards and actual Ubuntu unit/calendars
+pass. Existing app security scan is clean; corrected gosu has zero affected symbols,
+with the raw version finding explicitly assessed in TESTING.md. Protected cutover
+configuration/TLS and the maintenance/rollback plan are prepared. Next is the
+owner's concrete cutover approval, not another external-provider signup.
+
 **16 November owner priority:** defer new external backup-heartbeat account setup
 and proceed with real-source compatibility and cutover review. It does not block
 those read-only steps. Keep encrypted automated backups/WAL/recovery verification;
@@ -50,8 +65,8 @@ its missed-failure risk before actual cutover. Existing financial alerts remain.
   `8c8346a527` archived a new write without manual switching in 45.196s, retrieved
   it from R2, detected failure and recovered healthy. Repeated empty-volume restore/checks
   passed in 54.356s; financial hashes/access/restart and cleanup pass.
-- [ ] Complete external failure/missed-run/recovery delivery acceptance, on-host
-  monitoring/unit verification and accepted recovery objectives. Unit/loopback
+- [ ] Deferred follow-up: external failure/missed-run/recovery delivery acceptance.
+  The owner accepted the explicit temporary manual alternative above. Unit/loopback
   notification tests do not prove actual operator receipt or replacement-host RTO.
   Provider-neutral delivery uses independent weekly-full and daily-backup signals;
   full jobs also satisfy daily backup, while differential jobs cannot clear weekly
@@ -63,7 +78,7 @@ its missed-failure risk before actual cutover. Existing financial alerts remain.
 - [x] Read-only actual-source inventory: PostgreSQL 18.6, 24.8 MB, verified TLS,
   standard plpgsql only, existing jsk_app ownership, no public unlogged/RLS or
   unvalidated constraints; both existing timers remain active. See STATUS/TESTING.
-- [ ] Protected real-source logical dump/restore rehearsal with 18.x client,
+- [x] Protected real-source logical dump/restore rehearsal with 18.x client,
   exact live app image, rebuilt target collation indexes, schema/sequences/rows,
   canonical separate-denomination liabilities and least-privileged role checks.
   Source host clients are 16.15; source/target libc versions differ (2.42/2.36).
