@@ -31,10 +31,12 @@ Track this bounded deployment change as **FW-PROD-010**, under
   Financial hashes, role access and restart pass; restore/checks 58.169s.
   Real CA bundle installed, TLS retained; nine guard tests pass. Synthetic remote
   objects and temporary credential copies cleaned; production remains managed.
-- [ ] Confirm Cloudflare private/public-domain settings and independent key custody.
+- [x] Confirm Cloudflare private/public-domain settings and independent key custody.
   Backup access 200/media denial 403 are verified; anonymous S3 400 alone does not
-  prove public-domain absence. Owner confirmations remain pending. No keys in Git/chat.
-- [ ] Exercise failure/backup-age/WAL/disk alerts, off-host key custody and measured
+  prove public-domain absence. On 16 November the owner confirmed Public Development
+  URL disabled, Custom Domains empty and an independent protected encryption-key
+  copy saved. These are owner attestations; no keys in Git/chat.
+- [ ] Exercise failure/backup-age/WAL/disk alerts and measured
   recovery objectives. R2 memory observations are recorded; automatic archival
   timing and on-host operational monitoring still need acceptance.
 - [ ] Review the concrete source/destination, extension/role compatibility,

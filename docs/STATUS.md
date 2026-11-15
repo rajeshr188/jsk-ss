@@ -2,6 +2,15 @@
 
 ## Current milestone
 
+**16 November 2026 - owner backup privacy and key-custody confirmations received.**
+The owner confirmed that **jsk-postgres-backups** has its Public Development URL
+disabled and no Custom Domains, and that an independent protected copy of
+`repo1-cipher-pass` is saved. These are owner attestations; no secret value was
+requested or recorded. The private-access/key-custody checklist item is complete.
+Automatic archival timing, exercised backup/failure/WAL/disk alerts, recovery
+objectives, source compatibility and approved release/cutover remain outstanding.
+Production remains on managed PostgreSQL; no production change or hosted CI ran.
+
 **15 November 2026 - encrypted R2 independent recovery passed, synthetic scope.**
 The owner filled the protected configuration. Its endpoint was normalized from an
 HTTPS URL to pgBackRest's bare hostname without changing the keys. Authenticated
@@ -26,7 +35,8 @@ A separate observer measured the clean restore worker at 71.8 MiB and restored
 server at 150.9 MiB, no OOM/swap/max events. A wrong-key read was rejected. Read-only
 access checks gave backup bucket 200 and media bucket 403; anonymous S3 HEAD was
 400, which is not proof of public-domain settings. Owner confirmation of disabled
-public access and independent key custody remains pending.
+public access and independent key custody was pending at this test checkpoint;
+both were subsequently received on 16 November, as recorded above.
 
 Both the passed run and earlier readiness-failed attempt had their own synthetic
 R2 stanzas removed and prefixes verified empty. Local test containers/volumes and

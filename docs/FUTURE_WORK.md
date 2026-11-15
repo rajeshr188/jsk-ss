@@ -24,8 +24,9 @@ and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
   restore/checks. The candidate's public CA dependency was corrected without a TLS
   downgrade; R2 trial objects/config copies were cleaned. This is not a production
   backup or whole-host RTO/RPO acceptance.
-- Cloudflare public-access settings/independent key custody confirmations,
-  measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
+- Owner confirmed disabled Public Development URL, empty Custom Domains and an
+  independent protected encryption-key copy on 16 November. No keys were recorded.
+- Measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
   maintenance/forward-recovery procedure remain before production cutover.
 - Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
   production configuration change, or full hosted CI is implied. Keep PR #83 draft

@@ -97,8 +97,10 @@ Evidence is in the protected local rehearsal directory
 the workstation. Reports retain no provider key values. Nine guard tests, Python
 compilation and the actual Docker/R2 exercise pass. No hosted CI was triggered.
 Normal source auto-archive delay, failure/staleness/WAL/disk alert delivery, accepted
-RPO/RTO, bucket UI privacy and independent key-copy confirmation remain before
-production sign-off. WAL was manually switched in this test; 58.169s is not a
+RPO/RTO remain before production sign-off. On 16 November the owner confirmed the
+bucket's Public Development URL disabled, Custom Domains empty and an independent
+protected encryption-key copy saved. These attestations supplement the technical
+checks; no secret was recorded. WAL was manually switched in this test; 58.169s is not a
 replacement-host RTO or proof of automatic five-minute RPO. The managed database
 remains authoritative and the R2 bucket contains no production database backup yet.
 

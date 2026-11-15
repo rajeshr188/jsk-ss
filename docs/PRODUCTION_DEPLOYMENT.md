@@ -116,20 +116,22 @@ writes or restore the new authority; never silently repoint and lose them. Captu
 a new off-host backup, observe real workload and perform a replacement restore.
 Deleting the managed cluster requires a later, explicit approval.
 
-#### Private R2 backup bucket setup (pending)
+#### Private R2 backup bucket setup (evaluation complete)
 
 Preparation update, 15 November: **jsk-postgres-backups** now has verified S3 access
 and a successful synthetic encrypted backup/independent restore, recorded in
-TESTING.md. Public-domain settings and independent key-custody confirmation remain
-owner follow-up, along with monitoring and production cutover acceptance.
+TESTING.md. On 16 November the owner confirmed Public Development URL disabled,
+Custom Domains empty and an independent protected copy of the encryption key saved.
+These owner attestations complete the privacy/key-custody preparation item;
+monitoring and production cutover acceptance remain outstanding.
 The protected local file
 `C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf` has been created
 with owner/SYSTEM/administrator access, a random encryption key and a unique
 evaluation prefix. The owner filled its three provider fields; only the endpoint's
 `https://` prefix was removed to match pgBackRest syntax. Backup access returned
 200 and the adjacent media-bucket permission probe returned 403. That does not
-establish all token/bucket settings; the independent recovery-key copy and actual
-public URL/domain state still need owner confirmation.
+establish all token/bucket settings; the actual public URL/domain state and
+independent recovery-key copy are covered by the owner confirmations above.
 Do not recreate this file or regenerate its key while finishing setup. The general
 steps below are for a new setup; existing R2 media settings are not backup acceptance.
 
@@ -232,9 +234,10 @@ This is a synthetic database recovery test, not a restore of production customer
 data, a replacement-host provisioning drill, tested automatic RPO or production
 cutover approval. Manual WAL switching was used to make the named target available.
 Automatic archival delay, backup freshness/failure/WAL/disk alerts and accepted
-RPO/RTO remain operational acceptance. Record the owner private-access/key-custody
-confirmations before production use; an S3 anonymous non-200 response alone cannot
-verify the absence of a public R2 custom domain.
+RPO/RTO remain operational acceptance. Owner private-access/key-custody confirmations
+were received on 16 November; an S3 anonymous non-200 response alone cannot verify
+the absence of a public R2 custom domain. Recheck settings if access configuration
+changes before production use.
 
 ### Single-node PostgreSQL resize - 15 November 2026
 
