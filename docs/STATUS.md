@@ -2,6 +2,25 @@
 
 ## Current milestone
 
+**16 November 2026 - no Better Stack upgrade; free backup-heartbeat option prepared.**
+The owner confirmed an upgrade is unaffordable. No new Better Stack checks or
+subscription changes were submitted; existing website/financial heartbeats remain
+separate. The proposed alternative is hosted Healthchecks.io's current $0/20-check
+plan for the four backup signals. Its FAQ tolerates commercial use but expects
+eventual upgrading; this is not a promise of permanent free commercial service.
+No account has been created, provider selected on the owner's behalf or real
+notification sent. Signup/configuration and delivered-alert acceptance remain open.
+
+Completed the previous turn's local interval correction: full backup reports both
+weekly and daily status, while differential reports daily only. Thus Sunday full
+satisfies the daily deadline and Monday differential cannot hide a failed weekly
+full backup. Healthchecks compatibility additionally rejects HTTP 200 responses
+for unknown/rate-limited checks and handles malformed HTTP responses without
+logging their details. **23 focused Linux tests pass**; no R2/capacity rehearsal
+was repeated because backup/recovery behaviour is unchanged. Budget/setup references
+are in PRODUCTION_DEPLOYMENT.md. Production remains managed; no GitHub push or
+hosted CI ran.
+
 **16 November 2026 - local backup monitoring and automatic R2 archival accepted.**
 Added a stdlib-only, read-only host monitor for current-cluster encrypted backup
 age, archive configuration/failure/backlog, WAL growth, disk/inodes, container

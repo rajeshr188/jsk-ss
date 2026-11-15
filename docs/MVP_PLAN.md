@@ -47,6 +47,13 @@ Track this bounded deployment change as **FW-PROD-010**, under
 - [ ] Complete external failure/missed-run/recovery delivery acceptance, on-host
   monitoring/unit verification and accepted recovery objectives. Unit/loopback
   notification tests do not prove actual operator receipt or replacement-host RTO.
+  Provider-neutral delivery uses independent weekly-full and daily-backup signals;
+  full jobs also satisfy daily backup, while differential jobs cannot clear weekly
+  failure. No Sunday maintenance blind spot or cron-only provider feature is assumed.
+  Owner budget excludes a Better Stack upgrade. Proposed alternative: four hosted
+  Healthchecks.io checks within its current free quota; account/provider acceptance
+  and actual alert delivery remain pending. Existing financial alerts are unchanged.
+  Daily/weekly and false-200 acknowledgement handling pass 23 focused Linux tests.
 - [ ] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.

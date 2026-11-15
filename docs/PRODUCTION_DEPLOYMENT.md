@@ -250,6 +250,49 @@ example now includes the tested 4 MiB/1 MiB small-file bundling settings.
 
 #### Candidate backup monitoring and schedules (not installed)
 
+**Budget update, 16 November:** the owner cannot fund a Better Stack upgrade.
+Its new-heartbeat form displayed a Billable/upgrade indicator; no new checks,
+subscriptions or account changes were submitted. Browser automation then stopped
+because it could not verify Chrome's URL. Preserve existing Better Stack website
+and financial-exception monitoring; do not reuse the financial heartbeat for backup
+success, which could mask a financial failure.
+
+The proposed no-additional-subscription route is **hosted Healthchecks.io** for
+these four new checks. Its current Hobbyist plan offers 20 checks at $0/month,
+with no card required at signup. The commercial-use FAQ tolerates company use but
+expects eventual upgrading; record that limitation rather than promise a permanent
+commercial entitlement. Owner account/provider acceptance and actual notification
+tests remain pending. Do not deploy a monitoring service on the serving Nanode or
+purchase another host. Sources: [pricing](https://healthchecks.io/pricing/),
+[signup](https://healthchecks.io/),
+[commercial-use FAQ](https://healthchecks.io/docs/faq/#is-commercial-use-of-the-free-hobbyist-plan-permitted).
+
+Suggested Healthchecks project: **JSK database recovery**. Use the existing four
+variables in the protected observability file; configure an email integration and
+keep the checks private. Send empty-body HTTPS POSTs to UUID ping URLs. The monitor
+requires the literal `OK` acknowledgement on `hc-ping.com`/`hchk.io`: the provider
+can return HTTP 200 with `OK (not found)` or `OK (rate limited)`, which must be a
+delivery failure. See [ping response semantics](https://healthchecks.io/docs/http_api/).
+
+| Check / variable | Expected execution | Grace |
+| --- | --- | --- |
+| Recovery monitor / `DATABASE_BACKUPS_HEARTBEAT_URL` | Simple period: 2 minutes | 6 minutes |
+| Weekly full / `DATABASE_BACKUP_FULL_HEARTBEAT_URL` | Cron `0 2 * * SUN`, timezone `Asia/Kolkata` | 30 minutes |
+| Daily backup / `DATABASE_BACKUP_DAILY_HEARTBEAT_URL` | Cron `0 2 * * *`, timezone `Asia/Kolkata` | 30 minutes |
+| Archive check / `DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL` | Cron `0 3 * * *`, timezone `Asia/Kolkata` | 30 minutes |
+
+Full jobs report both weekly and daily results; differential jobs report daily
+only. This fits Sunday's full-backup substitution and preserves independent weekly
+failure. Cron-based expectations match the UTC systemd schedules below; see
+[cron/timezone documentation](https://healthchecks.io/docs/cron/). Interval settings
+below remain a fallback for services without cron scheduling. Do not activate
+unattended expectations before the candidate jobs are deployed; controlled alert
+tests must finish in a recorded paused/new state until rollout. Verify actual
+failure, missed-run and recovery receipt, not just successful HTTP status. The free
+plan's 100 log entries/check are short operational history, not durable security or
+financial-log retention. No external account, ping or customer message has been
+created/sent by this preparation.
+
 `deploy/check_database_backups.py` is a stdlib-only host monitor: it does not
 start Django, take a backup, switch WAL, restart containers, delete data or change
 payment controls. Its database queries are read-only and bounded. Every probe
@@ -308,10 +351,17 @@ the units against the current managed-DB production profile:
    Use `deploy/database-observability.env.example` to prepare protected
    `/opt/jsk/secrets/database-observability.env`. Never paste URLs into chat, a
    command line, logs or Git. A healthy monitor/diff must not clear a failed full
-   backup. Full/diff/archive checks need their exact weekly/day-of-week schedules,
-   with an initial 30-minute grace; a simple 24-hour diff interval would falsely
-   alert on the Sunday full-backup day. Confirm provider semantics and budget
+   backup. Better Stack documents intervals, not arbitrary cron expressions for
+   heartbeats: use **7 days + 30 minutes** for full, **24 hours + 30 minutes** for
+   daily backup, **24 hours + 30 minutes** for archive check, and **2 minutes +
+   6 minutes** for the monitor. Both full and differential jobs send the daily
+   backup signal; only full sends the separate weekly signal. Thus Sunday full
+   success satisfies daily protection without allowing Monday's differential to
+   conceal a failed full backup. Intervals are measured from the last received
+   success, not anchored to 02:00; manual/initial runs can shift the first deadline.
+   Confirm provider semantics and budget
    before adding checks; no paid service is authorized by these templates.
+   See [documented heartbeat parameters](https://betterstack.com/docs/uptime/api/create-a-hearbeat/).
 2. Install `jsk-maintenance.conf` under `/etc/tmpfiles.d/` and run
    `systemd-tmpfiles --create /etc/tmpfiles.d/jsk-maintenance.conf`. Review the
    existing reminder/checkout unit overrides described above. Install the new

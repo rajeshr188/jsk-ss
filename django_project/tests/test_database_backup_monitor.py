@@ -120,25 +120,52 @@ class DatabaseBackupMonitorTests(unittest.TestCase):
             notify.assert_not_called()
         self.assertIn('delivery=local_only', output.getvalue())
 
-    def test_delivery_failure_is_nonzero_and_no_secret_is_printed(self):
-        output = StringIO()
-        with patch.object(monitor, 'collect', return_value=healthy()), patch.object(monitor, 'time') as clock, \
-                patch.object(monitor, 'notify', side_effect=urllib.error.URLError('SYNTHETIC_PRIVATE_URL')), redirect_stdout(output):
-            clock.time.return_value = NOW
-            self.assertEqual(monitor.main([]), 1)
-        self.assertIn('alert_delivery_failed', output.getvalue())
-        self.assertNotIn('SYNTHETIC_PRIVATE', output.getvalue())
+    def test_healthchecks_false_success_is_not_accepted_as_delivery(self):
+        for host in ('hc-ping.com', 'hchk.io'):
+            for body in (b'OK', b'OK\n', b'OK (not found)', b'OK (rate limited)', b''):
+                opener = MagicMock()
+                response = opener.open.return_value.__enter__.return_value
+                response.status = 200
+                response.read.return_value = body
+                with self.subTest(host=host, body=body):
+                    if body.strip() == b'OK':
+                        monitor.notify('https://' + host + '/synthetic-id', failed=True, opener=opener)
+                    else:
+                        with self.assertRaises(ValueError):
+                            monitor.notify('https://' + host + '/synthetic-id', failed=True, opener=opener)
+                    response.read.assert_called_once_with(64)
 
-    def test_each_scheduled_job_has_its_own_deadline_and_command_failure_is_retained(self):
-        variables = {'backup-full': 'DATABASE_BACKUP_FULL_HEARTBEAT_URL',
-            'backup-diff': 'DATABASE_BACKUP_DIFF_HEARTBEAT_URL',
-            'archive-check': 'DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL'}
-        for job, variable in variables.items():
-            with patch.dict(monitor.os.environ, {variable: 'https://example.invalid/' + job}), \
-                    patch.object(monitor, 'notify') as notify, patch.object(monitor, 'collect') as collect, redirect_stdout(StringIO()):
-                self.assertEqual(monitor.main(['--report-job', job, '--job-status', '75']), 1)
-                notify.assert_called_once_with('https://example.invalid/' + job, failed=True)
-                collect.assert_not_called()
+    def test_delivery_failure_is_nonzero_and_no_secret_is_printed(self):
+        for error in (urllib.error.URLError('SYNTHETIC_PRIVATE_URL'), monitor.HTTPException('SYNTHETIC_PRIVATE_URL')):
+            output = StringIO()
+            with patch.object(monitor, 'collect', return_value=healthy()), patch.object(monitor, 'time') as clock, \
+                    patch.object(monitor, 'notify', side_effect=error), redirect_stdout(output):
+                clock.time.return_value = NOW
+                self.assertEqual(monitor.main([]), 1)
+            self.assertIn('alert_delivery_failed', output.getvalue())
+            self.assertNotIn('SYNTHETIC_PRIVATE', output.getvalue())
+
+    def test_daily_and_weekly_deadlines_and_command_failure_remain_distinct(self):
+        variables = {'DATABASE_BACKUP_FULL_HEARTBEAT_URL': 'https://example.invalid/full',
+            'DATABASE_BACKUP_DAILY_HEARTBEAT_URL': 'https://example.invalid/daily',
+            'DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL': 'https://example.invalid/archive'}
+        for job, expected in (('backup-full', ['full', 'daily']),
+                ('backup-diff', ['daily']), ('archive-check', ['archive'])):
+            for status in (0, 75):
+                with patch.dict(monitor.os.environ, variables), patch.object(monitor, 'notify') as notify, \
+                        patch.object(monitor, 'collect') as collect, redirect_stdout(StringIO()):
+                    self.assertEqual(monitor.main(['--report-job', job, '--job-status', str(status)]), bool(status))
+                    self.assertEqual([(call.args[0], call.kwargs['failed']) for call in notify.call_args_list],
+                        [('https://example.invalid/' + purpose, bool(status)) for purpose in expected])
+                    collect.assert_not_called()
+
+    def test_full_backup_attempts_both_channels_even_if_one_delivery_fails(self):
+        variables = {'DATABASE_BACKUP_FULL_HEARTBEAT_URL': 'https://example.invalid/full',
+            'DATABASE_BACKUP_DAILY_HEARTBEAT_URL': 'https://example.invalid/daily'}
+        with patch.dict(monitor.os.environ, variables), patch.object(monitor, 'notify',
+                side_effect=[urllib.error.URLError('private'), None]) as notify, redirect_stdout(StringIO()):
+            self.assertEqual(monitor.main(['--report-job', 'backup-full']), 1)
+            self.assertEqual(notify.call_count, 2)
 
     @unittest.skipUnless(os.name == 'posix' and shutil.which('flock'), 'Linux maintenance wrapper')
     def test_linux_job_wrapper_retains_command_lock_and_delivery_failures(self):

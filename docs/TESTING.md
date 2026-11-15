@@ -1,5 +1,34 @@
 # Testing
 
+## Budget-aware heartbeat compatibility - 16 November 2026
+
+**23 focused tests pass in 1.834s under isolated Linux**, combining
+`test_database_backup_monitor` and `test_single_host`, with no skips. The new
+transport cases use synthetic responses; the existing real loopback HTTPS, shell
+lock/failure and credential-redaction guards are retained. No actual Healthchecks
+account, ping, email or customer/provider payment operation was used.
+
+The previously uncommitted provider-interval fix now sends both weekly-full and
+daily-backup results after a full job; differential sends daily only. Tests verify
+success and failure on each route, preserving independent weekly failure, and
+ensure both notifications are attempted even when the first delivery fails.
+This permits daily protection on the Sunday full-backup day without widening the
+daily period or allowing a later differential to mask a weekly failure.
+
+Healthchecks' documented HTTP-200 `OK (not found)`/`OK (rate limited)` responses
+are rejected; only a bounded literal `OK` acknowledgement counts on its canonical
+and legacy ping hosts. Malformed HTTP exceptions produce fixed delivery failure
+without printing protected URLs. Other compatible HTTPS heartbeat destinations
+retain their existing response semantics. See
+[provider ping API](https://healthchecks.io/docs/http_api/).
+
+This does not accept external alert delivery or production operation. The owner
+ruled out a Better Stack upgrade. The alternative free-hosted service is proposed,
+with its commercial-use caveat recorded in the production guide; signup/provider
+acceptance and actual failure/missed-run/recovery receipt remain pending. Backup,
+archival, accounting and recovery execution are unchanged, so the completed R2
+rehearsals were not repeated. No full hosted CI or production action ran.
+
 ## Backup monitoring foundation - 16 November 2026
 
 The `FW-PROD-010` candidate now includes a stdlib-only host monitor, shared-lock

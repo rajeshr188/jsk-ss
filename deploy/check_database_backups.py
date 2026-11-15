@@ -1,5 +1,6 @@
 """Read-only single-host backup monitor; stdlib only, no Django process/secrets in logs."""
 import argparse
+from http.client import HTTPException
 import json
 import os
 import shutil
@@ -166,6 +167,10 @@ def notify(url, *, failed, opener=None):
     with opener.open(request, timeout=10) as response:
         if not 200 <= response.status < 300:
             raise ValueError('Heartbeat rejected')
+        # Healthchecks deliberately also returns 200 for unknown/rate-limited
+        # UUIDs. HTTP success alone must not mark a missing check as delivered.
+        if parts.hostname in {'hc-ping.com', 'hchk.io'} and response.read(64).strip() != b'OK':
+            raise ValueError('Heartbeat acknowledgement rejected')
 
 
 def main(argv=None):
@@ -181,14 +186,17 @@ def main(argv=None):
     if args.report_job:
         if args.local_only or not 0 <= args.job_status <= 255:
             parser.error('Job delivery requires a real heartbeat and a valid exit status')
-        variable = {'backup-full': 'DATABASE_BACKUP_FULL_HEARTBEAT_URL',
-            'backup-diff': 'DATABASE_BACKUP_DIFF_HEARTBEAT_URL',
-            'archive-check': 'DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL'}[args.report_job]
-        try:
-            notify(os.environ.get(variable, ''), failed=bool(args.job_status))
-            delivery = 'heartbeat'
-        except (OSError, ValueError, urllib.error.URLError):
-            delivery = 'failed'
+        # A full backup also satisfies the daily backup deadline on Sunday.
+        # Daily differential success never clears the independent weekly signal.
+        variables = {'backup-full': ('DATABASE_BACKUP_FULL_HEARTBEAT_URL', 'DATABASE_BACKUP_DAILY_HEARTBEAT_URL'),
+            'backup-diff': ('DATABASE_BACKUP_DAILY_HEARTBEAT_URL',),
+            'archive-check': ('DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL',)}[args.report_job]
+        delivery = 'heartbeat'
+        for variable in variables:
+            try:
+                notify(os.environ.get(variable, ''), failed=bool(args.job_status))
+            except (OSError, ValueError, urllib.error.URLError, HTTPException):
+                delivery = 'failed'
         print('database_backup_job job=' + args.report_job + ' status=' +
             ('failed' if args.job_status or delivery == 'failed' else 'ok') + ' delivery=' + delivery)
         return 1 if args.job_status or delivery == 'failed' else 0
@@ -200,7 +208,7 @@ def main(argv=None):
         try:
             notify(os.environ.get('DATABASE_BACKUPS_HEARTBEAT_URL', ''), failed=bool(issues))
             delivery = 'heartbeat'
-        except (OSError, ValueError, urllib.error.URLError):
+        except (OSError, ValueError, urllib.error.URLError, HTTPException):
             delivery = 'failed'
             issues.append('alert_delivery_failed')
     print('database_backup_check status=' + ('failed' if issues else 'ok') +

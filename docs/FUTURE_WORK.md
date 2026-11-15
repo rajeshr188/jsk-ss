@@ -27,8 +27,13 @@ and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 - Owner confirmed disabled Public Development URL, empty Custom Domains and an
   independent protected encryption-key copy on 16 November. No keys were recorded.
 - Lightweight monitoring, independent job failure signals and candidate schedules
-  are implemented locally; 21 focused Linux tests pass, including actual loopback
+  are implemented locally; 23 focused Linux tests pass, including actual loopback
   HTTPS, lock timeout and delivery/command failure. No production units installed.
+- Owner cannot fund a Better Stack upgrade. Retain its existing monitoring; the
+  proposed four backup checks use Healthchecks.io's current free hosted quota.
+  Account/provider acceptance and real alert delivery remain open. Commercial use
+  is tolerated with an expectation of eventual upgrading, not guaranteed free
+  business service indefinitely. See the runbook for sources and current limits.
 - Automatic R2 archival passed in 45.196s without manual switching; injected
   archive failure/recovery was detected and the empty-volume restore repeated
   successfully (54.356s). The new run still shows PostgreSQL/Caddy cache-pressure
