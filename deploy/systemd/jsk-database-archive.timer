@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily JSK active database archive check (03:00 IST)
+
+[Timer]
+OnCalendar=*-*-* 21:30:00 UTC
+RandomizedDelaySec=60s
+Persistent=true
+Unit=jsk-database-backup@archive-check.service
+
+[Install]
+WantedBy=timers.target

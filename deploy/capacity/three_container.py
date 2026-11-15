@@ -92,7 +92,9 @@ def main():
     parser.add_argument('--seconds',type=int,default=180)
     parser.add_argument('--r2-config',type=Path,help='Protected real R2 credentials; synthetic evaluation repository only')
     parser.add_argument('--r2-bucket',default='jsk-postgres-backups')
+    parser.add_argument('--monitoring',action='store_true',help='Exercise automatic WAL archival and injected failure in the isolated R2 run')
     args = parser.parse_args()
+    if args.monitoring and not args.r2_config: raise ValueError('Monitoring rehearsal requires the synthetic R2 mode')
     if not 120 <= args.seconds <= 1800: raise ValueError('Use 120-1800 seconds')
     endpoint = docker('context','inspect','--format','{{.Endpoints.docker.Host}}').stdout.strip()
     if not endpoint.startswith(('npipe://','unix://')) or os.environ.get('DOCKER_HOST','').startswith(('ssh:','tcp:')):
@@ -134,7 +136,7 @@ def main():
         'caddy':'caddy:2.11.4-alpine@sha256:5f5c8640aae01df9654968d946d8f1a56c497f1dd5c5cda4cf95ab7c14d58648'}
     image_ids = {name:docker('image','inspect',image,'--format','{{.Id}}').stdout.strip() for name,image in images.items()}
     docker('run','--rm','--network','none','--entrypoint','openssl','--mount',f'type=bind,src={root},dst=/synthetic',
-        'jsk-capacity:single-host','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=postgres',
+        'jsk-capacity:single-host','req','-x509','-newkey','rsa:2048','-nodes','-days','30','-subj','/CN=postgres',
         '-addext','subjectAltName=DNS:postgres,DNS:caddy,DNS:localhost,IP:127.0.0.1',
         '-keyout','/synthetic/postgres_server_key','-out','/synthetic/postgres_server_certificate')
     (root/'Caddyfile').write_text('{\nadmin off\nauto_https disable_redirects\n}\nhttps://caddy:8443 {\n'
@@ -264,6 +266,9 @@ def main():
                 assert state['swap']==0 and int(state['events']['oom'])==0 and int(state['events']['oom_kill'])==0
         report.update(financial_hashes_unchanged=True,elapsed_traffic_seconds=round(time.monotonic()-started,3))
         if args.r2_config:
+            if args.monitoring:
+                from deploy.capacity.backup_monitor import exercise
+                exercise(docker=docker,container=container,report=report)
             from deploy.capacity.r2_recovery import recover_from_r2
             recover_from_r2(docker=docker,compose=compose,container=container,profile=profile,
                 profile_path=profile_path,token=token,project=project,baseline=baseline,

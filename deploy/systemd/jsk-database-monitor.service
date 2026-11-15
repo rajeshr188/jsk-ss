@@ -1,0 +1,23 @@
+[Unit]
+Description=Inspect JSK database backups, archive backlog and host capacity
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+WorkingDirectory=/opt/jsk/app
+RuntimeDirectory=jsk-database-monitor
+RuntimeDirectoryMode=0700
+Environment=DOCKER_CONFIG=/run/jsk-database-monitor
+EnvironmentFile=/opt/jsk/secrets/database-observability.env
+ExecStart=/usr/bin/python3 /opt/jsk/app/deploy/check_database_backups.py
+TimeoutStartSec=5min
+MemoryMax=64M
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

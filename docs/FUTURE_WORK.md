@@ -26,7 +26,14 @@ and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
   backup or whole-host RTO/RPO acceptance.
 - Owner confirmed disabled Public Development URL, empty Custom Domains and an
   independent protected encryption-key copy on 16 November. No keys were recorded.
-- Measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
+- Lightweight monitoring, independent job failure signals and candidate schedules
+  are implemented locally; 21 focused Linux tests pass, including actual loopback
+  HTTPS, lock timeout and delivery/command failure. No production units installed.
+- Automatic R2 archival passed in 45.196s without manual switching; injected
+  archive failure/recovery was detected and the empty-volume restore repeated
+  successfully (54.356s). The new run still shows PostgreSQL/Caddy cache-pressure
+  events without OOM/swap; see TESTING.md, not a whole-host guarantee.
+- External failure/missed-run/recovery delivery, approved RPO/RTO, source compatibility and a reviewed
   maintenance/forward-recovery procedure remain before production cutover.
 - Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
   production configuration change, or full hosted CI is implied. Keep PR #83 draft

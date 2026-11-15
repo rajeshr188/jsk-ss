@@ -2,6 +2,35 @@
 
 ## Current milestone
 
+**16 November 2026 - local backup monitoring and automatic R2 archival accepted.**
+Added a stdlib-only, read-only host monitor for current-cluster encrypted backup
+age, archive configuration/failure/backlog, WAL growth, disk/inodes, container
+health/OOM and certificate expiry. Candidate full/diff/archive jobs share the
+maintenance lock and retain independent failure/missed-run notification channels.
+Systemd schedules and a protected observability template are prepared, not installed.
+Twenty-one focused Linux tests, Django checks and shipped shell syntax pass.
+The placeholder-only local notification file is
+`C:\Users\rajes\.config\jsk-database-backups\database-observability.env`;
+real external heartbeat URLs are not configured or exercised yet.
+
+Synthetic run **jsk-capacity-three-8c8346a527** passed using the same reviewed local
+images and 384/256/48 MiB limits. A new write archived automatically to R2 in
+**45.196s** without a manual WAL switch and was retrieved. The monitor detected
+deliberately stopped synthetic archival and returned healthy after recovery.
+The complete clean-volume PITR/financial-hash/role/restart sequence passed again,
+with **54.356s** for restore/checks. It served 325 HTTPS responses during the
+186.117s load phase without failures. Peak web memory was 238.2 MiB; PostgreSQL
+and Caddy reached their caps with cache-reclaim events (972/84), no observed
+OOM/kill/swap. These are bounded lab observations, not whole-host capacity/RPO/RTO.
+R2 trial objects, Docker resources and copied provider configuration were removed;
+the canonical key/config and protected report remain intact.
+
+Actual external failure/missed-run/recovery receipt, Ubuntu unit/resource checks,
+source compatibility, accepted recovery objectives and release/cutover approval
+remain. No customer messages, production changes, hosted CI or GitHub push ran;
+the managed database remains authoritative. See TESTING.md and the candidate
+monitoring section of PRODUCTION_DEPLOYMENT.md.
+
 **16 November 2026 - owner backup privacy and key-custody confirmations received.**
 The owner confirmed that **jsk-postgres-backups** has its Public Development URL
 disabled and no Custom Domains, and that an independent protected copy of

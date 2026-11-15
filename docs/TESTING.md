@@ -1,5 +1,86 @@
 # Testing
 
+## Backup monitoring foundation - 16 November 2026
+
+The `FW-PROD-010` candidate now includes a stdlib-only host monitor, shared-lock
+backup job delivery, separate full/diff/archive deadlines and uninstalled systemd
+templates. No application/domain mutation or migration was added.
+
+- **21 focused tests pass in 1.571s under Linux**, using existing local images,
+  no external network, no Docker socket and no real provider credentials.
+  This combines `test_database_backup_monitor` with `test_single_host`.
+- Coverage includes idle versus stale WAL queues, real archiver/configuration
+  errors, WAL growth, completed/current-cluster/encrypted backup identity, old full
+  chains hidden by recent differentials, future timestamps, both filesystems and
+  inode pressure, unhealthy/OOM containers, certificate expiry and malformed or
+  unavailable probes. No test fills a disk or creates an actual OOM.
+- A real loopback HTTPS receiver accepts empty-body success and `/fail` POSTs;
+  a redirect is rejected. TLS is validated against only that synthetic test CA.
+  No external operator or customer was contacted. Command errors cannot print
+  provider exceptions/secret URLs, and delivery failure returns nonzero.
+- Linux shell tests exercise command failure, notification failure, combined
+  failure and a contended lock; original job failure remains nonzero. Each backup
+  purpose has a distinct notification URL, and monitor health cannot mask it.
+- Windows runs 21 tests with two Linux/openssl fixture skips; the Linux run has
+  no skips. An initial Linux mount used `/subject/tests` instead of the real
+  `django_project/tests` hierarchy, causing the older relative-path CLI fixture
+  to fail; the corrected directory-layout run above passes all 21.
+- Exact shipped `single-host-job.sh` passes Linux `bash -n`. Django `manage.py
+  check` passes with synthetic settings; no live database/provider connection is
+  used by that check. No hosted CI ran.
+
+### Automatic R2 archive and monitor integration
+
+Run **jsk-capacity-three-8c8346a527** started at **15 November 20:20:57 UTC /
+16 November 01:50:57 IST**, with `--r2-config ... --monitoring`. It used the same
+application/PostgreSQL/Caddy image IDs recorded in the preceding R2 recovery
+evidence, exclusively synthetic data and a fresh child of the evaluation prefix.
+The certificate fixture is now valid for 30 days so the healthy-path monitor does
+not intentionally encounter its seven-day certificate-expiry alarm.
+
+| Check | Accepted result |
+| --- | --- |
+| Fixture | 15 customers, 14 agreements, 33 service-created contributions |
+| Sustained load | 325 successful HTTPS responses over 186.117s; no failures |
+| Latency | Median 0.0539s, p95 0.3940s, maximum 1.2912s |
+| CMS upload | 12 MP image plus rendition; 189,512 bytes; 0.956s |
+| Automatic archive | New committed probe WAL archived in 45.196s via `archive_timeout`, then retrieved from R2; no manual switch for this measurement |
+| Healthy monitor | Actual pgBackRest info, current database system identity, archiver statistics, filesystem/cgroup/certificate probes accepted |
+| Injected failure | Only this isolated stanza was stopped; PostgreSQL recorded failure, monitor raised `archive_failure`, then healthy after `start` and archive retry |
+| Independent recovery | Source volume deleted; fresh-volume named PITR excludes later marker; all retained financial hashes, integrity checks and owner/customer access match |
+| Restore/checks | 54.356s, excluding replacement-host provisioning; restart persistence passes |
+| Cleanup | Trial stanza deleted and R2 prefix empty; no synthetic Docker containers, networks or volumes remain; copied provider config removed |
+
+Forty-five load-stage samples at the actual 384/256/48 MiB limits recorded web
+peak **238.2 MiB**, PostgreSQL **256.0 MiB** and Caddy **48.0 MiB**, with zero
+observed OOM/kill/swap and a peak sampled combined current usage of **523.9 MiB**.
+PostgreSQL/Caddy recorded **972/84 max events**: do not describe this as zero
+pressure. Their independent file/anonymous maxima were **199.4/79.5 MiB** and
+**35.0/12.4 MiB**, respectively; sampled `current - inactive_file` maxima were
+**215.1/29.7 MiB**. These are independent observations, not additive working sets.
+The monitor correctly distinguishes reclaim events from OOM; real host pressure
+and burst capacity still need observation. Recovery-phase memory was not separately
+sampled in this run. No automated memory increase or cleanup was triggered.
+
+Both filesystem inputs in the workstation integration refer to the actual Linux
+Docker data filesystem; they do **not** verify the production host's root mount.
+Threshold/failure tests use synthetic facts rather than filling disks or killing
+services. The active archive-failure injection occurs only in the guarded lab.
+The subsequent independent PITR uses a manual switch as before; the 45.196s
+measurement precedes it and separately establishes automatic archival in this run.
+
+Protected evidence:
+`C:\Users\rajes\.config\jsk-database-backups\rehearsals\jsk-capacity-three-8c8346a527\report.json`.
+Canonical credentials/encryption key were preserved, and no production data was
+backed up or changed. This repeats recovery mechanisms, not real-source migration
+acceptance or an achieved whole-host RPO/RTO. No real notification was sent.
+
+Systemd unit loading, actual Ubuntu host disk/resource limits, external failure/
+missed-run/recovery delivery and replacement-host RPO/RTO remain acceptance work.
+The timers are templates, not installed services. The external heartbeat URLs must
+be configured securely and actual operator receipt verified before production
+recovery is accepted. See the candidate monitoring section in the production guide.
+
 ## Independent encrypted R2 recovery - 15 November 2026
 
 Accepted run **jsk-capacity-three-6c9b065ea8**, starting **18:15:23 UTC / 23:45:23

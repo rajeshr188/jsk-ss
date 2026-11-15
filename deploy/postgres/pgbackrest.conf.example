@@ -14,6 +14,10 @@ repo1-cipher-type=aes-256-cbc
 repo1-cipher-pass=REPLACE_WITH_RANDOM_OFF_HOST_RECOVERY_KEY
 repo1-retention-full=2
 repo1-retention-diff=7
+# Match the small-object R2 rehearsal; keep one backup worker on the 1 GB host.
+repo1-bundle=y
+repo1-bundle-size=4MiB
+repo1-bundle-limit=1MiB
 process-max=1
 log-level-console=warn
 log-level-file=off

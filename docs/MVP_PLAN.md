@@ -36,9 +36,17 @@ Track this bounded deployment change as **FW-PROD-010**, under
   prove public-domain absence. On 16 November the owner confirmed Public Development
   URL disabled, Custom Domains empty and an independent protected encryption-key
   copy saved. These are owner attestations; no keys in Git/chat.
-- [ ] Exercise failure/backup-age/WAL/disk alerts and measured
-  recovery objectives. R2 memory observations are recorded; automatic archival
-  timing and on-host operational monitoring still need acceptance.
+- [x] Implement the lightweight read-only backup/archive/disk/OOM/certificate
+  monitor, separate per-job failure signals, shared-lock backup wrapper and
+  candidate UTC/IST schedules. Twenty-one focused tests pass under isolated Linux;
+  Django checks and exact shell syntax pass. No units are installed in production.
+- [x] Exercise automatic R2 archival and injected archive failure/recovery locally:
+  `8c8346a527` archived a new write without manual switching in 45.196s, retrieved
+  it from R2, detected failure and recovered healthy. Repeated empty-volume restore/checks
+  passed in 54.356s; financial hashes/access/restart and cleanup pass.
+- [ ] Complete external failure/missed-run/recovery delivery acceptance, on-host
+  monitoring/unit verification and accepted recovery objectives. Unit/loopback
+  notification tests do not prove actual operator receipt or replacement-host RTO.
 - [ ] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.

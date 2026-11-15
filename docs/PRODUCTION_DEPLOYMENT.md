@@ -210,7 +210,7 @@ Run this only on the development workstation with the reviewed local images:
 python deploy/capacity/three_container.py --synthetic-local `
   --output-dir "C:\Users\rajes\.config\jsk-database-backups\rehearsals" `
   --r2-config "C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf" `
-  --r2-bucket jsk-postgres-backups --seconds 180
+  --r2-bucket jsk-postgres-backups --seconds 180 --monitoring
 ```
 
 Real rehearsal material must stay outside the Git workspace. The helper requires
@@ -233,11 +233,113 @@ and logs stay in the protected rehearsal directory; do not commit/export secrets
 This is a synthetic database recovery test, not a restore of production customer
 data, a replacement-host provisioning drill, tested automatic RPO or production
 cutover approval. Manual WAL switching was used to make the named target available.
-Automatic archival delay, backup freshness/failure/WAL/disk alerts and accepted
+On-host archival delay, backup freshness/failure/WAL/disk alerts and accepted
 RPO/RTO remain operational acceptance. Owner private-access/key-custody confirmations
 were received on 16 November; an S3 anonymous non-200 response alone cannot verify
 the absence of a public R2 custom domain. Recheck settings if access configuration
 changes before production use.
+
+The optional `--monitoring` extension passed on 16 November: automatic archive in
+45.196s with subsequent R2 retrieval, actual isolated archive-failure detection/recovery, then
+fresh-volume PITR/checks in 54.356s. It temporarily stops **only the synthetic
+stanza**, never production archival. Its disk observations cover the workstation
+Docker data filesystem, not the serving host. This local evidence closes the
+engineering automatic-archive step; actual external delivery, Ubuntu operations
+and agreed recovery objectives remain before cutover. The production configuration
+example now includes the tested 4 MiB/1 MiB small-file bundling settings.
+
+#### Candidate backup monitoring and schedules (not installed)
+
+`deploy/check_database_backups.py` is a stdlib-only host monitor: it does not
+start Django, take a backup, switch WAL, restart containers, delete data or change
+payment controls. Its database queries are read-only and bounded. Every probe
+fails independently, so an inaccessible repository cannot hide disk/WAL pressure.
+Only fixed issue codes reach stdout/heartbeats; raw provider responses, repository
+paths, SQL, customer identifiers and secret URLs are not logged.
+
+| Evidence | Initial failure threshold |
+| --- | --- |
+| Repository | Missing/unreadable/non-encrypted stanza, wrong current database system identifier, no completed full backup, or invalid/future completion time |
+| Newest completed backup | Older than 30 hours |
+| Newest completed full backup | Older than 8 days; a new differential cannot hide this |
+| Archive configuration/failure | Recovery mode, disabled/changed archive command, timeout outside 1-60 seconds, or most recent failure not followed by archive success |
+| Archive backlog | Oldest `.ready` file older than 180 seconds; an idle DB with no pending files is healthy even if its last archive is old |
+| Local WAL | At least 1 GiB; this is an alert, not an enforced disk cap or automatic deletion |
+| Host and database filesystems | Less than 2 GiB free **or** less than 15% free; less than 10% free inodes |
+| Serving containers | Missing/not running/unhealthy or a recorded cgroup OOM/OOM kill; normal file-cache `max` events alone are not classified as OOM |
+| Database certificate | Expiry within seven days, unreadable or invalid |
+
+The archive checks follow [PostgreSQL's archiver statistics](https://www.postgresql.org/docs/18/monitoring-stats.html#PG-STAT-ARCHIVER-VIEW)
+and [archive timeout behaviour](https://www.postgresql.org/docs/18/runtime-config-wal.html#GUC-ARCHIVE-TIMEOUT).
+The monitor does not infer continuous recovery protection from one old successful
+archive or a backup belonging to a different/recreated cluster. A daily active
+`pgbackrest check` supplements the read-only monitor. Thresholds are reviewed
+starting points; they do not establish an accepted RPO/RTO or guarantee response.
+
+Candidate units under `deploy/systemd` use these explicit UTC schedules:
+
+| Timer | Action | Business time |
+| --- | --- | --- |
+| `jsk-database-monitor.timer` | Read-only monitor every two minutes | All day; external grace initially six minutes |
+| `jsk-database-full.timer` | `backup-full` Saturday 20:30 UTC | Sunday 02:00 IST |
+| `jsk-database-diff.timer` | `backup-diff` Sunday-Friday 20:30 UTC | Monday-Saturday 02:00 IST |
+| `jsk-database-archive.timer` | `archive-check` daily 21:30 UTC | Daily 03:00 IST |
+
+A placeholder-only local copy was prepared on 16 November at
+`C:\Users\rajes\.config\jsk-database-backups\database-observability.env`, in the
+existing protected backup directory. Fill it locally with the four separate
+monitoring-service success URLs only after reviewing quota/schedules. The monitor
+and job URLs are credentials and must stay outside chat/Git. This local file does
+not configure the serving host or establish delivered-alert acceptance.
+
+Full/diff/archive jobs use `single-host-job.sh` and the same shared maintenance
+lock as the existing reminder/checkout jobs. Lock timeout, command failure and
+notification failure return nonzero. The lightweight read-only monitor runs
+independently of that lock so a long backup cannot hide a growing archive queue.
+It has a five-minute systemd timeout and 64 MiB process-group cap; actual Ubuntu
+resource/timeout behaviour remains host acceptance. Existing application queries,
+signed webhooks and financial reconciliation semantics are unchanged.
+
+At the **separately approved rollout**, prepare these items; do not install/start
+the units against the current managed-DB production profile:
+
+1. Reuse the existing external monitoring service if suitable. Configure **four
+   separate** HTTPS heartbeat checks supporting empty POST success and `/fail`.
+   Use `deploy/database-observability.env.example` to prepare protected
+   `/opt/jsk/secrets/database-observability.env`. Never paste URLs into chat, a
+   command line, logs or Git. A healthy monitor/diff must not clear a failed full
+   backup. Full/diff/archive checks need their exact weekly/day-of-week schedules,
+   with an initial 30-minute grace; a simple 24-hour diff interval would falsely
+   alert on the Sunday full-backup day. Confirm provider semantics and budget
+   before adding checks; no paid service is authorized by these templates.
+2. Install `jsk-maintenance.conf` under `/etc/tmpfiles.d/` and run
+   `systemd-tmpfiles --create /etc/tmpfiles.d/jsk-maintenance.conf`. Review the
+   existing reminder/checkout unit overrides described above. Install the new
+   service/timer files, run `systemd-analyze verify` and `systemd-analyze calendar`
+   for the UTC expressions, then reload systemd. Verify the host's Docker data
+   root; adjust `--disk-path` if it differs from `/var/lib/docker`.
+3. Complete an initial encrypted full backup before accepting a healthy monitor.
+   Test individual full/diff/archive jobs, lock contention and a safely isolated
+   failure. Do not disable production archives to test failure. Probe stdout is
+   redacted by design; if deeper diagnostics are needed, capture them to a
+   protected local file under `umask 077` and review locally, never public logs.
+4. Verify actual operator receipt/acknowledgement of failure, missed-run and
+   recovery notifications, including blocked heartbeat delivery and host loss.
+   Only then enable the timers and verify future runs. A systemd success message
+   or local HTTPS receiver is not external delivery acceptance. Hard-killed jobs
+   may never send `/fail`; the independent missed-run deadline is essential.
+   A timed-out Docker client may leave its exec process running inside PostgreSQL.
+   Inspect/resolve the active backup before retrying or resuming maintenance;
+   do not assume timeout released the database work or force-stop WAL archiving.
+5. Keep provider access, encryption key, CA and recovery instructions independently
+   recoverable. Rehearse certificate renewal and replacement-host recovery. An
+   OOM alert remains raised for the current container's recorded counters until
+   investigated; never automate restarts or counter resets simply to clear it.
+
+An explicit `python3 deploy/check_database_backups.py --local-only` performs no
+external delivery and cannot satisfy the production notification requirement.
+Normal mode fails if the heartbeat is missing/rejected/unreachable; HTTPS is
+required and redirects are refused. No emails/customer messages are sent.
 
 ### Single-node PostgreSQL resize - 15 November 2026
 
