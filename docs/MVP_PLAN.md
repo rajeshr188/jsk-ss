@@ -24,9 +24,11 @@ Track this bounded deployment change as **FW-PROD-010**, under
   331 responses; no failures/OOM/swap; financial hashes unchanged. PG max events
   at the 256 MiB cap are recorded for cache/working-set follow-up with R2. This is a
   bounded local test, not whole-VM capacity or off-host recovery acceptance.
-- [ ] Create separate private R2 bucket/scoped credentials and verify independent
-  encrypted backup/WAL/clean replacement recovery. Owner confirms setup is pending;
-  preparation is in PRODUCTION_DEPLOYMENT.md. Keep keys outside Git/chat.
+- [x] Prepare the protected local R2 configuration with a unique evaluation prefix
+  and generated encryption key. Owner reports bucket **jsk-postgres-backups**.
+- [ ] Fill the account/S3 access credentials locally, verify bucket privacy/token
+  scope and independent key custody, then test encrypted backup/WAL/clean recovery.
+  Provider access remains unverified; see PRODUCTION_DEPLOYMENT.md. No keys in Git/chat.
 - [ ] Exercise failure/backup-age/WAL/disk alerts, off-host key custody and measured
   recovery objectives; review memory pressure with the real backup path.
 - [ ] Review the concrete source/destination, extension/role compatibility,

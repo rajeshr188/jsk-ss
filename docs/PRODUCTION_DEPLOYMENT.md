@@ -118,9 +118,14 @@ Deleting the managed cluster requires a later, explicit approval.
 
 #### Private R2 backup bucket setup (pending)
 
-On 15 November the owner confirmed this bucket has **not** been created. Existing
-R2 media credentials/settings are not backup acceptance. Complete the following
-before the independent encrypted backup/restore rehearsal:
+Preparation update, 15 November: the owner now reports **jsk-postgres-backups**.
+The protected local file
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf` has been created
+with owner/SYSTEM/administrator access, a random encryption key and a unique
+evaluation prefix. Its three Cloudflare placeholders still need to be filled.
+Bucket privacy/token scope and an independent recovery-key copy remain unverified.
+Do not recreate this file or regenerate its key while finishing setup. The general
+steps below are for a new setup; existing R2 media settings are not backup acceptance.
 
 1. In the business Cloudflare account, open **R2 Object Storage > Create bucket**.
    Use a separate name such as **jsk-postgres-backups** and **Standard** storage.
@@ -152,6 +157,9 @@ before the independent encrypted backup/restore rehearsal:
    `repo1-s3-region=auto`, path-style S3 and `process-max=1`.
    R2 uses region `auto`; see [S3 compatibility](https://developers.cloudflare.com/r2/api/s3/api/)
    and [pgBackRest configuration](https://pgbackrest.org/configuration.html).
+   For the current prepared file this key has already been generated: copy its
+   `repo1-cipher-pass` value into protected independent recovery storage instead
+   of generating a replacement.
 5. Leave provider lifecycle expiry rules off initially; pgBackRest must retain the
    complete base/WAL chains. Record bucket settings and token scope. A failed
    unauthenticated S3 request alone does not prove that no separate public custom
@@ -166,6 +174,19 @@ Cloudflare's Standard free allowance is 10 GB-month storage, one million Class A
 and ten million Class B operations per month; account usage, including existing
 media and actual WAL/backup volume, must be reviewed. It is not a per-bucket free
 database service or a guarantee of a zero bill. See [current R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+
+For the current prepared file, fill only these three provider values locally:
+
+| Configuration field | Value from Cloudflare |
+| --- | --- |
+| `repo1-s3-endpoint` | S3 endpoint hostname, such as `ACCOUNT_ID.r2.cloudflarestorage.com`; omit `https://` |
+| `repo1-s3-key` | Access Key ID from the dedicated bucket-scoped R2 token |
+| `repo1-s3-key-secret` | Secret Access Key from the same token |
+
+`repo1-cipher-pass` is the separately generated **backup encryption** secret, not
+a Cloudflare key. R2 credentials authorize storage access; the encryption secret
+protects backup contents before upload. Neither replaces PostgreSQL login
+credentials or the Django secret. Keep all secret values out of chat and Git.
 
 ### Single-node PostgreSQL resize - 15 November 2026
 

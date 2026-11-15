@@ -2,6 +2,20 @@
 
 ## Current milestone
 
+**15 November 2026 - protected R2 configuration prepared; provider credentials pending.**
+The owner reports bucket name **jsk-postgres-backups**. Its Cloudflare privacy,
+storage settings and token scope have not been independently verified. The earlier
+path was a suggested destination, not a pre-existing file; this was clarified.
+Created the actual configuration outside Git at
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf`, restricting its
+directory to the current owner, SYSTEM and administrators. It contains a newly
+generated high-entropy backup-encryption key and a unique synthetic evaluation
+repository prefix. No key value was printed or placed in repository files.
+The account ID, R2 Access Key ID and Secret Access Key remain placeholders; owner
+must fill them locally and retain an independent recovery-key copy. The R2
+upload/WAL/independent-restore rehearsal remains pending. No cloud API call,
+production change, customer message or financial write occurred.
+
 **15 November 2026 - separate-container local acceptance; private R2 setup pending.**
 The `agent/lean-single-host` candidate passed sustained synthetic HTTPS at the
 actual 384/256/48 MiB web/DB/Caddy limits, no swap: 331 responses over 181.780s,
@@ -21,7 +35,8 @@ retain only NET_BIND_SERVICE in addition to dropping other added capabilities.
 Seven guard tests pass; synthetic resources were removed, unrelated workloads kept.
 Full methodology and failed setup attempts are retained in TESTING.md.
 
-The owner confirms a separate private R2 backup bucket is **not yet created**.
+At this checkpoint the owner confirmed the separate backup bucket was not yet
+created; the later preparation note above supersedes that setup state.
 The production guide now gives precise bucket/token/protected-file preparation.
 Private-R2 independent recovery, off-host key custody, alerts, accepted RPO/RTO,
 source compatibility and separately approved migration remain. Production still

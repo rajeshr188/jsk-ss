@@ -19,7 +19,9 @@ and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
   actual CMS upload/rendition, serialized jobs/local encrypted backup, no OOM/swap
   and unchanged financial hashes. PostgreSQL max events at its cap are recorded;
   recheck against real R2 and distinguish cache from non-reclaimable pressure.
-- Private off-host R2 backup/recovery (owner confirms bucket not yet created),
+- Private off-host R2 backup/recovery (owner reports **jsk-postgres-backups**;
+  protected local config/encryption key prepared, provider credentials and privacy
+  verification still pending),
   measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
   maintenance/forward-recovery procedure remain before production cutover.
 - Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
