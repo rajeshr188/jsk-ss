@@ -227,14 +227,16 @@ The controlled maintenance sequence is:
    preserve every other application flag/credential. Never leave the active environment
    pointing to the old source while relying only on a Compose override: a later
    ordinary deployment could silently return to the stale managed database.
-   Recreate web/Caddy using the existing app artifact/environment,
-   then verify health, TLS/least privilege, financial/grade/contract integrity, media
-   and canonical totals. Do not accept new writes before these checks pass.
-5. Resume the preserved payment controls and financial/reminder automation through
-   the shared maintenance lock. Install backup/monitor units and explicit manual
-   mode. Prove a fresh independent R2 restore and an actual systemd-scheduled backup
-   cycle. A temporary scheduled acceptance run must be labelled as such; it does not
-   prove a later nightly run happened. Keep the managed source until separate review.
+   Verify the frozen database through one bounded helper at a time, including
+   TLS/least privilege, financial/grade/contract integrity and canonical totals.
+   Keep public ingress and background writers stopped until the independent recovery
+   proof below passes; starting Caddy early would allow the baseline to change.
+5. After that recovery proof, recreate web/Caddy using the existing app artifact and
+   flags, verify health/media, and resume the preserved payment controls and
+   financial/reminder automation through the shared maintenance lock. Install
+   backup/monitor units and explicit manual mode. Verify an actual systemd-scheduled
+   backup cycle. A temporary scheduled acceptance run must be labelled as such; it
+   does not prove a later nightly run happened. Keep the managed source until review.
 
 **Rollback:** before new writes, stop the candidate generation and return to the
 preserved managed environment/profile, then verify health/timers and financial
@@ -248,6 +250,46 @@ and its protected interpolation file. The old managed profile is rollback materi
 not a routine deployment command. Update the rollout's active-profile record before
 handoff. Retaining an old source connection does not make it safe to use after new
 writes; remove its obsolete credentials only after separately approved retirement.
+
+#### Independent production recovery acceptance
+
+The successful synthetic evaluation is not permission to run its cleanup helper
+against `/jsk-postgres`. That helper deletes its own evaluation stanza. **Never use
+its `stanza-delete`, `expire`, source-volume removal or repository cleanup steps on
+the production repository.** The real recovery check must be a separate read/restore
+operation with only uniquely labelled workstation containers and volumes eligible
+for cleanup. Keep the original source and production backups intact.
+
+For the first production recovery proof:
+
+1. While application/background writers are still frozen, take the final row/schema,
+   exact sequence and canonical separate-liability baseline, restore it on Linode,
+   and obtain a successful encrypted full backup and archive check. Record the
+   **exact backup label and current database system identifier** from that run.
+2. On the isolated workstation copy, select that exact backup set with
+   `--set=<recorded-label> --type=immediate --target-action=promote`. Do not use an
+   unpinned "latest" restore: later archived transactions can legitimately differ
+   from the frozen baseline. This validates the first backup's consistent state;
+   it does not claim that later writes were already present at that point.
+3. The restored PostgreSQL may fetch WAL from private R2, but must start with
+   **`archive_mode=off`** and read-only default transactions. It must not archive a
+   promoted workstation timeline into the production repository. App helpers have
+   internal networking, no serving ports and no customer/provider credentials;
+   email/payment processing remains disabled. R2 credentials go only to the
+   recovery PostgreSQL process needed for backup/WAL reads.
+4. Verify the backup-set identity, successful target promotion, TLS/least privilege,
+   every table/schema hash, **exact** sequence state and separate INR/grade totals,
+   plus retained-history integrity checks. Keep reports protected. Confirm cleanup
+   removes only the labelled workstation resources and copied secrets, with no
+   deletion of production repository objects or source volumes.
+
+Resume production intake only after the frozen-baseline recovery proof and live
+health/integrity checks pass. Subsequently verify a real systemd-scheduled backup
+cycle against the **new cluster's** identifier and successful completion timestamp,
+as well as archive health. A one-time scheduled acceptance run is permitted, but
+record it as one-time and retain the normal nightly/weekly timers; a direct manual
+`systemctl start` is not evidence that a timer fired. Preserve timer/service result
+and repository evidence, then seek separate managed-cluster deletion approval.
 
 #### Accepted temporary manual backup operation
 

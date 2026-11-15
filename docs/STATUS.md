@@ -31,6 +31,14 @@ not globally ignored). Repeat real-data restore `cd757996a6` and synthetic R2 ru
 in 56.571s. Prepared TLS/secrets/configuration remain local; no cutover occurred.
 Concrete review and accepted manual operating commands are in the production guide.
 
+Preapproval recovery audit clarified that the real production restore must pin the
+first frozen-baseline backup set, compare exact sequence state, disable archival
+from the promoted workstation copy, and never reuse the synthetic stanza-deletion
+cleanup against production. Scheduled-cycle acceptance must show an actual timer
+firing and a completed backup for the new cluster, not a manual service invocation.
+These are operational clarifications only; no code, production state or approval
+boundary changed. The existing concrete cutover approval question remains pending.
+
 **16 November 2026 - external backup-alert setup deferred; production compatibility review started.**
 The owner redirected work to removing the managed-database cost. New Better Stack/
 Healthchecks setup is deferred and is not a prerequisite for read-only compatibility
