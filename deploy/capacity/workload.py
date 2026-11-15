@@ -8,13 +8,32 @@ from pathlib import Path
 import sys
 import time
 import uuid
+from urllib.parse import urlsplit
+
+
+def synthetic_target_allowed(environ, marker):
+    """A second topology is opt-in and carries a per-run disposable marker."""
+    parsed = urlsplit(environ.get('DATABASE_URL', ''))
+    if environ.get('JSK_CAPACITY_THREE_CONTAINER'):
+        token = environ['JSK_CAPACITY_THREE_CONTAINER']
+        return (len(token) >= 32 and marker.get('synthetic') is True
+            and marker.get('token') == token and parsed.hostname == 'postgres'
+            and parsed.username == 'jsk_app' and parsed.port == 5432
+            and parsed.path == '/jsk_savings'
+            and environ.get('EMAIL_BACKEND') == 'django.core.mail.backends.locmem.EmailBackend'
+            and environ.get('PAYMENT_GATEWAY') == 'mock'
+            and environ.get('MEDIA_STORAGE_BACKEND') == 'filesystem'
+            and not any(environ.get(key) for key in ('RAZORPAY_KEY_SECRET','R2_SECRET_ACCESS_KEY','EMAIL_HOST_PASSWORD')))
+    return (Path('/capacity').is_dir() and parsed.hostname == '127.0.0.1'
+        and parsed.username == 'jsk_app' and parsed.path == '/jsk_capacity')
 
 
 def main():
-    if (sys.argv[1:] not in [['seed'], ['snapshot'], ['jobs'], ['financial-tests'], ['image']]
-            or Path('/capacity').is_dir() is False
-            or not os.environ.get('DATABASE_URL', '').startswith('postgresql://jsk_app:')
-            or '@127.0.0.1:' not in os.environ['DATABASE_URL']):
+    marker = {}
+    if os.environ.get('JSK_CAPACITY_THREE_CONTAINER'):
+        marker = json.loads(Path('/tmp/jsk-capacity.json').read_text())
+    if (sys.argv[1:] not in [['seed'], ['snapshot'], ['jobs'], ['financial-tests'], ['image'], ['media-summary']]
+            or not synthetic_target_allowed(os.environ, marker)):
         raise RuntimeError('Only the synthetic local capacity lab is supported')
     sys.path.insert(0, '/app')
     import django
@@ -40,6 +59,10 @@ def main():
         from schemes.services import create_customer, enroll_customer, record_in_store_cash_contribution, publish_scheme_rate
         owner = get_user_model().objects.create_user(username='capacity-owner', role='OWNER',
             email='owner@example.invalid',password='synthetic-only-password')
+        if marker:
+            # Isolated fixture only: permits the existing CMS upload form.
+            owner.is_staff = owner.is_superuser = True
+            owner.save(update_fields=['is_staff','is_superuser'])
         customer = create_customer(full_name='Synthetic capacity customer',email='customer@example.invalid',
             mobile_number='9000000001',address='Synthetic fixture',password='synthetic-only-password')
         EmailAddress.objects.create(user=customer.user,email=customer.email,verified=True,primary=True)
@@ -99,6 +122,11 @@ def main():
         output = StringIO()
         call_command('send_scheme_reminders', apply=True, stdout=output)
         result['reminders'] = output.getvalue().strip()
+    elif action == 'media-summary':
+        from wagtail.images import get_image_model
+        images = get_image_model().objects.filter(title='Synthetic capacity upload')
+        result = {'images': images.count(), 'renditions': sum(image.renditions.count() for image in images),
+            'dimensions': [[image.width,image.height] for image in images]}
     elif action == 'image':
         from PIL import Image
         from django.core.files.images import ImageFile

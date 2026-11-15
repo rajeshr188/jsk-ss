@@ -2,6 +2,32 @@
 
 ## Current milestone
 
+**15 November 2026 - separate-container local acceptance; private R2 setup pending.**
+The `agent/lean-single-host` candidate passed sustained synthetic HTTPS at the
+actual 384/256/48 MiB web/DB/Caddy limits, no swap: 331 responses over 181.780s,
+p95 0.2349s, no failures, authentication redirects, restarts or OOM. The existing
+CSRF-protected CMS form uploaded a 12 MP JPEG and generated a rendition while
+traffic continued. Integrity jobs/reminders and encrypted local backup completed;
+retained financial row hashes are unchanged. Web peak was 247.8 MiB, Caddy 21.1 MiB.
+PostgreSQL reached its 256 MiB memory budget and recorded 455 limit/max events,
+with no OOM/swap; that pressure needs observation on the actual R2 path, not an
+automatic VM upgrade. The sampled sum of current service memory peaked at 430.6 MiB.
+
+This uses three separate serving containers plus an external synthetic client on
+internal networks, no host ports, and one CPU split across serving components.
+It does not include whole-host Docker/kernel overhead or prove arbitrary upload/
+burst capacity. The test found and fixed the candidate Caddy file-capability issue:
+retain only NET_BIND_SERVICE in addition to dropping other added capabilities.
+Seven guard tests pass; synthetic resources were removed, unrelated workloads kept.
+Full methodology and failed setup attempts are retained in TESTING.md.
+
+The owner confirms a separate private R2 backup bucket is **not yet created**.
+The production guide now gives precise bucket/token/protected-file preparation.
+Private-R2 independent recovery, off-host key custody, alerts, accepted RPO/RTO,
+source compatibility and separately approved migration remain. Production still
+uses managed PostgreSQL; no deployment, real customer/payment/email mutation,
+cloud provisioning, GitHub push or hosted CI occurred.
+
 **15 November 2026 - lean single-host PostgreSQL candidate, local evaluation.**
 Active branch `agent/lean-single-host` is based on the separate resize-evidence
 branch. The owner wants to remove the remaining managed database charge while
@@ -36,7 +62,8 @@ final Compose preflight and Bash/Python syntax checks pass. Synthetic containers
 and volumes were removed after retaining evidence; unrelated Docker workloads remain.
 
 This is a Docker-cgroup feasibility result, not whole-host/production acceptance.
-Actual three-container bounds with sustained traffic, private-R2 recovery, alerts,
+At that initial checkpoint, actual three-container bounds with sustained traffic,
+private-R2 recovery, alerts,
 off-host key custody, approved RPO/RTO and a reviewed cutover remain. No production
 write/config change, managed-cluster deletion, paid provisioning, hosted CI or
 GitHub push occurred. PR #83's Actions-spend deferral is unchanged. Last verified

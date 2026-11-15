@@ -1,5 +1,90 @@
 # Testing
 
+## Separate-container sustained capacity follow-up - 15 November 2026
+
+`FW-PROD-010` now has a successful local run of the actual separate runtime
+budgets: **web 384 MiB, PostgreSQL 256 MiB, Caddy 48 MiB**, with swap disabled for
+each. `deploy/capacity/three_container.py` renders the candidate Compose profile,
+reuses the exact existing serving images, gives all networks/volumes a unique
+synthetic project and enforces internal networks with no published host ports.
+A fourth, separately limited container is the external-phone/load-client analogue;
+its resources are not claimed to be part of the serving host's budget. Artificial
+CPU quotas across the three services total one CPU (0.65/0.30/0.05). Docker Desktop
+and host-kernel overhead are outside these limits: this is not a whole-VM test.
+
+The existing app image is unchanged. A read-only synthetic settings module supplies
+filesystem media in tmpfs. Only the disposable owner fixture has CMS superuser
+permission so the existing Wagtail form can be exercised. No new production route,
+CSRF exemption or financial bypass was added. Normal password hashing remains.
+Initialization/migration runs before the serving generation; maintenance Django
+processes run one at a time inside web's same memory cap. All data is fictional;
+SMTP stays in memory and no payment/provider credentials are loaded.
+
+Reproduce on the workstation with the reviewed local images from the earlier
+section, using an existing ignored scratch directory:
+
+```powershell
+python deploy/capacity/three_container.py --synthetic-local --output-dir PATH_TO_IGNORED_SCRATCH --seconds 180
+```
+
+The helper requires a local Linux Docker endpoint with at least 2 GiB daemon RAM
+(therefore refuses the 1 GB serving host), creates fresh named/labelled resources,
+keeps protected configuration/reports in that scratch directory, and cleans up
+only its own Docker project/client/label-verified data volume. No image build,
+registry upload, paid resource or production action is performed.
+
+Accepted run **jsk-capacity-three-66536a78a2**, started **17:23:25 UTC / 22:53:25 IST**:
+
+| Component | Hard limit | Observed cgroup peak | OOM / swap |
+| --- | --- | --- | --- |
+| Web, one worker / two threads | 384 MiB | 247.8 MiB | 0 / 0 |
+| PostgreSQL, including backup work/cache | 256 MiB | approximately 256 MiB | 0 / 0 |
+| Caddy | 48 MiB | 21.1 MiB | 0 / 0 |
+
+- 331 HTTPS page responses during 181.780 seconds; no HTTP failures or unexpected
+  authentication redirects. Median 0.0452s, p95 0.2349s, maximum 2.9002s. This is
+  bounded local synthetic evidence, not production latency or an endurance SLA.
+- Exercised actual owner/customer pages and the existing CSRF-protected CMS
+  multipart upload. The 4,000x3,000 JPEG request was 189,512 bytes; one image and one
+  rendition were verified. Upload/response took 1.085s. Larger/noisier files and
+  simultaneous uploads are not covered by that result.
+- Both sets of integrity commands and enabled reminders passed; reminder delivery
+  candidates were zero. Encrypted pgBackRest full backup completed to local POSIX
+  storage while traffic continued. Every retained schemes-model row hash matched
+  before/after; the fixture retained 15 customers, 14 agreements and 33 contributions.
+- All three serving containers stayed running without restart or OOM. Across 46
+  sequential component samples, the maximum sum of current usage was approximately
+  430.6 MiB; this is sampled rather than a simultaneous whole-host peak. Individual
+  kernel high-water values in the table include cache and are not additive timings.
+- PostgreSQL reported **455 memory.max events** (its enforced limit was reached),
+  zero OOM/kill events and zero swap. Web/Caddy max-event counters were zero. Do not
+  describe this as zero memory pressure or infer an upgrade from cache occupancy
+  alone. A spot `docker stats` reading was about 137.8 MiB, while sampled cgroup
+  current usage reached 252.8 MiB; Docker's Linux CLI subtracts inactive file cache.
+  The run did not retain `memory.stat`, so the peak's exact cache/anonymous split
+  is not proven. Recheck that split/pressure with the actual R2 backup path before
+  cutover; local POSIX backup is not the same workload as remote S3. See
+  [Docker memory reporting](https://docs.docker.com/reference/cli/docker/container/stats/).
+
+Raw report and service/client logs remain under ignored protected scratch
+`jsk-capacity-three-66536a78a2`. Image IDs are recorded in its report; web and
+PostgreSQL match the earlier evaluation, and Caddy is
+`sha256:af555904a0961945f16bb323a501457b13a4f7e9bde969b145b97da80b38ecbe`.
+Seven focused guard tests and Python compilation pass. The earlier five financial
+transaction/concurrency cases were not needlessly repeated for this deployment-only
+follow-up; the new run preserves financial hashes and uses existing services/forms.
+
+Two setup attempts are retained as failed harness evidence: dropping every Caddy
+capability prevented the official file-capability binary from executing, and host
+port mapping on the fully internal topology was unavailable. The candidate now
+drops other capabilities but explicitly retains **NET_BIND_SERVICE**; the separate
+client solves lab access without opening egress. The final run above is the pass.
+All synthetic containers/networks/data volumes were removed; unrelated workloads
+were preserved. Production remains on managed PostgreSQL and hosted CI is deferred.
+Private-R2 independent recovery is **pending**: the owner confirms its separate
+bucket and credentials have not yet been created. Follow the production guide's
+private-R2 setup, then perform that distinct rehearsal and monitoring/cutover review.
+
 ## Local small-host capacity and recovery evaluation - 15 November 2026
 
 This evaluates `FW-PROD-010`; it does not deploy self-hosted PostgreSQL. The runtime
@@ -120,8 +205,10 @@ verified and removed. The wrapper helper removed its own temporary database volu
 Unrelated Docker workloads/volumes were preserved. Reusable local images remain;
 no registry upload, hosted CI, cloud resources or production changes occurred.
 
-Before production acceptance, separately test the actual three-container limits,
-private-R2 backup and clean replacement restore, alerts, proposed RPO/RTO, source
+At this initial checkpoint, actual three-container limits were still pending;
+the follow-up above now covers bounded synthetic traffic and the real CMS form.
+Before production acceptance, test private-R2 backup and clean replacement restore,
+alerts, proposed RPO/RTO, source
 roles/extensions and final cutover/forward recovery. This bounded local run does
 not replace full release CI; the owner's hosted-CI spend deferral remains intact.
 

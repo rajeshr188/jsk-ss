@@ -19,8 +19,16 @@ Track this bounded deployment change as **FW-PROD-010**, under
   One-worker peak 615.1 MiB; two-worker peak 728.1 MiB, both without swap/OOM.
   The baseline recovery-readiness race was fixed and recovery alone rechecked;
   see TESTING.md for the separate run and the remaining scope limits.
-- [ ] Accept the actual three-container limits and fresh private-R2 recovery,
-  failure/backup-age/WAL/disk alerts, off-host keys and measured recovery objectives.
+- [x] Test actual three-container limits under sustained synthetic HTTPS, serialized
+  integrity jobs, real CMS multipart upload/rendition and encrypted local backup.
+  331 responses; no failures/OOM/swap; financial hashes unchanged. PG max events
+  at the 256 MiB cap are recorded for cache/working-set follow-up with R2. This is a
+  bounded local test, not whole-VM capacity or off-host recovery acceptance.
+- [ ] Create separate private R2 bucket/scoped credentials and verify independent
+  encrypted backup/WAL/clean replacement recovery. Owner confirms setup is pending;
+  preparation is in PRODUCTION_DEPLOYMENT.md. Keep keys outside Git/chat.
+- [ ] Exercise failure/backup-age/WAL/disk alerts, off-host key custody and measured
+  recovery objectives; review memory pressure with the real backup path.
 - [ ] Review the concrete source/destination, extension/role compatibility,
   exact-row and denomination baselines, maintenance window and forward-safe
   rollback; obtain separate production cutover approval.

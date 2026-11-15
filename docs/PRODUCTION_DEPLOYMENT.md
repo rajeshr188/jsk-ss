@@ -116,6 +116,57 @@ writes or restore the new authority; never silently repoint and lose them. Captu
 a new off-host backup, observe real workload and perform a replacement restore.
 Deleting the managed cluster requires a later, explicit approval.
 
+#### Private R2 backup bucket setup (pending)
+
+On 15 November the owner confirmed this bucket has **not** been created. Existing
+R2 media credentials/settings are not backup acceptance. Complete the following
+before the independent encrypted backup/restore rehearsal:
+
+1. In the business Cloudflare account, open **R2 Object Storage > Create bucket**.
+   Use a separate name such as **jsk-postgres-backups** and **Standard** storage.
+   Keep the existing media bucket unchanged. Buckets start private; confirm both
+   **Public Development URL** is disabled and **Custom Domains** has no entries.
+   No DNS, CORS or public/cache-rule setup is needed for server-side backups.
+   See [bucket creation](https://developers.cloudflare.com/r2/buckets/create-buckets/)
+   and [public-access controls](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+2. In **R2 > Manage R2 API tokens**, create a dedicated token named
+   `jsk-postgres-backups`, with **Object Read & Write**, applying to **this bucket
+   only**. Do not select Admin/all buckets or replace/revoke the media token.
+   Save its **Access Key ID**, **Secret Access Key** and account S3 endpoint directly
+   into protected local configuration/password-manager storage. The secret is
+   shown only once. The S3 keys, rather than a Cloudflare Bearer token, are used
+   by pgBackRest. See [R2 credentials](https://developers.cloudflare.com/r2/get-started/cli/).
+3. Outside Git, use a protected file such as
+   `C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf`.
+   Copy `deploy/postgres/pgbackrest.conf.example` there and replace the account ID,
+   bucket, S3 access key/secret and encryption-key placeholders using a local editor.
+   Restrict folder/file access to the owner and required administrators; do not
+   save it under the repository, public media or a shared/unprotected directory.
+   For rehearsal set `repo1-path=/jsk-evaluation-UNIQUE_SUFFIX`; the production
+   `/jsk-postgres` repository will be initialized separately during approved cutover.
+4. Generate a high-entropy encryption secret (at least 32 random bytes) with the
+   password manager; put it in `repo1-cipher-pass` and retain a verified independent
+   recovery copy outside the serving host. This is distinct from the R2 API secret.
+   Preserve it for as long as any backup chain depends on it: do not regenerate it
+   to retry a failed check. Keep `repo1-storage-verify-tls=y`,
+   `repo1-s3-region=auto`, path-style S3 and `process-max=1`.
+   R2 uses region `auto`; see [S3 compatibility](https://developers.cloudflare.com/r2/api/s3/api/)
+   and [pgBackRest configuration](https://pgbackrest.org/configuration.html).
+5. Leave provider lifecycle expiry rules off initially; pgBackRest must retain the
+   complete base/WAL chains. Record bucket settings and token scope. A failed
+   unauthenticated S3 request alone does not prove that no separate public custom
+   domain exists. Record actual encrypted upload, archived-WAL retrieval, a fresh
+   independent restore without the source data volume, row/grade reconciliation,
+   timing and cleanup before accepting recovery.
+
+Reply with **bucket name and protected configuration path only**, never keys or
+the file contents. No production `.env`, database endpoint or media token changes
+are needed for these preparation steps. The initial rehearsal uses synthetic data.
+Cloudflare's Standard free allowance is 10 GB-month storage, one million Class A
+and ten million Class B operations per month; account usage, including existing
+media and actual WAL/backup volume, must be reviewed. It is not a per-bucket free
+database service or a guarantee of a zero bill. See [current R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+
 ### Single-node PostgreSQL resize - 15 November 2026
 
 The owner reported completing the reduction of `postgres-jsk` (513047), Chennai,

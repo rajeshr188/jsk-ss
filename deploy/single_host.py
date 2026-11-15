@@ -14,7 +14,7 @@ def validate_topology(config):
     if set(services) != {'web','postgres','caddy'}:
         raise ValueError('Only the reviewed small-host services are supported')
     total = 0
-    for service in services.values():
+    for name, service in services.items():
         # Compose's JSON renderer emits byte counts as decimal strings on some
         # versions. Reject unit strings/unbounded values instead of guessing.
         raw_limit = str(service.get('mem_limit', 0))
@@ -24,6 +24,7 @@ def validate_topology(config):
         limit = int(raw_limit)
         if (not 0 < limit <= 384*1024*1024 or int(raw_swap) != limit
                 or service.get('privileged') or service.get('network_mode') == 'host'
+                or set(service.get('cap_add', [])) - ({'NET_BIND_SERVICE'} if name == 'caddy' else set())
                 or service.get('build') or any('docker.sock' in str(v) for v in service.get('volumes',[]))):
             raise ValueError('Requires bounded prebuilt containers without host privileges')
         total += limit

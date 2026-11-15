@@ -10,6 +10,40 @@ from deploy.single_host import validate_connection, validate_repository, validat
 
 
 class SingleHostIsolationTests(unittest.TestCase):
+    def test_separate_workload_refuses_live_configuration_or_wrong_marker(self):
+        from deploy.capacity.workload import synthetic_target_allowed
+        valid = {'DATABASE_URL':'postgresql://jsk_app:synthetic@postgres:5432/jsk_savings',
+            'JSK_CAPACITY_THREE_CONTAINER':'x'*48,'EMAIL_BACKEND':'django.core.mail.backends.locmem.EmailBackend',
+            'PAYMENT_GATEWAY':'mock','MEDIA_STORAGE_BACKEND':'filesystem'}
+        marker = {'synthetic':True,'token':'x'*48}
+        self.assertTrue(synthetic_target_allowed(valid, marker))
+        self.assertFalse(synthetic_target_allowed(valid, marker | {'token':'y'*48}))
+        for key,value in (('DATABASE_URL',valid['DATABASE_URL'].replace('@postgres:','@production.invalid:')),
+                ('RAZORPAY_KEY_SECRET','live-secret'),('EMAIL_HOST_PASSWORD','smtp-secret'),
+                ('R2_SECRET_ACCESS_KEY','media-secret'),('EMAIL_BACKEND','django.core.mail.backends.smtp.EmailBackend')):
+            with self.subTest(key=key):
+                self.assertFalse(synthetic_target_allowed(valid | {key:value}, marker))
+
+    def test_separate_profile_isolates_networks_ports_and_volume_names(self):
+        from deploy.capacity.three_container import isolated_profile
+        valid = {'services':{name:{'mem_limit':128*1024**2,'memswap_limit':128*1024**2}
+            for name in ('web','postgres','caddy')}, 'networks':{'database':{'internal':True},'edge':{}},
+            'volumes':{'postgres_data':{'external':True,'name':'jsk-postgres18-real'}}}
+        valid['services']['web']['environment'] = {
+            'DATABASE_URL':'postgresql://jsk_app:synthetic@postgres:5432/jsk_savings?sslmode=verify-full&sslrootcert=/run/secrets/single_host_ca',
+            'EMAIL_BACKEND':'django.core.mail.backends.locmem.EmailBackend','PAYMENT_GATEWAY':'mock','MEDIA_STORAGE_BACKEND':'filesystem'}
+        valid['services']['caddy']['volumes'] = []
+        valid['services']['caddy']['ports'] = [{'published':'443','target':443}]
+        before=deepcopy(valid)
+        result=isolated_profile(valid,'synthetic-project','x'*48,Path('/synthetic'),{'web':'app','postgres':'pg','caddy':'proxy'})
+        self.assertEqual(valid,before)
+        self.assertTrue(all(net['internal'] for net in result['networks'].values()))
+        self.assertTrue(all(net['name'].startswith('synthetic-project-') for net in result['networks'].values()))
+        self.assertEqual(result['volumes']['postgres_data']['name'],'synthetic-project-postgres_data')
+        self.assertFalse(result['services']['caddy']['ports'])
+        self.assertFalse(result['services']['web'].get('ports'))
+        self.assertFalse(result['services']['postgres'].get('ports'))
+
     def test_recovery_waits_for_promotion_before_reading_restored_records(self):
         from deploy.capacity import run as lab
         with patch.object(lab.subprocess, 'run', return_value=Mock(returncode=0)), \
@@ -49,6 +83,7 @@ class SingleHostIsolationTests(unittest.TestCase):
         validate_topology(rendered)
         for key,value in (('ports',[{'published':'5432'}]),('mem_limit',0),
                 ('memswap_limit',-1),('mem_limit','128m'),
+                ('cap_add',['SYS_ADMIN']),
                 ('privileged',True),('network_mode','host'),('build',{'context':'.'})):
             bad = deepcopy(valid)
             bad['services']['postgres'][key] = value

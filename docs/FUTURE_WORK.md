@@ -10,12 +10,16 @@ Candidate boundaries and remaining acceptance are tracked at the start of
 [MVP_PLAN.md](MVP_PLAN.md#active-cost-reduction-evaluation---15-november-2026)
 and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
 
-- Candidate configuration, five guard tests, isolated PostgreSQL wrapper smoke and
+- Candidate configuration, seven current guard tests, isolated PostgreSQL wrapper smoke and
   bounded capacity/recovery evaluation are complete locally. One-worker peak
   615.1 MiB versus two-worker 728.1 MiB, with no swap/OOM. The baseline restore
   readiness race was corrected and recovery rechecked separately; TESTING.md
   preserves that distinction and the short-burst/full-host limits.
-- Actual separate-container acceptance, private off-host R2 backup/recovery,
+- Separate-container synthetic acceptance passed: 331 sustained HTTPS responses,
+  actual CMS upload/rendition, serialized jobs/local encrypted backup, no OOM/swap
+  and unchanged financial hashes. PostgreSQL max events at its cap are recorded;
+  recheck against real R2 and distinguish cache from non-reclaimable pressure.
+- Private off-host R2 backup/recovery (owner confirms bucket not yet created),
   measurable failure alerts, approved RPO/RTO, source compatibility and a reviewed
   maintenance/forward-recovery procedure remain before production cutover.
 - Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
