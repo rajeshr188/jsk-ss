@@ -1,5 +1,18 @@
 # Future Work Register
 
+### Repository consolidation after local cleanup — 17 November 2026
+
+- Review pending `agent/ci-cost-controls` before authorizing another full hosted CI
+  run. Cleanup did not change workflow costs, PR state or required checks.
+- Reconcile unpublished `agent/lean-single-host` infrastructure and deployment
+  evidence with main through the normal review process. The running database profile
+  is already deployed; source publication must not be confused with another cutover.
+- Review unmerged offer/owner/registration and checkout evidence branches by content
+  and dependencies before consolidating. Retain the superseded SES preparation
+  until its unique commit is deliberately assessed. No automatic merge is authorized.
+- Review the seven original-checkout edits independently. Cleanup preserved their
+  content and index exactly; do not discard or mix them into infrastructure work.
+
 ### Post-cutover operational follow-ups — 16 November 2026
 
 - Perform accepted backup/WAL/disk/failed-job reviews at 09:00/21:00 IST for seven

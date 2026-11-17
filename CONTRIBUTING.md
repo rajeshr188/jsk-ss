@@ -1,5 +1,81 @@
-# Contributing
+# Working on JSK Savings
 
-Thank you for help improving Lithium. All kinds of contributions are welcome. Please note that this starter project is *intentionally* basic: I don't plan to add environment variables, Docker, or other production-appropriate features as I feel they will overwhelm beginners. But I'm open to suggestions!
+JSK is a single-business Django application. Read [AGENTS.md](AGENTS.md),
+[current status](docs/STATUS.md), and the relevant
+[plan](docs/MVP_PLAN.md) / [domain rules](docs/DOMAIN_RULES.md) before changing it.
+Keep changes scoped and preserve immutable financial history.
 
-Please submit an Issue or even better a PR and I'll review :)
+## Find the right reference
+
+| Need | Reference |
+| --- | --- |
+| Local installation and environment variables | [README](README.md) |
+| Current release, work in progress and handoff | [STATUS](docs/STATUS.md) |
+| Execution sequence and acceptance gates | [MVP plan](docs/MVP_PLAN.md) |
+| Stable business and financial rules | [Domain rules](docs/DOMAIN_RULES.md) |
+| Deferred work and priorities | [Future work](docs/FUTURE_WORK.md) |
+| Test commands, evidence and limitations | [Testing](docs/TESTING.md) |
+| Production release, backup and recovery | [Deployment guide](docs/PRODUCTION_DEPLOYMENT.md) |
+| Owner plan-configuration manual | [Illustrated owner guide](docs/guides/plan-configuration/index.html) |
+| Significant architecture decisions | [ADR index](docs/decisions/README.md) |
+
+Application code lives in `accounts`, `schemes`, `catalog`, `pages` and `blog`;
+`django_project` holds Django configuration. Shared UI belongs in `templates` and
+`static`. Deployment sources belong in `deploy`. Generated logs, test reports and
+scratch tools belong under ignored `.uv-cache`, not alongside application files.
+Keep recovery keys, production exports and protected recovery artifacts outside Git.
+
+## Start an isolated task
+
+Check `git status --short` and `git worktree list` first. An existing dirty checkout
+belongs to its current work: do not reset, clean, stash or switch it automatically.
+Refresh remote references, then create a separate worktree for an independent task:
+
+```powershell
+git fetch --prune origin
+git worktree add -b agent/short-task-name .worktrees/short-task-name origin/main
+```
+
+Use the appropriate existing feature branch if the task depends on unpublished work.
+Worktrees share Git history, not environment files. Follow README setup inside the
+new checkout; never copy production credentials into a development environment.
+Use PostgreSQL for tests and keep SMTP/payment calls isolated from real customers.
+
+## Verify and save changes
+
+1. Put financial mutations in explicit services and non-trivial reads in selectors.
+   Preserve Decimal precision, database invariants and separate liabilities.
+2. Run affected tests and Django checks, then broader checks appropriate to the risk.
+   Use the commands and isolation guidance in TESTING.md. Financial changes require
+   meaningful tests; documentation-only cleanup does not need the full Django suite.
+3. Update canonical documentation, especially STATUS.md when project state changes.
+   Inspect the diff and run `git diff --check` before committing.
+4. Stage named files deliberately. Check the staged diff for unrelated changes,
+   secrets, data exports, generated files and environment settings.
+5. Agree the hosted-CI budget before pushing branches that trigger Actions or opening
+   a PR. A draft PR alone does not guarantee workflows will be skipped. Local success
+   does not replace required release checks; do not weaken branch protection.
+
+Build and scan production images off the serving host. The current single-host
+database profile, serialized maintenance and recovery steps are documented in the
+deployment guide. A push or merge does not itself authorize production deployment.
+
+## Keep the workspace tidy
+
+- Remove a local feature branch only after checking its commits are preserved in
+  current `origin/main`, or after a separately reviewed consolidation. An old or
+  similarly named branch is not proof that work is merged.
+- Before removing a worktree, inspect tracked changes, untracked files **and ignored
+  files**. A clean Git status can still hide local environments, media and evidence.
+- Preserve pending work and retained evidence. Avoid forced branch deletion, broad
+  `git clean`, volume pruning and cache deletion that includes recovery material.
+- Archive useful test logs/reports under `.uv-cache` with a dated manifest. Such local
+  archives are scratch retention, not a substitute for protected off-host backups.
+- Keep environment files, media, virtual environments and the named production
+  database volume out of generic cleanup. Remote branch removal is a separate action.
+
+The 17 November cleanup inventory, verified Git bundle and archived test logs are
+under the original checkout's `.uv-cache/project-housekeeping-20261117/`. Restore
+a removed reference deliberately after inspecting `git bundle list-heads`; do not
+bulk-overwrite current branches. Retained worktrees and pending branches are listed
+in STATUS.md.

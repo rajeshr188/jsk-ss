@@ -20,6 +20,7 @@ staticfiles/
 !.env.production.example
 *.env
 .uv-cache/
+.worktrees/
 
 # Deployment secrets
 deploy/secrets/
