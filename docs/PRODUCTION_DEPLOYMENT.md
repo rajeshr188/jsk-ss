@@ -33,6 +33,19 @@ the present safety gates intentionally verify the merged revision again. They ar
 not one total run. Reusing prior test results by content attestation is future work,
 not a reason to bypass main's checks now.
 
+**Current cost correction (17 November):** GitHub reports this repository public
+and all reviewed jobs use standard `ubuntu-latest`, whose compute is free for public
+repositories. Count both validation runs operationally; do not multiply their minutes
+by a private-repository rate and present it as this repo's current bill. Larger
+runners and a later visibility change have different terms. Artifacts/cache/package
+storage and account-wide usage still need separate review. Current repo totals are
+zero caches and about 2.3 MB of unexpired artifacts; the personal billing API is not
+available with the current CLI scopes. No account budget/visibility setting changed.
+[GitHub billing policy](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+is authoritative; neither prior runner timing nor this inspection explains historical
+invoices. Preserve existing hard stops and do not install a self-hosted runner on the
+serving Nanode to avoid a compute charge that does not apply to these public jobs.
+
 The reviewed CI candidate avoids duplicate feature-push runs, defers heavy draft
 runtime validation, retains one Docker cache scope with `mode=max` and two-minute
 cache-transfer timeouts, disables build-record uploads, and retains tiny test reports

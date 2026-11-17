@@ -2,6 +2,28 @@
 
 ## Current milestone
 
+**17 November 2026 — release publication/budget preflight.**
+GitHub's live repository metadata reports **public** visibility. Every job in the
+reviewed workflow uses standard `ubuntu-latest`; GitHub documents that compute as
+free for public repositories, independent of private-repository compute allowance.
+Earlier runtime-minute/budget cautions are not proof that these current JSK runs
+would incur runner charges. Historical invoices were not reconciled by this check.
+Storage and any future private/larger-runner usage must still be considered.
+Source: [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+Repo API inspection: zero active Actions caches and **42 unexpired artifacts /
+2,296,319 bytes**. Main still requires strict `django`/`container` checks with admin
+enforcement. The personal usage endpoint requires a broader `user` scope that the
+current CLI lacks; no scope refresh, account budget or visibility change was made.
+The remaining account-wide paid budget is therefore unverified, not zero.
+
+[PR #83](https://github.com/rajeshr188/jsk-ss/pull/83) is still open and draft at
+`155af7e`. Recommended publication is to fast-forward its existing head with the
+consolidated source/history, revise its description, then mark it ready for one
+full PR run. Reuse avoids a competing duplicate PR. Publication/CI authorization
+is the next concrete review step; neither main merge nor production cleanup /
+retention changes are included in this source-review action.
+
 **17 November 2026 — CI/infrastructure consolidated locally; lean release workflow reviewed.**
 Current worktree `.worktrees/lean-single-host` now uses local branch
 `agent/lean-release-workflow`, preserving the earlier infrastructure branch and

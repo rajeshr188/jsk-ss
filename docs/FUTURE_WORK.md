@@ -1,5 +1,14 @@
 # Future Work Register
 
+17 November billing correction: current GitHub metadata is public and all reviewed
+jobs use standard Ubuntu runners, so current JSK compute is free under GitHub's
+public-repo policy. Keep runtime/caching efficiency work, but measure actual billing
+before attributing historical account charges to it. Repo storage is currently
+zero caches/about 2.3 MB of unexpired artifacts. No visibility, account budget or
+token scope changed; broader personal billing totals remain unverified. PR #83 is
+still draft and should be deliberately reused for consolidation, avoiding duplicate
+full-validation PRs. See STATUS.md and the deployment guide for the current review.
+
 ### Release workflow and recovery follow-up — 17 November 2026
 
 - **FW-CI-002:** local consolidation is on `agent/lean-release-workflow`; lightweight
