@@ -13,6 +13,15 @@ application/financial/timer checks pass. Permanent deletion requires separate ow
 approval at the 23 November review. Earlier preapproval paragraphs below record
 the decision history; they do not describe the current production authority.
 
+17 November implementation review: `agent/lean-release-workflow` consolidates the
+CI-cost candidate and infrastructure source locally. Ordinary app updates use
+immutable artifacts, preserve the database/profile/secret settings, serialize
+preflight/migrations with web stopped and avoid switching live job source checkouts.
+Database/TLS/backup changes need a separate reviewed operations release. The new
+read-only comparison and standard runbook implement this boundary; they are not
+already installed by source consolidation. A 14-day time-based retention minimum
+is proposed in the example; production remains count=2/diff=7 pending approval.
+
 16 November scope clarification: the owner deferred new external monitoring-provider
 setup and requested compatibility/cutover review first. The service signup is not
 a prerequisite for read-only inventory or rehearsal planning. A temporary local

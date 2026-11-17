@@ -1,5 +1,6 @@
-"""Read-only candidate preflight. Never creates a database, volume or deployment."""
+"""Read-only deployment preflight. Never creates a database, volume or deployment."""
 import argparse
+from copy import deepcopy
 import configparser
 import json
 import os
@@ -79,12 +80,73 @@ def validate_image_reference(value):
         raise ValueError('Requires a full immutable image digest or local ImageID')
 
 
+def validate_running_web(config, inspection):
+    """Refuse staged on-disk settings silently riding along with an app release."""
+    if not isinstance(inspection, list) or len(inspection) != 1:
+        raise ValueError('Requires one running JSK web-container inspection')
+    running, selected = inspection[0], config['services']['web']
+    environment = {}
+    for item in running['Config']['Env']:
+        key, separator, value = item.partition('=')
+        if not separator or key in environment:
+            raise ValueError('Invalid running application environment')
+        environment[key] = value
+    if (running['Name'] != '/jsk-savings-web-1' or not running['State']['Running']
+            or running['Config']['Image'] != selected['image']
+            or running['Config'].get('Cmd') != selected.get('command')
+            or running['Config']['Labels'].get('com.jsk.release') != selected['environment']['APP_RELEASE']
+            or running['HostConfig']['Memory'] != int(selected['mem_limit'])
+            or running['HostConfig']['MemorySwap'] != int(selected['memswap_limit'])
+            or any(value is None or environment.get(key) != str(value)
+                   for key, value in selected['environment'].items())):
+        raise ValueError('Active profile does not match running web; review pending settings separately')
+
+
+def validate_app_release(current, candidate, *, revision):
+    """Refuse infrastructure/secret/flag drift in an ordinary app-only release.
+
+    Inputs are protected rendered Compose JSON. Never print their contents or a
+    structural diff: environment values can include provider credentials. This is
+    configuration validation only, not migration or rollback compatibility proof.
+    """
+    if not re.fullmatch(r'[a-f0-9]{40}', revision):
+        raise ValueError('Requires the exact approved application source revision')
+    for config in (current, candidate):
+        validate_topology(config)
+        for name in ('web', 'postgres', 'caddy'):
+            validate_image_reference(config['services'][name]['image'])
+    normalized = deepcopy(candidate)
+    for name in ('web', 'caddy'):
+        selected = candidate['services'][name]
+        if (selected['environment'].get('APP_RELEASE') != revision
+                or selected['labels'].get('com.jsk.release') != revision):
+            raise ValueError('Release metadata must match the approved revision')
+        normalized['services'][name]['environment']['APP_RELEASE'] = current['services'][name]['environment']['APP_RELEASE']
+        normalized['services'][name]['labels']['com.jsk.release'] = current['services'][name]['labels']['com.jsk.release']
+    normalized['services']['web']['image'] = current['services']['web']['image']
+    if normalized != current:
+        raise ValueError('App-only release cannot change infrastructure, secrets or application flags')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--rendered-config', help='Protected docker compose config --format json output')
     parser.add_argument('--repository', help='Protected pgBackRest configuration path')
     parser.add_argument('--media-bucket', help='Existing public media bucket, to refuse reuse')
+    parser.add_argument('--compare-app-release', help='Protected candidate Compose JSON; refuses infrastructure/setting drift')
+    parser.add_argument('--expected-release', help='Approved full source revision for the app-only comparison')
+    parser.add_argument('--running-web', help='Protected docker inspect JSON for the current JSK web container')
     args = parser.parse_args()
+    if args.compare_app_release:
+        if not args.rendered_config or not args.expected_release or not args.running_web:
+            parser.error('Comparison requires --rendered-config, --expected-release and --running-web')
+        current = json.loads(Path(args.rendered_config).read_text(encoding='utf-8-sig'))
+        validate_running_web(current, json.loads(Path(args.running_web).read_text(encoding='utf-8-sig')))
+        validate_app_release(current,
+            json.loads(Path(args.compare_app_release).read_text(encoding='utf-8-sig')),
+            revision=args.expected_release)
+        print('app_release_preflight=pass scope=configuration_only; migration/rollback and image provenance require review')
+        return
     values = dict(os.environ)
     rendered = args.rendered_config or values.get('SINGLE_HOST_RENDERED_CONFIG')
     if rendered:
@@ -107,7 +169,7 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except (OSError, ValueError, KeyError, configparser.Error) as error:
+    except (OSError, ValueError, KeyError, TypeError, configparser.Error) as error:
         # Parser/URL exceptions can echo protected input. Never put it in a log.
         print('single_host_preflight=failed category=' + type(error).__name__ +
             '; inspect the protected configuration locally', file=sys.stderr)

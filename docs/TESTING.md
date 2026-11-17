@@ -1,5 +1,68 @@
 # Testing
 
+## Consolidated CI/lean-release review — 17 November 2026
+
+Source branch `agent/lean-release-workflow` retains both infrastructure and CI-cost
+histories. Documentation conflicts preserve both sets of evidence. No main merge,
+hosted workflow, on-host build or production mutation was used for this verification.
+
+- Local scope + new read-only release-comparison guards: **10 tests pass, 0.720s**.
+  App image/release metadata may change; database/proxy images, command, volume,
+  secret path, flags/provider values, TLS and resource drift are refused. Rejected
+  protected JSON does not leak synthetic credentials. No deployment is performed.
+- Existing checksum-reviewed actionlint **v1.7.12** passes the workflow; ShellCheck
+  is unavailable locally and explicitly disabled. Required gate names, conservative
+  unknown/runtime scope, draft refusal and main-only publication remain intact.
+- Linux offline Django checks: no issues. **Nine CI inventory guards pass, 0.027s**.
+  Initial discovery finds **1,548 tests**, assigned **387/387/387/387**. No complete
+  execution or coverage claim is made from that plan-only run.
+- Synthetic internal-network PostgreSQL 18.6 run
+  `jsk-workflow-review-894f36c31b79`: **94 tests, 624.429s suite / 672.575s surrounding
+  operation**, initially **93 passed, one failure**. Modules cover configuration
+  CHECK/error/NULL/unique parity, independent fields and migration/reverse guards,
+  plan configuration, metal settlement, INR/metal replacement chains, concurrent
+  retries and all five families/both denominations/channels, plus infrastructure.
+  No production data, provider credentials, exposed ports or external messages.
+- The sole failure was `test_linux_job_wrapper_retains_command_lock_and_delivery_failures`,
+  exit **126**. A separate offline probe confirmed `/tmp` was `noexec`, so its
+  chmod-700 generated fake Docker command could not run. The corrected test-only
+  scratch mount allows execution; **all 31 infrastructure/release tests pass in
+  1.730s**, including the unchanged wrapper assertions for command/lock/delivery
+  failures and output redaction. No production tmpfs/capability/security changes.
+  This targeted rerun resolves the fixture failure; the initial full log is retained
+  as failed rather than rewritten as a green 94-test run.
+- Slowest regression cases: all-family activation **311.416s**, award/replacement
+  reuse **97.486s**, independent-policy migration/reverse **41.705s / 40.026s**.
+  These workstation numbers are not hosted/billed times or normal traffic capacity.
+  Disposable resources were label-checked and removed; other project containers
+  and all production resources were preserved.
+
+Ignored evidence: `.uv-cache/workflow-regression.{log,json}`,
+`workflow-infrastructure-recheck.log`, `workflow-checks/{checks.log,plan.json}`,
+`backup-policy-review-20261117.json`, `repository-footprint-20261117.json` and
+`server-footprint-review-20261117.json`. The latter probes are metadata-only SSH /
+pgBackRest reads. Ordinary nightly backup, repository sizes and effective retention
+are recorded in the production guide. No retention/expiry/object/image cleanup ran.
+The proposed example changes full retention to a time-based 14-day minimum; the
+active protected configuration and off-host recovery copy are unchanged count=2.
+
+Final running-baseline follow-up adds protection against on-disk provider/flag
+changes that are not yet running: the checker now requires protected `docker inspect`
+evidence for the current JSK web container and compares its image, command, release,
+memory and declared environment before assessing the candidate. Wrong/stopped
+containers, staged secrets and worker-command drift are refused. Final offline
+infrastructure run: **33 pass in 1.590s**; scope/release checks after the final
+command-drift case: **12 pass in 0.790s**. Nine inventory guards pass in 0.015s,
+Django checks remain clean, and final complete discovery/partition is **1,550**
+(**388/388/387/387**), without omissions or duplicates. This remains discovery,
+not execution of the complete release suite. Offline evidence is retained in
+`workflow-checks/final-checks.log`; the final 12-case follow-up is also in the tool
+record. No financial source changed after its larger regression run.
+
+Required before release: one budgeted complete ready-PR run and normal merged-main
+validation/publication, source/artifact provenance, operator approval and sequential
+deployment acceptance. These focused checks do not replace those release gates.
+
 ## Production single-host cutover and recovery acceptance — 16 November 2026
 
 The owner explicitly approved the maintenance cutover and sensitive database/R2
@@ -684,6 +747,59 @@ Before production acceptance, test private-R2 backup and clean replacement resto
 alerts, proposed RPO/RTO, source
 roles/extensions and final cutover/forward recovery. This bounded local run does
 not replace full release CI; the owner's hosted-CI spend deferral remains intact.
+
+## CI cost controls and configuration CHECK parity - 31 October 2026
+
+Read existing PR #81 artifacts/logs without triggering a workflow: 1,528 test IDs
+verified exactly once; shard suites 3,587.032/2,069.390/1,510.975/817.749s. Their
+sum is 133.086 execution minutes before setup/build, not measured billable usage.
+The slowest single test was the owner benefit-review matrix (1,013.316s hosted).
+
+The unchanged case passed under an isolated loopback PostgreSQL/cProfile run in
+283.700s: 59,890 SELECTs, 25,544 savepoint pairs, 68.980s within SQL execution and
+208 million function calls. Repeated configuration `full_clean()` constraint
+evaluation dominates. Different host/profiling overhead prevents treating this
+as a direct hosted comparison. The candidate evaluates the same CHECK conjunction
+in one SQL query; every validation call remains fresh, field/clean/unique checks
+remain and invalid/excluded cases use stock Django errors. Database constraints
+and financial rules are unchanged; no migration is required.
+
+The identical matrix case passed after batching in **222.892s**, with 38,638
+SELECTs and 4,292 savepoint pairs. Same-host profiled elapsed time is 21.4% lower,
+SELECT count 35.5% lower and savepoint count 83.2% lower. Both runs record exactly
+113 INSERTs, 36 UPDATEs and one DELETE, with all original assertions passing.
+This single local pair is not a whole-suite, hosted-runtime or bill reduction claim.
+
+Constraint/query/error/NULL/uniqueness parity and policy regression passed **25
+tests in 8.085s**. Initial CI infrastructure tests passed 14 cases before adding
+the real temporary-Git rename/prose case; final scope-only tests pass **6 cases**.
+After adding the SQL-error fallback guard, **23 final focused tests passed in
+196.234s**, including the original benefit-review workflow, concurrent replacement
+settlements, exact stock-Django error/uniqueness/NULL parity, repeated fresh reads
+and an injected batch SQL error that must not hide an invalid individual check.
+This uses Django 6's expression-map hook; the parity tests must also pass on future
+dependency updates. No Django or test password-hasher setting was weakened.
+
+Complete discovery on current main plus this candidate finds **1,517 tests**,
+partitioned 380/379/379/379. This differs from #81's 1,528-case feature head because
+its unmerged application features are not on this main-based branch. No existing
+test was removed; the six scope and four constraint-parity cases are added. This
+is inventory discovery only, not a claim that all 1,517 cases have executed locally.
+
+Official checksum-verified actionlint v1.7.12 reports no workflow errors (ShellCheck
+is unavailable locally and explicitly disabled). Broader financial/policy/migration/
+concurrency regression passed **134 tests in 1,633.997s**, including configuration
+and independent-policy storage/schedules/ledgers, benefit review/replacement,
+owner query budgets and all-family builder activation. It loaded the batching
+candidate before the final SQL-error guard; the 23-case final run above verifies
+that guard and repeated fresh evaluation. Both disposable databases were destroyed.
+Owner chose a draft PR and deferred full
+hosted CI to conserve the remaining budget; do not mark it ready, merge or deploy
+without the later complete validation. Draft scope/gate jobs are lightweight and
+the runtime release gates deliberately refuse approval while the suite is deferred.
+Ignored local evidence: `.uv-cache/ci-cost-*.{log,json,pstats}` and retained CI class
+timing artifacts. No production configuration, budget, payment or privacy decision
+changed; PRs #80/#81 and their green heads remain untouched.
 
 ## SES source publication scope - 31 October 2026
 

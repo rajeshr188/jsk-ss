@@ -59,6 +59,13 @@ Use PostgreSQL for tests and keep SMTP/payment calls isolated from real customer
 Build and scan production images off the serving host. The current single-host
 database profile, serialized maintenance and recovery steps are documented in the
 deployment guide. A push or merge does not itself authorize production deployment.
+The standard path is local verification, one budgeted ready-for-review CI run,
+validated main image/digest, then an approved serialized release window. An ordinary
+app release does not switch the server checkout or upgrade PostgreSQL. Use the
+read-only app-release comparison and the active runbook; proposed retention examples
+do not change protected production configuration by themselves.
+Budget the subsequent main validation/publication run too: the current workflow
+checks the merged revision again, so a release normally has two full hosted runs.
 
 ## Keep the workspace tidy
 

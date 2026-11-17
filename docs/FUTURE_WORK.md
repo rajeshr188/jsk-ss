@@ -1,5 +1,29 @@
 # Future Work Register
 
+### Release workflow and recovery follow-up — 17 November 2026
+
+- **FW-CI-002:** local consolidation is on `agent/lean-release-workflow`; lightweight
+  prose/draft rules and the batched fresh constraint checks are retained. Docker
+  cache export retains `mode=max` in one scope for builder-layer reuse, with bounded transfers/build-record
+  uploads disabled. Main merge/full hosted validation and measured invoice savings
+  remain pending; no Actions run was launched by this review.
+- **FW-PROD-010:** ordinary nightly differential passed on 17 November at 02:00:32
+  IST. Current live retention is two full backups by count/diff count seven. Review
+  the proposed time-based 14-day floor (new example), retaining dependent WAL/diffs,
+  before updating protected files; no expiration/lifecycle change is authorized here.
+- Complete off-host application/provider-environment and media recovery custody
+  through a specifically authorized protected process. Database recovery proof alone
+  is not full-host recovery. Retain the existing key custody and regular restore drills.
+- Install the reviewed read-only release checker only in an approved operations
+  update. Ordinary app deployments should use immutable images without switching
+  the serving checkout or replacing PostgreSQL/profile/TLS/jobs accidentally.
+- Review exact unused image/archive IDs and journald preservation before applying
+  footprint cleanup. No volume pruning, broad image removal or shorter security-log
+  retention is included in the local review. Review PostgreSQL minor updates in a
+  separate DB-image/recovery release; do not silently change the deployed 18.6 pin.
+  The actual image inventory is 29 / 10.53 GB, with an estimated 7.976 GB reclaimable;
+  three active volumes use 130.9 MB and there is no serving-host build cache.
+
 ### Repository consolidation after local cleanup — 17 November 2026
 
 - Review pending `agent/ci-cost-controls` before authorizing another full hosted CI
@@ -614,6 +638,34 @@ every historic backlog item as a new prerequisite for this already-deployed buil
    native API, duplicated financial presentation, or cross-platform framework.
 
 ## Production operations
+
+- **FW-CI-002 - Reduce billed CI work without weakening the release gate:** Owner
+  prioritised this on 31 October 2026 after inspecting PR #81's 1,528-test run.
+  Four suite execution times totalled 133.086 runner-minutes, excluding setup/build.
+  - [x] Inspect existing spending controls: account-level Actions hard stop is already
+    enabled; do not raise the budget or change repository visibility for this work.
+  - [x] Prepare conservative prose-only validation, cheap blocked draft checks,
+    bounded job/cache durations and Docker layer reuse. Runtime handbook/assets,
+    application, deployment, build and CI changes still require the complete suite.
+  - [x] Profile the actual slowest benefit-review case locally with unchanged
+    financial assertions and normal hashing; identify repeated configuration CHECK
+    queries, not intentional sleeps or four duplicate copies of the suite.
+  - [x] Complete equivalent batched-CHECK regression and same-host before/after
+    measurement, retaining every field/unique/policy/DB check and no cross-call cache.
+    The broad run passed 134 tests in 1,633.997s; 23 final focused tests verify the
+    final SQL-error guard and concurrent settlement replacements. One profiled
+    local case improved 21.4%; this is not a hosted or invoice savings claim.
+  - [ ] Validate the workflow locally and obtain one final hosted complete run before
+    merge/release. Local lint/scope checks pass; owner explicitly chose a draft and
+    deferred the full hosted run to conserve budget. Do not launch repeated paid
+    full runs during implementation or mark this draft ready without that decision.
+  - [ ] Measure the first real cached build/full run before claiming hosted cost
+    savings. Rebalance whole classes using measured durations only if needed;
+    more parallel runners alone do not reduce aggregate compute minutes.
+  Prose-only merges intentionally have no new release image. Manual dispatch on
+  main with `publish_image=true` is an explicit complete-validation/image path if
+  an image for that exact documentation revision is necessary. Budget reports are
+  aggregate estimates; workflow wall time is not an invoice or exact billed usage.
 
 - **FW-CI-001 - Profile and safely parallelize the full test suite:** Owner
   prioritized implementation on 29 October 2026 before rerunning release CI.

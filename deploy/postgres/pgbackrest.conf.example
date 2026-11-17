@@ -12,8 +12,13 @@ repo1-s3-key-secret=REPLACE_BUCKET_SCOPED_SECRET
 repo1-storage-verify-tls=y
 repo1-cipher-type=aes-256-cbc
 repo1-cipher-pass=REPLACE_WITH_RANDOM_OFF_HOST_RECOVERY_KEY
-repo1-retention-full=2
-repo1-retention-diff=7
+# Proposed standard for NEW/explicitly reviewed configurations. Existing production
+# still uses count=2 until the owner approves a protected configuration update.
+# Minimum 14-day history after it has accumulated, with weekly full backups.
+repo1-retention-full-type=time
+repo1-retention-full=14
+# Keep dependent differentials and WAL with the retained full chains. Do not add
+# an independent R2 age-deletion rule to this repository.
 # Match the small-object R2 rehearsal; keep one backup worker on the 1 GB host.
 repo1-bundle=y
 repo1-bundle-size=4MiB

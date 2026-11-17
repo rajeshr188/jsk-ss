@@ -2,6 +2,49 @@
 
 ## Current milestone
 
+**17 November 2026 — CI/infrastructure consolidated locally; lean release workflow reviewed.**
+Current worktree `.worktrees/lean-single-host` now uses local branch
+`agent/lean-release-workflow`, preserving the earlier infrastructure branch and
+merging `agent/ci-cost-controls` history. Both documentation histories are retained;
+there were no runtime-code merge conflicts. Original-checkout work remains separate.
+No push, hosted CI, main merge or production configuration/deployment was performed.
+
+The reviewed source keeps conservative prose/draft/full CI classification, required
+gate names, complete inventory verification and fresh batched configuration CHECKs.
+CONTRIBUTING.md now counts as prose; served handbook/deployment/unknown paths remain
+full-scope. Shared off-host Docker cache/timeouts are retained; an ordinary release
+budgets both the ready-PR and main runs. Cache/invoice savings are not measured yet.
+Nested worktrees, Compose profile and contributor prose are excluded from the app
+build context. The read-only app-release checker refuses accidental infrastructure,
+secret/flag and resource changes while accepting only consistent exact revision /
+immutable image selections. It compares rendered values/paths, not secret-file bytes.
+
+Validation: initial isolated PostgreSQL regression ran **94 tests in 624.429s**:
+93 passed, one Linux wrapper fixture failed because Docker's scratch mount was
+noexec. A probe reproduced exit 126; with executable scratch for that generated
+fixture, all **31 infrastructure tests pass in 1.730s**, without a product/security
+change. Financial, migration, all-family activation and settlement concurrency
+already passed in the larger run. Final running-baseline guards bring infrastructure
+coverage to **33 passing tests (1.590s)**. **12 scope/release tests (0.790s)**, nine
+inventory guards, Django checks and actionlint pass. Complete discovery is
+**1,550 tests**, assigned **388/388/387/387**; that is not full-suite execution.
+Owned test resources were removed.
+
+Read-only production review: ordinary nightly diff completed **17 November
+02:00:32 IST**; monitor/job results pass. Database is about 22.9 MB; backup+WAL
+repository about 13.9 MB, disk free about 6.58 GB. Docker reports 29 images / 10.53 GB,
+three active, with about 7.976 GB potentially reclaimable; active volumes 130.9 MB,
+build cache zero. This is a cleanup review estimate, not removal authorization.
+The runbook now standardizes app-only versus infrastructure releases, one-generation
+maintenance, fresh backups, compatible image rollback and explicit artifact retention.
+
+Active backup policy is still **two weekly fulls by count, diff count seven**.
+The example proposes time-based minimum 14 days with dependent differential/WAL
+expiry, explaining its cost and recovery limits. No protected file, backup object,
+log-retention setting, image or volume was changed. Next: review the concrete source,
+budget complete hosted validation before merge, and separately approve operations /
+retention adoption. The seven-day manual review and 23 November deletion review remain.
+
 **17 November 2026 — local workspace organized; pending work preserved.**
 The owner explicitly approved the bounded cleanup after reviewing its scope.
 Local branches reduced **51 → 11**, removing only 40 tips proved contained in
@@ -354,6 +397,42 @@ outstanding GOLD_22K_916 **3.833892 g**, GOLD_24K_9999 **0.329272 g**, SILVER_99
 principal are **INR 0.00**. This is current invariant verification, not a complete
 pre/post row-hash comparison. Single-node service loses standby failover; managed
 recovery and maintenance-window monitoring remain operational requirements.
+
+**31 October 2026 - CI cost controls and measured constraint-validation candidate.**
+Owner prioritised spending protection before the remaining merges/releases.
+The existing account-level Actions budget was inspected: hard-stop enforcement
+is already enabled and remains unchanged. No full hosted run was triggered by
+this investigation; a draft runs only lightweight scope/gate jobs. Separate
+branch `agent/ci-cost-controls` starts from current
+main `8f451e6`, preserving the SES source reconciliation and green PRs #80/#81.
+
+PR #81's retained evidence covers 1,528 tests exactly once. Its test suites consumed
+133.086 aggregate execution minutes before setup/build overhead; the slowest
+single case took 1,013.316s. A local isolated profile of that same case passed in
+283.700s with 59,890 SELECTs and 25,544 savepoint pairs. Repeated configuration
+`full_clean()` CHECK queries dominate. The candidate combines the same configuration
+CHECK predicates into one SQL query per validation, preserves uniqueness/field/
+policy checks and exact invalid-input fallback, and caches no validation authority.
+No schema or financial rule changes. Constraint/error/NULL/uniqueness parity and
+policy regressions passed 25 tests. The same profiled case then passed in 222.892s
+(21.4% lower local elapsed time), with 38,638 SELECTs (35.5% fewer) and 4,292
+savepoint pairs (83.2% fewer). INSERT/UPDATE/DELETE counts match. With the final
+SQL-error fallback guard, 23 focused normal/invalid/concurrent and CI-infrastructure
+tests passed. Complete discovery retains 1,517 cases on this main-based branch;
+PR #81's different feature head includes unmerged application work. No existing
+test was removed. Broader financial/policy/migration/concurrency regression passed
+134 tests in 1,633.997s. That run loaded the batching candidate before the final
+SQL-error guard; the 23-case final run verifies that guard and fresh validation.
+This is not a production or whole-hosted-suite claim.
+
+Workflow candidate: explicit verified prose-only scope; the served handbook/assets,
+application/build/deployment/CI files and unknown changes still require every test.
+Draft runtime PRs defer heavy work but required gates refuse approval until ready.
+Manual dispatch always runs the full suite. Docker builds reuse bounded-time GHA
+layer caches; critical scanning and full inventory verification remain. Prose-only
+main merges do not publish a release image. Owner chose to keep the cost-control
+PR in draft and run complete hosted CI later; validation/merge/deployment remain
+pending. Do not start another full hosted run as part of this preparation.
 
 **31 October 2026 - SES source reconciliation and observation checkpoint.**
 The owner authorised publication of the deployed SES changes through the normal

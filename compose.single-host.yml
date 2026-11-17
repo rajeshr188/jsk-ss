@@ -1,4 +1,4 @@
-# Candidate only: do not apply until isolated capacity, R2 recovery and cutover approval.
+# Active single-host profile after FW-PROD-010 acceptance; new installs/changes need review.
 # No build directives: images must be built/scanned off the serving host.
 name: jsk-savings
 services:

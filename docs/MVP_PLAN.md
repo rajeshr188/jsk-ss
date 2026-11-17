@@ -1,5 +1,31 @@
 # MVP Plan
 
+## Consolidated release workflow review — 17 November 2026
+
+Local review branch `agent/lean-release-workflow` combines the retained
+`agent/lean-single-host` history with `agent/ci-cost-controls`. This is source
+consolidation, not a new production deployment, protected-main merge or CI run.
+
+- [x] Preserve both histories and resolve only the overlapping status/testing prose.
+- [x] Review draft/prose/full CI scope, unchanged required gates and complete inventory.
+  New source discovers 1,550 tests across 388/388/387/387-case shards; discovery
+  is not full execution. Runtime/deployment/unknown changes still require the suite.
+- [x] Add read-only app-release comparison; refuse database/volume/secret/flag/resource
+  drift, require consistent full revision metadata and immutable image references.
+- [x] Document one-generation, shared-lock app releases, explicit infrastructure
+  releases, backup/rollback decisions and artifact/log cleanup bounds.
+- [x] Inspect actual backup policy and repository read-only: ordinary nightly diff
+  passes; time-based 14-day minimum proposed in the example, not applied live.
+- [x] Complete the consolidated focused regression and record exact evidence.
+  Initial run: 93/94 passed, one shell fixture blocked by the local harness's
+  noexec scratch mount. Corrected infrastructure rerun: all 31 pass; final
+  running-baseline guards bring this to 33;
+  financial/migration/concurrency cases already passed. Twelve scope/release guards,
+  nine inventory guards, Django checks and actionlint also pass (TESTING.md).
+- [ ] Obtain a budgeted complete hosted validation before main merge/release.
+- [ ] Separately approve an operations rollout and any retention/custody changes.
+  Production remains on the accepted 16 November artifacts and count-based retention.
+
 ## Active cost-reduction evaluation - 15 November 2026
 
 **16 November production update:** approved cutover is complete on the existing 1 GB
@@ -179,6 +205,17 @@ were restored and verified active with future runs scheduled.
 Three pre-existing overdue deletion reviews need owner follow-up; both old/new images
 report them with no structural deletion errors. Detailed evidence is in TESTING.md
 and PRODUCTION_DEPLOYMENT.md.
+
+### CI spending priority — 31 October 2026
+
+Before additional application/evidence merges, owner authorised CI cost controls:
+verify budget enforcement, avoid full suites for pure prose/draft work, profile the
+actual slow tests, and cache Docker layers. Keep all application/financial/migration/
+concurrency tests for ready runtime changes, unchanged `django`/`container` required
+gate names, and full merged-code validation before image publication. Drafts with
+deferred full validation must not receive release approval. See FW-CI-002 and
+TESTING.md; no new paid full run has been initiated by this work. Existing SES
+observation, applicant decisions and privacy obligations remain separate work.
 
 ### Current execution priority — 29 October 2026
 

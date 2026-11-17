@@ -7,6 +7,221 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Standard low-footprint release workflow — reviewed 17 November 2026
+
+This is the default workflow for the existing **1 GB serving host**, not a staging
+provisioning requirement. The consolidated CI/release-checker changes are local
+candidates until review/required validation and an approved operations update.
+Do not assume that a new helper flag is already installed on production.
+
+**Local development → one reviewed PR → exact validated image → approved short
+maintenance window → serialized verification → operational observation.** Keep
+application releases separate from PostgreSQL/TLS/backup/profile upgrades.
+
+| Stage | Required action | Spending / host-footprint boundary |
+| --- | --- | --- |
+| Develop | Use one task worktree, isolated PostgreSQL and synthetic email/payment settings; run affected tests and checks locally | No tests, dependency installation or build on the serving host |
+| Review | Commit named files; retain financial, migration and concurrency checks | Keep runtime PRs draft while iterating; do not mark ready until a full run is budgeted |
+| CI | Prose-only changes get verified lightweight checks; runtime, deployment, served handbook, workflows and unknown paths require the complete inventory/shards and container checks | Preserve required `django`/`container` names. Four shards reduce elapsed time, not necessarily total billed minutes. Cancel superseded PR runs; never cancel an active main publication |
+| Artifact | Promote the exact successful main revision and immutable image digest; inspect its revision label | Prose-only main merges do not create an image. Never assume current main has a deployable image. Manual dispatch forces full validation; publication requires its explicit main-only input |
+| Prepare | Snapshot the active interpolation file; stage candidate image/release only; check disk, image provenance and protected configuration comparison | Pull once; no build, package install, collectstatic or extra application generation on-host |
+| Apply | Quiesce intake/jobs, acquire the shared lock, stop web, take a fresh encrypted recovery backup, run sequential candidate checks/migrations, replace web and then Caddy | PostgreSQL stays running; never `up` the entire stack for an app-only release |
+| Accept | Confirm image/release, health, affected financial checks and resumed automation; retain release evidence | No automatic database downgrade/restore or blind cleanup |
+
+Budget **both** the final ready-PR run and the main validation/publication run;
+the present safety gates intentionally verify the merged revision again. They are
+not one total run. Reusing prior test results by content attestation is future work,
+not a reason to bypass main's checks now.
+
+The reviewed CI candidate avoids duplicate feature-push runs, defers heavy draft
+runtime validation, retains one Docker cache scope with `mode=max` and two-minute
+cache-transfer timeouts, disables build-record uploads, and retains tiny test reports
+for seven days. Intermediate builder layers can be reused; cache storage remains
+off-host and must be measured against GitHub's account quota. Cache reuse is an
+optimization, not guaranteed savings or a storage cap. Hosted billing and account
+hard stops still require review. A deferred runtime
+suite is not a green release gate. The separate PostgreSQL image needs its own
+off-host build/scan/recovery review when changed; the app-image publisher does not
+publish or approve it. Do not add a runner/build service to the Nanode.
+
+For a routine app release, **do not git-pull or switch the server checkout**.
+Application code/static files arrive in the immutable image. Live systemd/helper
+sources and `/opt/jsk/single-host` configuration are a separate operations release;
+updating arbitrary checkout files could change jobs before their release is approved.
+Keep one web generation, one PostgreSQL and one Caddy container, with the existing
+384/256/48 MiB limits and one Gunicorn worker/two threads. Additional Django commands
+must be sequential while web is stopped during memory-heavy preflight/migration.
+
+#### Prepare an app-only candidate
+
+The following is an **operator recipe for a separately approved release**, not an
+instruction to deploy this review branch. Run in a root shell on the JSK host after
+installing the reviewed `deploy/single_host.py` checker in the operations directory.
+Keep its files private: rendered Compose JSON contains application/provider secrets.
+
+```bash
+revision=REPLACE_WITH_APPROVED_40_CHARACTER_SOURCE_REVISION
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
+profile=/opt/jsk/single-host/compose.single-host.yml
+selection=/opt/jsk/single-host/single-host.env
+release_dir=/opt/jsk/releases/$revision
+umask 077
+install -d -m 0700 "$release_dir"
+install -m 0600 "$selection" "$release_dir/rollback.env"
+install -m 0600 "$selection" "$release_dir/candidate.env"
+```
+
+Edit **only APP_IMAGE and APP_RELEASE** in `candidate.env`, using the approved
+CI digest/revision pair. `single-host.env` selects them; old duplicate fields in
+`.env.production` do not select the running image. Application/provider settings
+stay in `.env.production`. Render and compare without printing the protected JSON:
+
+```bash
+docker compose --env-file "$selection" -f "$profile" config --format json > "$release_dir/current.json"
+docker inspect jsk-savings-web-1 > "$release_dir/current-web.json"
+docker compose --env-file "$release_dir/candidate.env" -f "$profile" config --format json > "$release_dir/candidate.json"
+python3 /opt/jsk/single-host/deploy/single_host.py \
+  --rendered-config "$release_dir/current.json" \
+  --running-web "$release_dir/current-web.json" \
+  --compare-app-release "$release_dir/candidate.json" --expected-release "$revision"
+docker compose --env-file "$release_dir/candidate.env" -f "$profile" pull web
+```
+
+Before pulling, require at least 2 GiB and 15% free disk, enough room for the new
+image while retaining the current recovery image, and healthy backup monitoring.
+Check the selected app image's `org.opencontainers.image.revision` label equals
+`revision`; a successful configuration comparison is not image provenance proof.
+An exceptional private image archive needs its separately reviewed checksum/source
+evidence. The checker first requires the current on-disk application environment,
+image, command, release label and memory limits to match the running JSK web container;
+staged settings cannot silently ride along with a code update. It accepts full
+immutable digests/ImageIDs, refuses tags and
+drift in PostgreSQL/Caddy images, volume/network/secret paths, limits or application
+settings, and never prints a credential diff. It cannot detect an in-place edit to
+a referenced secret/configuration file; those belong to a separate reviewed update.
+
+#### Execute and verify the approved window
+
+Proceed one phase at a time; stop on failures. Record the previous release/image,
+originally active timers, current financial/grade totals, pending/unresolved payment
+state and the exact fresh recovery backup label. Use the existing owner payment
+controls and documented pending-order handling; do not mark captured/uncertain
+payments failed merely to make a deployment baseline look clean.
+
+1. Pause the six reminder/checkout/full/diff/archive/monitor timers, preserving
+   which were active. Let in-progress jobs finish. Acquire
+   `/run/jsk-maintenance/jobs.lock` with a bounded wait **before stopping web**.
+   If it is busy, abort before downtime and restore the original timer state;
+   do not kill a backup to deploy. Keep the lock for the complete window.
+2. Stop only web using the **current** profile. With no other Django generation,
+   run candidate `check --deploy --fail-level ERROR` and `migrate --plan` sequentially
+   using `docker compose ... run --rm --no-deps --pull never web ...`. Review the
+   plan, rather than automatically assuming every migration is reversible.
+3. While writers are frozen, take a fresh differential directly with
+   `docker exec --user postgres jsk-savings-postgres-1 pgbackrest --stanza=jsk --type=diff backup`,
+   then `pgbackrest --stanza=jsk check` and inspect `info`. Do **not** call the shared-lock
+   wrapper from inside a window that already holds that lock. Require actual successful
+   backup/archive evidence for the current system ID, not merely an old recovery point.
+4. Apply approved migrations with the candidate one-off container. Install
+   `candidate.env` over `selection` with mode 0600, preserving `rollback.env`.
+   Start only web with the active profile:
+   `up -d --force-recreate --no-deps --no-build --pull never web`.
+   Wait for healthy and verify its exact image/release before continuing.
+5. Validate Caddy, then recreate **only Caddy** with the same profile and
+   `--no-deps --no-build --pull never`. Verify apex/www live/ready and the affected
+   public/private journeys. If edge bot filtering blocks a CLI probe, use a
+   certificate-validated origin probe plus a normal public-browser check; do not
+   disable TLS/WAF or call an HTML error body a successful health response.
+6. Execute `check_financial_exceptions` and the affected integrity checks via
+   `docker exec`, one at a time (for example `check_graded_metal_rates` and
+   `check_in_store_cash_contributions`). Compare liabilities in their own INR/grade
+   denominations and account for legitimate post-reopening transactions.
+7. Release the lock, restore **only previously active** timers, run/inspect the
+   monitor and confirm job results/future schedules. Record duration, checks,
+   migration outcomes and any exceptions in the protected release record and
+   canonical documentation. Never send a fake heartbeat to hide maintenance.
+
+Rollback is an application-image rollback **only when explicitly tested compatible
+with the resulting schema/data**. Otherwise keep the current database and perform
+forward recovery. A database restore is a separate incident decision with intake
+frozen and reconciliation for newer provider payments; it is not an automatic
+response to a failed web start. Never reconnect the stale managed database.
+
+#### Footprint and retention budget
+
+Retain the running and one tested compatible previous app image, current PostgreSQL
+image plus any required tested recovery image, and current Caddy image. Inventory
+explicit image IDs before removing a reviewed unused image; no broad image/volume
+prune. Remove duplicate uploaded image archives only after verifying the installed
+digest and off-host recovery custody. No on-host tests/build cache are needed.
+The 17 November read-only inventory reports 29 images / 10.53 GB, three active;
+Docker estimates 7.976 GB reclaimable. Three active volumes total 130.9 MB and build
+cache is zero. The estimate is not blanket deletion approval or a guaranteed saving:
+protect the exact current/recovery image IDs and review the remaining list first.
+Docker's current local logs are bounded to 10 MiB × 3 files per service (about
+90 MiB across three services). A proposed journald cap is 100 MiB persistent,
+25 MiB runtime and seven days; review/apply separately and preserve needed incident
+evidence first. Do not shorten required security/incident retention before the
+FW-PROD-007 preservation review. Database audit/history is the financial record,
+not container logs.
+
+### Backup and recovery policy review — 17 November 2026
+
+Read-only inspection confirms the ordinary differential completed **17 November
+02:00:32 IST**, after the earlier one-time acceptance run. Monitor/job results pass.
+Database size is 22,861,503 bytes, local WAL about 83.9 MB, disk free about 6.58 GB.
+The private repository currently has **8,810,768 bytes / 2,323 backup objects** and
+**5,112,112 bytes / 24 archive objects**. These are point-in-time measurements,
+including metadata, not a guarantee of later cost. Historic archive failure count
+is cumulative; the current monitor tests recovery/backlog, rather than treating
+every old failure or an idle database's old archive timestamp as a new incident.
+
+| Layer | Active / verified | Recommended standard; not a live change |
+| --- | --- | --- |
+| Full backups | Weekly Sunday 02:00 IST; retain **two successful fulls by count** | Retain by **time, minimum 14 days** after history accumulates; allow space for roughly 3–4 weekly full sets during expiry |
+| Differentials | Monday–Saturday 02:00 IST; retention count 7 **includes full backups** | Keep dependent differentials with their full chains; omit an independent diff count for simpler policy |
+| WAL/PITR | Verified archival, 60-second timeout, AES256CBC, private R2; default archive retention follows fulls | Keep that coupling. No separate R2 age-delete rule or aggressive independent WAL expiry |
+| Recovery proof | Actual off-host restore of the frozen full passed; whole-host RTO not proven | Monthly restore initially and after significant DB/backup changes; quarterly once stable, recording exact history/liabilities/TLS and elapsed stages |
+| Keys/configuration | Cipher key independently held; protected production repository copy verified | Separately approve custody of the complete app/provider environment and recovery artifacts; DB backup does not include SMTP/Razorpay/Google/TLS secrets or public media blobs |
+| Detection | Two-minute local monitor; owner checks 09:00/21:00 IST; financial alerts preserved | Reassess 23 November; external backup alerts remain optional follow-up until accepted, not silently marked complete |
+
+Two weekly fulls normally provide roughly **7–14 days**, not a guaranteed 14-day
+minimum. In the proposed time policy, `repo1-retention-full-type=time` and
+`repo1-retention-full=14` keep an older full until another retained full is at least
+14 days old. New history cannot manufacture recovery points before migration.
+`deploy/postgres/pgbackrest.conf.example` shows this proposed standard; the active
+protected host and off-host configurations still use count=2/diff=7. Adoption needs
+a reviewed protected-file update and fresh backup/restore/expiry evidence; no live
+retention or repository objects were changed during this review.
+
+Use pgBackRest's chain-aware expiry, never bucket lifecycle deletion of live backup
+or WAL objects. Review incomplete multipart uploads separately before adding an
+abort rule. The repository is operational recovery, **not** a policy for deleting
+customer financial/audit records. Privacy recovery must reapply later access/deletion
+decisions before reopening; backups must not resurrect erased login access unnoticed.
+Do not retain extra plaintext production exports indefinitely: review the protected
+migration copies after the 23 November observation/retirement decision, without
+deleting recovery keys or the accepted backup chain as generic cleanup.
+
+At the measured size, longer DB retention is likely inexpensive, but budget against
+**actual compressed data/WAL and object requests**, not the 16 MiB raw WAL segment
+size multiplied by every idle minute. The timeout switches after activity; compressed
+archive usage can be much smaller. R2 Standard currently includes 10 GB-month,
+1 million Class A and 10 million Class B operations per month; allowances are shared
+with other account usage such as media. Above that: $0.015/GB-month, $4.50/million A,
+$0.36/million B; internet egress is free. Infrequent Access has no Standard free tier
+and adds retrieval/minimum-duration costs, so keep this small active repository on
+Standard. Two-minute repository probes also consume requests; monitor actual billing.
+Encryption does not prevent a compromised write/delete credential from destroying
+the repository. An independent encrypted offline copy is optional added protection,
+requiring separate custody/export approval; no second service is being provisioned.
+
+Sources: [pgBackRest retention semantics](https://pgbackrest.org/configuration.html#section-repository),
+[PostgreSQL archive timeout](https://www.postgresql.org/docs/18/runtime-config-wal.html#GUC-ARCHIVE-TIMEOUT),
+[R2 pricing](https://developers.cloudflare.com/r2/pricing/),
+[GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+Cache-mode reference: [Docker GHA cache](https://docs.docker.com/build/cache/backends/gha/).
+
 ### Active single-host production profile — 16 November 2026
 
 FW-PROD-010 cutover is complete on `ubuntu-in-maa-jsk` (`172.235.9.77`).
@@ -2602,13 +2817,31 @@ request body with the webhook signature.
 
 ## Build and release artifacts
 
-CI is the release gate. It uses PostgreSQL 16 to apply migrations, checks migration
+CI is the release gate. It uses PostgreSQL 18.6 to apply migrations, checks migration
 drift, runs Django checks and the full regression suite, runs deploy checks, collects
-static files, and builds the production image. Pull requests and non-`main` pushes
+static files, and builds the production image. Ready runtime pull requests
 build and scan a local CI image without registry credentials. After an approved
 change reaches protected `main`, a separate least-privilege job builds the merged
 commit once, pushes only its full-commit tag to GHCR, scans the published digest, and
 records the immutable deploy reference in the GitHub Actions job summary.
+
+**CI cost-control candidate (31 October):** exact prose-only changes under `docs/`
+(excluding all served handbook/source/assets under `docs/guides/`), `README.md` and
+`AGENTS.md` use UTF-8/path/diff checks with explicit `django` and `container`
+documentation-only outcomes. They do not claim application-suite coverage or
+publish a new image. Unknown, mixed, runtime, deployment, build and CI changes
+require the full inventory. Draft runtime PRs perform only cheap scope/gate work;
+their required gates fail clearly until marked ready, when the complete run starts.
+Do not use workflow-level path/commit skipping to evade required checks.
+
+Manual dispatch always runs the full suite. On `main`, select `publish_image=true`
+only when an exact-revision image is needed; publication still waits for complete
+validation and retains the digest/security gate. A prose-only main commit cannot
+be deployed by pairing its SHA with an older image: use the last validated runtime
+release, or explicitly validate/publish the exact new revision. Docker GHA caches
+reuse layers with a two-minute transfer bound; failed cache export cannot waive
+the actual build/scan. No paid cache-storage allowance is increased. Keep production
+builds on CI/a separate builder, never the serving 1 GB Linode.
 
 For a release candidate:
 
