@@ -1,5 +1,51 @@
 # Testing
 
+## Approved image/retention operations acceptance — 17 November 2026
+
+Publication: owner approved `afd070d` history to the existing public repository,
+fast-forwarding PR #83's head, updating its metadata and marking it ready. Latest
+full run **44034765632** is in progress; scope/checks/container scan and shard 1
+pass, three shards and the complete inventory gate remain pending. Preceding draft
+run **44034705738** hit expected draft refusal;
+do not confuse it with the full run or claim the latter complete. Main merge and
+application deployment remain unauthorized. Evidence is kept on a separate docs
+branch to avoid pushing a new runtime revision during CI.
+
+Separate owner approval: the exact 24-image removal and retention configuration
+change. Native non-force image removal rechecked container/reference ownership
+before every candidate. All 24 removed, zero skipped, five protected images remain;
+no container/volume/recovery-file removal. Actual free disk increased by
+**8,112,812,032 bytes**, images 10.53 → 2.422 GB. Three volumes remain 130.9 MB.
+The two protected unused app snapshots are provisional, not newly tested rollback
+targets. Source/schema ancestry alone was not used as compatibility acceptance.
+
+Retention transform self-test passes: only full-type/full/diff retention fields
+can differ; unexpected baseline is refused; all other sections/credentials/cipher
+values remain invariant. Under the shared maintenance lock, host file inode was
+preserved for the mounted secret and runtime tmpfs config replaced atomically.
+Protected before-copies were saved; runtime/host equality, unchanged invariant hash,
+R2 access, AES256CBC and preservation of the initial full pass. Both protected
+off-host production configs were synchronized; original evaluation config untouched.
+Actual pgBackRest `expire --dry-run` passes; no explicit backup deletion was run.
+Normal future chain-aware expiry follows the approved time-based minimum 14 days.
+
+The existing serialized service completed fresh encrypted differential
+**`20261115-222404F_20261117-070309D`** at **12:33:13 IST**, current system ID
+`7708526908057501741`; every earlier accepted backup label remains. Archive check
+and monitor services have successful exit status zero after adoption. Six timers
+active. Public apex/www live/ready return unchanged `a41e727`; all six financial
+exception counters zero. All three containers healthy/running, no recorded OOM,
+start timestamps unchanged from the previous cutover. There was no app/DB restart,
+new deployment, customer mutation, manual reminder or provider payment call.
+
+The first final-web probe was mistakenly attempted from the deliberately network-none
+administrative helper and failed there. Native host-network reads then passed
+without changing network/TLS/WAF settings or taking another backup. Recovery was
+not repeated or claimed for this retention-only configuration change.
+Protected result: `/opt/jsk/single-host/migration/retention-acceptance-20261117.json`;
+ignored local manifests/results: `.uv-cache/production-image-cleanup-*.json`,
+`production-retention-*.json`. No raw configuration/keys or database export enters Git.
+
 ## Consolidated CI/lean-release review — 17 November 2026
 
 Source branch `agent/lean-release-workflow` retains both infrastructure and CI-cost

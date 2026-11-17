@@ -2,9 +2,12 @@
 
 ## Consolidated release workflow review — 17 November 2026
 
-Local review branch `agent/lean-release-workflow` combines the retained
+Source review branch `agent/lean-release-workflow` combines the retained
 `agent/lean-single-host` history with `agent/ci-cost-controls`. This is source
-consolidation, not a new production deployment, protected-main merge or CI run.
+consolidation, not a new production application deployment or protected-main merge.
+Owner-approved publication fast-forwarded existing PR #83 to `afd070d` and marked
+it ready; full hosted run 44034765632 is in progress. Current public-repository
+standard-runner compute is free; storage and account-wide paid usage are separate.
 
 - [x] Preserve both histories and resolve only the overlapping status/testing prose.
 - [x] Review draft/prose/full CI scope, unchanged required gates and complete inventory.
@@ -22,9 +25,16 @@ consolidation, not a new production deployment, protected-main merge or CI run.
   running-baseline guards bring this to 33;
   financial/migration/concurrency cases already passed. Twelve scope/release guards,
   nine inventory guards, Django checks and actionlint also pass (TESTING.md).
-- [ ] Obtain a budgeted complete hosted validation before main merge/release.
-- [ ] Separately approve an operations rollout and any retention/custody changes.
-  Production remains on the accepted 16 November artifacts and count-based retention.
+- [ ] Obtain complete hosted validation before main merge/release. Scope, migration,
+  deployment and image-scan checks pass; full test/inventory gates remain pending.
+- [x] Separately approve and execute the bounded operations rollout: remove exactly
+  24 unused images while retaining five protected images, and adopt time-based
+  minimum 14-day backup retention in host/runtime/off-host production copies.
+  Fresh encrypted differential/archive/monitor and public/financial checks pass;
+  app release `a41e727` and container start times remain unchanged. Before-copies
+  and existing backup sets are preserved; actual history accumulates from 16 November.
+- [ ] Complete separate app/provider-secret and media recovery custody follow-up.
+  Retention adoption does not prove these recovery paths or a new full restore.
 
 ## Active cost-reduction evaluation - 15 November 2026
 

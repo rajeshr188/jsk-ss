@@ -7,6 +7,39 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Current accepted operations — 17 November 2026
+
+The owner separately approved the exact cleanup/retention plan. Production still
+runs the same application and PostgreSQL images; no app/DB restart occurred.
+Selective non-force removal deleted 24 unused images and preserved five, including
+the three running images and two provisional prior app snapshots. Docker images
+are now 2.422 GB; free disk about **14.7 GB**, up from 6.6 GB. All three active
+volumes remain; no volume or recovery-file cleanup was performed. Revalidate exact
+IDs before any later cleanup; retained older snapshots are not automatic rollback
+approval. The earlier 29-image inventory below is pre-cleanup evidence.
+
+**Live retention now uses `repo1-retention-full-type=time`,
+`repo1-retention-full=14`, and no independent `repo1-retention-diff`.** Default
+archive coupling remains. Protected host/runtime and off-host production recovery
+copies agree; all credential/cipher/repository/WAL/process settings are unchanged.
+Protected before-copies and a successful dry-run expiry preview are retained. The
+original evaluation configuration remains separate and unchanged. History starts
+on 16 November; the configured 14-day floor does not invent earlier recovery points.
+
+The fresh encrypted differential `20261115-222404F_20261117-070309D` completed
+17 November **12:33:13 IST**. Existing backup labels survived. Archive/monitor jobs,
+all six timers, public apex/www health and financial exceptions pass at the same
+release. Acceptance records are in `/opt/jsk/single-host/migration/` and protected
+off-host/ignored evidence. Retention-only acceptance did not repeat a database
+restore; the earlier independent recovery remains the recorded recovery proof.
+Continue the manual 09:00/21:00 reviews and 23 November follow-up.
+
+The source/CI review is separate: PR #83 is ready at `afd070d`, full validation
+running, main merge/app deployment still require their own approval. Its examples
+and the historical proposal sections below describe preparation before the live
+policy adoption recorded here. Do not push evidence-only changes into that running
+runtime PR and needlessly restart its full validation.
+
 ### Standard low-footprint release workflow — reviewed 17 November 2026
 
 This is the default workflow for the existing **1 GB serving host**, not a staging

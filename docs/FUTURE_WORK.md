@@ -1,5 +1,16 @@
 # Future Work Register
 
+17 November acceptance update: PR #83 is published/ready and full run 44034765632
+is in progress; required source release verification/main merge remain pending.
+Owner-approved selective removal of 24 unused production images is complete
+(five retained, disk free 14.7 GB). Approved time-based minimum 14-day retention
+is adopted in host/runtime/off-host production copies; fresh differential/archive/
+monitor and public/financial checks pass. Before-copies and earlier backup sets
+are preserved. This supersedes the earlier proposal/pending-adoption notes below.
+No app deployment or managed-cluster deletion occurred. Continue 09:00/21:00 manual
+checks; assess real retention/restore history as it matures and review deletion on
+23 November. Complete app/provider-secret and media recovery custody separately.
+
 17 November billing correction: current GitHub metadata is public and all reviewed
 jobs use standard Ubuntu runners, so current JSK compute is free under GitHub's
 public-repo policy. Keep runtime/caching efficiency work, but measure actual billing

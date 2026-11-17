@@ -2,6 +2,47 @@
 
 ## Current milestone
 
+**17 November 2026 — approved publication/CI started; production cleanup and retention accepted.**
+Owner approved public publication of `afd070d` and its required source/evidence
+history, updating existing PR #83 and marking it ready. The push fast-forwarded
+`agent/ci-cost-controls`; no force or main merge. Full
+[CI run 44034765632](https://github.com/rajeshr188/jsk-ss/actions/runs/44034765632)
+is running. Scope, migration/deployment checks and critical app-image scan pass;
+the complete test/inventory gate remains pending (one shard has passed). The brief preceding draft-sync run was blocked
+by the deliberate draft gates, not a failed full-suite attempt. Main merge and app
+deployment are not included in this approval. This evidence stays on a separate
+local docs branch so it does not restart the running source validation.
+
+Separate owner approval covered the exact 24-image cleanup and 14-day retention
+plan. All **24 unused image IDs removed**, no skips or force; five images retained:
+the three active images and two recent app snapshots. The latter remain provisional
+retention, not certified rollback compatibility. Containers/volumes/recovery files
+unchanged. Docker images **29 / 10.53 GB → 5 / 2.422 GB**; free disk
+**6,583,152,640 → 14,695,964,672 bytes** (about 8.1 GB reclaimed). Build cache zero;
+three active volumes remain 130.9 MB. No broad prune or archive/file removal.
+
+Backup retention is now **time-based minimum 14 days**, with differentials/WAL
+retained with the full chains. Protected host/runtime and both off-host production
+recovery configurations are synchronized; before-copies retained. Credentials,
+cipher, repository, WAL timeout and one backup worker remain unchanged. The original
+evaluation config was not modified. Existing full/differential sets are preserved;
+expiry preview passes and future expiry remains pgBackRest chain-aware. Actual
+history still begins on 16 November and will accumulate toward the configured floor.
+
+Fresh encrypted differential **`20261115-222404F_20261117-070309D`** completed
+**12:33:13 IST**. Differential/archive/monitor services pass, all six timers active,
+apex/www live/ready pass at unchanged release `a41e727`, six financial exception
+counters zero. Web/PG/Caddy start timestamps remain from the 16 November cutover;
+no app/DB restart, deployment or customer-record mutation was performed. One web
+probe was mistakenly run inside the network-isolated admin helper; native host
+probes corrected that verification context without repeating the successful backup.
+Protected acceptance record is under `/opt/jsk/single-host/migration/`; local
+manifests/results are ignored `.uv-cache/production-{image,retention}-*.json` files.
+
+Continue accepted 09:00/21:00 IST manual reviews and the separate **23 November**
+managed-cluster deletion review. Off-host app/provider-secret and media recovery
+custody remains follow-up, not proved by this retention-only acceptance.
+
 **17 November 2026 — release publication/budget preflight.**
 GitHub's live repository metadata reports **public** visibility. Every job in the
 reviewed workflow uses standard `ubuntu-latest`; GitHub documents that compute as
