@@ -6,7 +6,7 @@ Source review branch `agent/lean-release-workflow` combines the retained
 `agent/lean-single-host` history with `agent/ci-cost-controls`. This is source
 consolidation, not a new production application deployment or protected-main merge.
 Owner-approved publication fast-forwarded existing PR #83 to `afd070d` and marked
-it ready; full hosted run 44034765632 is in progress. Current public-repository
+it ready; full hosted run 44034765632 passed on `afd070d`. Current public-repository
 standard-runner compute is free; storage and account-wide paid usage are separate.
 
 - [x] Preserve both histories and resolve only the overlapping status/testing prose.
@@ -25,8 +25,11 @@ standard-runner compute is free; storage and account-wide paid usage are separat
   running-baseline guards bring this to 33;
   financial/migration/concurrency cases already passed. Twelve scope/release guards,
   nine inventory guards, Django checks and actionlint also pass (TESTING.md).
-- [ ] Obtain complete hosted validation before main merge/release. Scope, migration,
-  deployment and image-scan checks pass; full test/inventory gates remain pending.
+- [x] Obtain complete hosted validation before main merge/release. Scope, migration,
+  deployment and image-scan checks pass; all four shards and the required `django`
+  gate pass, verifying 1,550 tests with no omissions or duplicates. PR publication
+  correctly skips releasing an image. Main merge and application rollout remain
+  separate approval steps.
 - [x] Separately approve and execute the bounded operations rollout: remove exactly
   24 unused images while retaining five protected images, and adopt time-based
   minimum 14-day backup retention in host/runtime/off-host production copies.

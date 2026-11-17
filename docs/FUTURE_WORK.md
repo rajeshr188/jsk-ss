@@ -1,7 +1,8 @@
 # Future Work Register
 
 17 November acceptance update: PR #83 is published/ready and full run 44034765632
-is in progress; required source release verification/main merge remain pending.
+passed on `afd070d`: all 1,550 tests, four shards, exact inventory and required
+checks pass. Main merge and application release remain separately pending.
 Owner-approved selective removal of 24 unused production images is complete
 (five retained, disk free 14.7 GB). Approved time-based minimum 14-day retention
 is adopted in host/runtime/off-host production copies; fresh differential/archive/

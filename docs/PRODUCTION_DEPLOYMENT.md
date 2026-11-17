@@ -35,10 +35,11 @@ restore; the earlier independent recovery remains the recorded recovery proof.
 Continue the manual 09:00/21:00 reviews and 23 November follow-up.
 
 The source/CI review is separate: PR #83 is ready at `afd070d`, full validation
-running, main merge/app deployment still require their own approval. Its examples
+passed (1,550 tests across four shards with exact inventory verification); main
+merge/app deployment still require their own approval. Its examples
 and the historical proposal sections below describe preparation before the live
-policy adoption recorded here. Do not push evidence-only changes into that running
-runtime PR and needlessly restart its full validation.
+policy adoption recorded here. Keep evidence-only changes separate from that
+runtime PR to avoid needlessly repeating its full validation.
 
 ### Standard low-footprint release workflow — reviewed 17 November 2026
 

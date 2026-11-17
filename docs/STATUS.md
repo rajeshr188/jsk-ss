@@ -2,16 +2,18 @@
 
 ## Current milestone
 
-**17 November 2026 — approved publication/CI started; production cleanup and retention accepted.**
+**17 November 2026 — full CI passed; production cleanup and retention accepted.**
 Owner approved public publication of `afd070d` and its required source/evidence
 history, updating existing PR #83 and marking it ready. The push fast-forwarded
 `agent/ci-cost-controls`; no force or main merge. Full
 [CI run 44034765632](https://github.com/rajeshr188/jsk-ss/actions/runs/44034765632)
-is running. Scope, migration/deployment checks and critical app-image scan pass;
-the complete test/inventory gate remains pending (one shard has passed). The brief preceding draft-sync run was blocked
+completed successfully on `afd070d`. All four isolated shards passed; the final
+gate verified **1,550 tests with no omissions or duplicates** at 13:04:43 IST.
+Scope, migration/deployment checks and critical app-image scan pass. Container
+publication was correctly skipped for a PR. The brief preceding draft-sync run was blocked
 by the deliberate draft gates, not a failed full-suite attempt. Main merge and app
 deployment are not included in this approval. This evidence stays on a separate
-local docs branch so it does not restart the running source validation.
+local docs branch so it does not restart the source validation.
 
 Separate owner approval covered the exact 24-image cleanup and 14-day retention
 plan. All **24 unused image IDs removed**, no skips or force; five images retained:

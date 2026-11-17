@@ -4,12 +4,15 @@
 
 Publication: owner approved `afd070d` history to the existing public repository,
 fast-forwarding PR #83's head, updating its metadata and marking it ready. Latest
-full run **44034765632** is in progress; scope/checks/container scan and shard 1
-pass, three shards and the complete inventory gate remain pending. Preceding draft
-run **44034705738** hit expected draft refusal;
-do not confuse it with the full run or claim the latter complete. Main merge and
+full run **44034765632** completed successfully on `afd070d`. Scope, migration/
+deployment checks, image scan, all four test shards and required `django` gate
+pass. Final job `133891245305` verified **1,550 tests, four isolated shards, no
+omissions or duplicates**, at 13:04:43 IST. `publish-container` was correctly skipped
+on this PR; this does not prove a published main release image. Preceding draft
+run **44034705738** hit expected draft refusal, not a failed full-suite execution.
+Main merge and
 application deployment remain unauthorized. Evidence is kept on a separate docs
-branch to avoid pushing a new runtime revision during CI.
+branch to avoid needlessly repeating full runtime CI.
 
 Separate owner approval: the exact 24-image removal and retention configuration
 change. Native non-force image removal rechecked container/reference ownership
