@@ -72,6 +72,7 @@ SUCCESSFUL_PAYMENT_STATUSES = (
     Contribution.Status.PAID_UNALLOCATED,
 )
 EXPECTED_ALLOCATION_ERRORS = (ValidationError,)
+_UNCHECKED_RATE_ID = object()
 CASH_SCHEME_ACTIVITY_UNAVAILABLE = (
     "Cash savings are closed to new activity. Choose a gold or silver savings mode."
 )
@@ -245,12 +246,17 @@ def update_payment_operations_control(
 
 @transaction.atomic
 def publish_scheme_rate(
-    *, metal_grade, rate_per_gram, published_by, notes="", effective_from=None
+    *, metal_grade, rate_per_gram, published_by, notes="", effective_from=None,
+    expected_current_rate_id=_UNCHECKED_RATE_ID,
 ):
     _validate_owner(published_by)
     if metal_grade is None or not metal_grade.pk:
         raise ValidationError({"metal_grade": "Select a metal grade."})
     metal_grade = MetalGrade.objects.select_for_update().get(pk=metal_grade.pk)
+    if expected_current_rate_id is not _UNCHECKED_RATE_ID:
+        current_rate = get_current_scheme_rate(metal_grade)
+        if getattr(current_rate, "pk", None) != expected_current_rate_id:
+            raise ValidationError("The current rate changed. Review the latest rate before publishing.")
     try:
         normalized_rate = Decimal(str(rate_per_gram))
     except (InvalidOperation, TypeError, ValueError):

@@ -952,6 +952,13 @@ class AuditReasonForm(forms.Form):
     )
 
 
+class DismissLoginSetupForm(AuditReasonForm):
+    reason = forms.CharField(
+        max_length=300, widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Recorded with your identity and timestamp.",
+    )
+
+
 class WebhookRecoveryForm(forms.Form):
     review_token = forms.CharField(required=False, max_length=8192, widget=forms.HiddenInput)
     confirmed = forms.BooleanField(required=False,

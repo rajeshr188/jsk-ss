@@ -76,6 +76,12 @@ class CustomerInvitation(models.Model):
     accepted_at = models.DateTimeField(null=True, blank=True)
     revoked_at = models.DateTimeField(null=True, blank=True)
     recovery_requested_at = models.DateTimeField(null=True, blank=True, editable=False)
+    dismissed_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, related_name="dismissed_customer_invitations",
+        null=True, blank=True, editable=False,
+    )
+    dismissed_by_label = models.CharField(max_length=254, blank=True, editable=False)
+    dismissal_reason = models.CharField(max_length=300, blank=True, editable=False)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -89,6 +95,13 @@ class CustomerInvitation(models.Model):
                 condition=~models.Q(created_by_label=""),
                 name="customer_invitation_actor_label_required",
             ),
+            models.CheckConstraint(
+                condition=models.Q(dismissal_reason="", dismissed_by_label="", dismissed_by__isnull=True)
+                | (models.Q(accepted_at__isnull=True, revoked_at__gte=models.F("expires_at"),
+                            revoked_at__isnull=False)
+                   & ~models.Q(dismissal_reason="") & ~models.Q(dismissed_by_label="")),
+                name="invitation_expired_dismissal_shape",
+            ),
         ]
         indexes = [
             models.Index(
@@ -101,6 +114,8 @@ class CustomerInvitation(models.Model):
     def lifecycle_status(self):
         if self.accepted_at:
             return "Accepted"
+        if self.dismissal_reason:
+            return "Expired setup dismissed"
         if self.revoked_at:
             return "Superseded"
         if self.expires_at <= timezone.now():
@@ -113,6 +128,15 @@ class CustomerInvitation(models.Model):
 
     def __str__(self):
         return f"Customer invitation for {self.email} — {self.lifecycle_status}"
+
+
+class GoogleSignInFollowUp(models.Model):
+    user = models.OneToOneField(CustomUser, on_delete=models.CASCADE, related_name="google_signin_followup")
+    recorded_at = models.DateTimeField(editable=False)
+    recorded_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, related_name="recorded_google_signin_followups",
+        null=True, editable=False,
+    )
 
 
 class CustomerRegistration(models.Model):

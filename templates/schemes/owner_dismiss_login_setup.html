@@ -1,0 +1,15 @@
+{% extends "_base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Dismiss expired login setup | Jai Sri Krishna Jewellery{% endblock %}
+{% block content %}
+<a href="{% url 'schemes:owner_activation_queue' %}">Back to login setup recovery</a>
+<div class="page-header"><div><h1>Dismiss expired setup</h1><p class="page-subtitle">{{ invitation.user.customer_profile.full_name }} · {{ invitation.user.customer_profile.customer_number }}</p></div></div>
+<div class="card card-body">
+  <p>This clears the expired invitation from the queue. The customer, their agreements and the invitation history are retained. You can send a fresh invitation later from the customer’s Access page.</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form|crispy }}
+    <button class="btn btn-jsk" type="submit">Confirm dismissal</button>
+  </form>
+</div>
+{% endblock %}

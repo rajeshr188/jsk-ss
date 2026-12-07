@@ -2,6 +2,60 @@
 
 ## Current milestone
 
+**7 December 2026 — owner workspace usability follow-up.**
+On `agent/onboarding-followup`, Today prioritizes queues with items and retains
+compact links to empty queues. Application filters fold away when unused,
+identity and plan summaries precede expandable full terms, and owner navigation
+groups closure requests with settlements and announces the current section.
+Configured metal agreement cards link to the existing showroom cash desk. The
+cash desk still evaluates payment readiness and explains blockers before entry.
+The 60-test PostgreSQL owner, cash and enrolment regression run passed, as did
+Django system checks. Self-service public registration remains a proposal in
+MVP_PLAN.md.
+
+**7 December 2026 — signed-in scheme rate ticker.**
+On `agent/onboarding-followup`, each signed-in app page shows the applicable
+22K gold, 24K gold and 999 silver rates with their effective times. Customers
+have read-only access. Owners can expand **Update a rate** beneath the navigation
+and publish a new grade rate immediately. Larger changes use the existing
+comparison and confirmation screen. The publication service rechecks the
+compared rate under the grade lock before saving and auditing the new record.
+Previously locked prices remain attached to their contributions. The ticker
+reads current rates in one query per page render and uses no background polling.
+The owner form and customer ticker were reviewed in Chrome at 390px, including
+light and dark themes. All 113 targeted PostgreSQL regression tests and Django
+checks passed. The feature adds no migration and production rates are untouched.
+
+**7 December 2026 — onboarding follow-up and mobile review.**
+Local branch `agent/onboarding-followup` adds audited dismissal under **Today →
+Login setup recovery**, optional Google sign-in guidance on the customer dashboard
+and a manual owner follow-up queue. After email verification, customers now see
+the address form before the timeline, with current plan terms next to their
+confirmation. Application, identity approval and the agreement lifecycle are
+unchanged. Migration `accounts.0011` adds dismissal evidence and the follow-up record.
+
+Replayed a synthetic configured exact-metal application in isolated PostgreSQL
+from Savings Plans through email verification, one owner approval, password
+setup, sign-in and the pre-checkout contribution form. Chrome review used a
+390px viewport and compared the affected page before and after, including both
+themes for the revised page. The journey created one synthetic agreement and no
+order or contribution. Real inbox delivery, Android hardware and Razorpay
+Checkout were outside this check. All 90 targeted authentication and application
+regression tests passed on PostgreSQL. Django reported no system-check issues
+or model changes missing migrations.
+
+Read-only production check confirmed release `7921d90`, both public intake
+switches enabled, two expired login setups in the owner queue, one active/listed
+configured monthly 22K offer and two retired legacy offers. The next draft,
+**Flexible Gold Savings (22K)**, is private.
+Its proposed INR 150–100,000 variable payments accumulate 22K grams, with optional
+timing, no bonus and full showroom settlement after a positive verified balance.
+Review the amount range, grade-specific rate and public full-settlement copy
+before publication. No production writes, messages or offer publication occurred
+in this pass. Keep coordinated approval for first-time applicants. Observe where
+real applications pause, then consider a limited standard-offer enrolment pilot
+for existing verified customers with current terms and duplicate protections.
+
 **7 December 2026 — CI efficiency accepted; deployment remains separate.**
 PRs #84/#85 are merged. Full follow-up run **47794341954** passed **1,605 cases
 exactly once**, required gates and image scan; independently verified receipt/tree/

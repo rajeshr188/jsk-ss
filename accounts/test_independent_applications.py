@@ -218,6 +218,10 @@ class IndependentApplicationTests(IndependentApplicationFixtures, TestCase):
         url = reverse("plan_application_progress", args=[application.registration_id])
         with future_readiness_only():
             response = self.client.get(url)
+            html = response.content.decode()
+            self.assertLess(html.index('name="address"'), html.index('aria-label="Application stages"'))
+            self.assertLess(html.index("Plan rules to review"), html.index('name="disclosure_accepted"'))
+            self.assertNotContains(response, "Previously confirmed rules")
             form = response.context["form"]
             response = self.client.post(url, dict(address="12 Fictional Street, Vellore", start_date=str(self.start_date),
                 requested_contribution_amount="500", requested_months="", disclosure_accepted=True, accept_policies=True,
@@ -235,6 +239,19 @@ class IndependentApplicationTests(IndependentApplicationFixtures, TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(SchemeAccount.objects.count(), 1)
         self.assertTrue(CustomerInvitation.objects.get().email_sent_at)
+        self.assertFalse(Contribution.objects.exists())
+
+    def test_configured_metal_agreement_links_to_existing_cash_desk(self):
+        self.offer(independent_values(accumulation="EXACT_METAL"))
+        account, _ = self.approve(self.ready())
+        self.client.force_login(self.owner)
+        plans = reverse("schemes:customer_detail", args=[account.customer_id]) + "?section=plans"
+        cash_desk = reverse("schemes:in_store_cash_contribution", args=[account.scheme_number])
+        with self.settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=True):
+            self.assertContains(self.client.get(plans), cash_desk)
+            self.assertContains(self.client.get(cash_desk), "Record in-store cash")
+        with self.settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=False):
+            self.assertNotContains(self.client.get(plans), cash_desk)
         self.assertFalse(Contribution.objects.exists())
 
     def test_plan_fixed_amount_and_explicit_reconfirmation_have_no_legacy_defaults(self):

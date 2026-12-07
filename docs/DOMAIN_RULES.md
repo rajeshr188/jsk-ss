@@ -20,6 +20,10 @@ This is the canonical source for stable business rules.
   request through CSRF POST. It cannot issue/extend credentials, activate login or send
   replacement mail. Unknown, incorrect, ineligible and used links have the same generic
   response; inactive/erased logins are ineligible. Owner recovery uses existing services.
+  An active owner may dismiss the latest expired setup awaiting attention with a
+  reason. The invitation retains the owner, time and reason, leaves the recovery
+  queue and can be replaced through the existing resend workflow. Dismissal changes
+  no login, customer profile, agreement or balance.
 - **AUTH-006:** Invitation secrets are random, stored only as one-way digests, expire within the configured bounded lifetime, and are accepted at most once. Secret-bearing responses are not cacheable, their URL paths are withheld from Referer headers, and their request paths are excluded from edge access logs. The origin-only referrer policy must still permit Django to validate same-origin password submissions.
 - **AUTH-007:** Email-provider acceptance is delivery evidence, not proof that the customer received or used the message. Invitation acceptance establishes login access only and never creates a `SchemeAccount`, contribution, or financial entitlement.
   Linked-plan activation chooses a server-derived customer-scoped agreement destination
@@ -32,6 +36,10 @@ This is the canonical source for stable business rules.
 - **AUTH-012:** Google is an optional credential for an already-approved customer. It never creates or approves a user, customer profile, scheme agreement, payment permission, or financial entitlement.
 - **AUTH-013:** Only an active, non-privileged customer with a usable password and verified local email may explicitly connect Google after local authentication. The provider must assert the same verified email at connection time.
 - **AUTH-014:** An unconnected provider identity is never authenticated or automatically linked by email. Subsequent Google login uses only the explicitly bound provider subject and still requires an active eligible customer.
+  When Google is enabled, signed-in customers eligible to connect it see an optional
+  dashboard prompt while they have an open agreement. The owner can record contact
+  from Login setup recovery. The entry returns after 14 days if it still qualifies.
+  Recording a follow-up sends no message and grants no credential.
 - **AUTH-015:** Password login and reset remain available, provider tokens are not stored, and the fail-closed Google switch may disable social login independently. OAuth callback responses are non-cacheable and omitted from edge access logs.
 - **AUTH-016:** Customer self-service unlink is unavailable until an append-oriented, authorized correction workflow is defined. A suspected compromise requires customer deactivation or the global Google kill switch while the binding is reviewed.
 - **AUTH-017:** Account deletion is a feature-gated verified request, not `CustomUser`
@@ -404,6 +412,11 @@ retained catalogue closure records; use compatible forward recovery.
 - **RATE-010:** Rates are recorded independently for each grade. The application does
   not derive a customer rate from another purity and does not silently convert,
   interpolate, or reuse one grade's rate.
+- **RATE-011:** The signed-in rate ticker shows the latest applicable rate and
+  effective time for each grade. An owner can publish from the ticker using the
+  same validation and audit trail as Scheme rates. Changes over 5% require
+  confirmation against the current grade rate. If that comparison is superseded
+  during publication, the owner must review the latest rate and resubmit.
 
 ## Historical cash bonus rules
 

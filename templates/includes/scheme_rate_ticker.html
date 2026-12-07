@@ -1,0 +1,47 @@
+{% load workspace %}
+{% scheme_rate_ticker as grades %}
+{% if grades %}
+<section class="scheme-rate-ticker d-print-none" aria-labelledby="scheme-rate-ticker-heading">
+  <div class="scheme-rate-ticker__inner">
+    <div class="scheme-rate-ticker__row">
+      <h2 id="scheme-rate-ticker-heading" class="scheme-rate-ticker__heading">Scheme rates</h2>
+      <dl class="scheme-rate-ticker__list">
+        {% for grade in grades %}
+          <div class="scheme-rate-ticker__item">
+            <dt>{{ grade.display_name }}</dt>
+            {% if grade.current_rate_per_gram is not None %}
+              <dd><strong>₹{{ grade.current_rate_per_gram|inr:4 }}</strong>/g</dd>
+              <dd class="scheme-rate-ticker__date">Effective <time datetime="{{ grade.current_rate_effective_from|date:'c' }}">{{ grade.current_rate_effective_from|date:'j M, g:i A' }}</time></dd>
+            {% else %}
+              <dd class="scheme-rate-ticker__date">No rate published</dd>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% if workspace_owner %}
+      <details class="scheme-rate-ticker__update">
+        <summary class="text-decoration-underline fw-semibold">Update a rate</summary>
+        <form class="scheme-rate-ticker__form" method="post" action="{% url 'schemes:scheme_rates' %}#publish-rate">
+          {% csrf_token %}
+          <input type="hidden" name="return_to" value="{{ request.get_full_path }}">
+          <div>
+            <label for="ticker-rate-grade" class="form-label">Metal grade</label>
+            <select id="ticker-rate-grade" name="metal_grade" class="form-select form-select-sm" required>
+              <option value="">Choose a grade</option>
+              {% for grade in grades %}<option value="{{ grade.pk }}">{{ grade.display_name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div>
+            <label for="ticker-rate-amount" class="form-label">New rate (₹/g)</label>
+            <input id="ticker-rate-amount" type="number" name="rate_per_gram" class="form-control form-control-sm"
+                   inputmode="decimal" min="0.0001" step="0.0001" max="9999999999.9999" required>
+          </div>
+          <button type="submit" class="btn btn-jsk btn-sm">Publish new rate</button>
+          <p class="small text-body-secondary mb-0">A new rate applies to new contributions. Changes over 5% need confirmation.</p>
+        </form>
+      </details>
+    {% endif %}
+  </div>
+</section>
+{% endif %}

@@ -9,6 +9,13 @@
 {% for update in application_updates %}<article class="card card-body attention-item"><div><h3 class="h6">{{ update.name }} · {{ update.grade.display_name }}</h3><p class="fw-semibold mb-1">{{ update.action.stage }}</p><p class="small mb-1">{{ update.action.message }}</p></div><a class="btn btn-outline-dark" href="{{ update.action.url }}">{{ update.action.label }}</a></article>{% endfor %}
 {% if not attention_accounts and not application_updates %}<div class="card card-body"><p class="mb-0">No application or pending-payment updates need action here. Open a plan for its current payment availability and eligibility.</p></div>{% endif %}
 </div><a class="small d-inline-block mt-2" href="{% url 'schemes:customer_applications' %}">All applications</a></section>
+{% if show_google_signin_prompt %}
+<aside class="card card-body mb-4" aria-labelledby="google-signin-heading">
+  <h2 class="h6 mb-1" id="google-signin-heading">Sign in more easily with Google</h2>
+  <p class="small mb-2">You can connect Google if it uses the same verified email as your savings account. You can still sign in with your password.</p>
+  <div><a class="btn btn-sm btn-outline-dark" href="{% url 'socialaccount_connections' %}">Set up Google sign-in</a></div>
+</aside>
+{% endif %}
 {% endif %}
 <div class="section-heading"><div><h2 class="h4">{% if section == 'plans' %}Your agreements{% else %}My plans{% endif %}</h2><p>Each balance belongs to its recorded agreement and denomination; metal grades remain separate.</p></div>{% if section == 'home' %}<a href="{% url 'schemes:customer_plans' %}">All plans and payment options</a>{% endif %}</div>
 {% include 'schemes/includes/pagination.html' %}

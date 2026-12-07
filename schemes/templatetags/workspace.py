@@ -6,6 +6,12 @@ register = template.Library()
 
 
 @register.simple_tag
+def scheme_rate_ticker():
+    from schemes.selectors import get_scheme_rate_ticker
+    return get_scheme_rate_ticker()
+
+
+@register.simple_tag
 def configured_policy_terms(configuration):
     from schemes.enrolment_contracts import policy_description
     return policy_description(configuration)

@@ -142,6 +142,10 @@
   {% endwith %}
   {% endif %}
 
+  {% if workspace_owner or workspace_customer %}
+    {% include 'includes/scheme_rate_ticker.html' %}
+  {% endif %}
+
   <main class="container page-shell" id="main-content" tabindex="-1">
     {% if messages %}
       {% for message in messages %}

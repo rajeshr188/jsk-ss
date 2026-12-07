@@ -31,6 +31,7 @@
       {% elif latest_invitation %}
         <p class="mb-1"><span class="badge text-bg-secondary">{{ latest_invitation.lifecycle_status }}</span></p>
         <p class="small text-secondary mb-0">Created {{ latest_invitation.created_at }} · expires {{ latest_invitation.expires_at }}.</p>
+        {% if latest_invitation.dismissal_reason %}<p class="small mt-2 mb-0">Dismissed {{ latest_invitation.revoked_at|date:'d M Y, g:i A' }} by {{ latest_invitation.dismissed_by_label }}. {{ latest_invitation.dismissal_reason }}</p>{% endif %}
         {% if latest_invitation.recovery_requested_at %}<p class="small mt-2 mb-0">Customer requested setup help {{ latest_invitation.recovery_requested_at|date:'d M Y, g:i A' }}. Resend creates a new invitation and supersedes the old link.</p>{% endif %}
       {% else %}
         <p class="mb-0"><span class="badge text-bg-warning">Setup required</span> No invitation has been issued.</p>
@@ -59,7 +60,7 @@
     {% if account.savings_mode == 'CASH' and not cash_scheme_activity_enabled %}<div class="alert alert-secondary small mt-3 mb-0">Legacy record; new cash contributions are unavailable.</div>{% endif %}
     <div class="mt-3 d-flex flex-wrap gap-2">
       <a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:scheme_statement' account.scheme_number %}">View statement</a>
-      {% if section == 'plans' and in_store_cash_enabled and account.agreement_schema_version != 2 and account.savings_mode != 'CASH' and account.status != 'REDEEMED' and account.status != 'CANCELLED' %}
+      {% if section == 'plans' and in_store_cash_enabled and account.metal_grade_id and account.status != 'REDEEMED' and account.status != 'CANCELLED' and account.status != 'CLOSURE_PENDING' %}
       <a class="btn btn-sm btn-jsk" href="{% url 'schemes:in_store_cash_contribution' account.scheme_number %}">Record in-store cash</a>
       {% endif %}
     </div>
