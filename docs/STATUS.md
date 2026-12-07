@@ -2,6 +2,12 @@
 
 ## Current milestone
 
+**8 December 2026 — owner rate ticker layout.** The desktop ticker now starts
+beside the fixed owner sidebar and aligns with the workspace content. Headless
+Chrome checks reproduced the overlap with the previous CSS and verified the fix
+across the 992px breakpoint, including the expanded rate form and the customer
+ticker. The fix is on `agent/owner-ticker-layout`, pending deployment.
+
 **7 December 2026 — owner workspace usability follow-up.**
 On `agent/onboarding-followup`, Today prioritizes queues with items and retains
 compact links to empty queues. Application filters fold away when unused,

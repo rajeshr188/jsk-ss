@@ -2039,9 +2039,10 @@ dl.row dt {
 .application-steps li { margin-left: 1.1rem; padding-left: .15rem; }
 .application-steps [aria-current] { font-weight: 700; color: #442b21; }
 @media (min-width: 992px) {
- .workspace--owner .workspace-sidebar { position: fixed; top: 5rem; bottom: 0; left: 0; width: 15rem; overflow-y: auto; border-right: 1px solid #e5dccc; }
- .workspace--owner .page-shell, .workspace--owner .footer { margin-left: 15rem; width: calc(100% - 15rem); max-width: none; }
- .workspace--owner .page-shell { padding-left: 2rem; padding-right: 2rem; }
+ .workspace--owner { --owner-sidebar-width: 15rem; }
+ .workspace--owner .workspace-sidebar { position: fixed; top: 5rem; bottom: 0; left: 0; width: var(--owner-sidebar-width); overflow-y: auto; border-right: 1px solid #e5dccc; }
+ .workspace--owner :is(.scheme-rate-ticker, .page-shell, .footer) { margin-left: var(--owner-sidebar-width); width: calc(100% - var(--owner-sidebar-width)); max-width: none; }
+ .workspace--owner :is(.scheme-rate-ticker__inner, .page-shell) { padding-inline: 2rem; }
 }
 @media (max-width: 991.98px) {
  .workspace--customer .customer-navigation { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
