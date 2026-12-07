@@ -51,6 +51,17 @@ job retains explicit normal migration/drift/deploy checks. Keep reports three da
 receipts seven days; only main exports the large Docker builder cache. Allow
 same-run artifact replacement for explicit failed-job retries at the same revision.
 
+After the first weighted run still hit its limit, local PostgreSQL diagnostics
+identified repeated JIT compilation on short, many-join history queries. Set
+libpq `PGOPTIONS=-c jit=off` on disposable CI checks/test connections only. Verify
+normal triggers/durable writes and exact numeric parity; keep production settings,
+password hashing, SQL semantics and all financial/migration/concurrency tests.
+Print individual case progress. This is a CI execution choice, not production
+query-performance acceptance; regenerate timing hints only from complete evidence.
+Limit read-only actions/pull-request permissions to the proof-lookup scope job,
+with contents-read for Git checkout/commit lookup. Other jobs do not gain these
+additional reads. The existing main publisher alone retains packages-write.
+
 ## Consequences and acceptance
 
 An eligible unchanged merge avoids one complete duplicate suite. The measured
@@ -65,4 +76,5 @@ receipt and cannot retroactively receive this optimization. Local unit/API fixtu
 and workflow lint do not replace that hosted acceptance.
 
 Sources: [GitHub billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions),
-[PR merge-commit semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request).
+[PR merge-commit semantics](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+[commit-to-PR API permissions](https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit).

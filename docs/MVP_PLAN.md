@@ -1,5 +1,19 @@
 # MVP Plan
 
+## Current timeout correction — 7 December 2026
+
+The combined `feed242` run still timed out on shard 3. Preserve the failed evidence;
+do not merge it or infer success from the other three reports. Local profiling
+identified repeated PostgreSQL JIT compilation on a retained-history join.
+
+- [x] Diagnose locally; retain password hashing and all financial/migration tests.
+- [x] Limit JIT-off connections to CI checks/tests, assert database safety/Decimal
+  parity and add individual-case progress output. Production is unchanged.
+- [ ] Finish fresh local execution and retain/qualify any harness-only errors;
+  targeted checks pass, so the remaining run may overlap one corrected hosted head.
+- [ ] Require complete hosted inventory/gates, then protected merge and verify
+  exact-tree main reuse plus actual main image build/scan. No deployment yet.
+
 ## Current combined validation — 7 December 2026
 
 Original PR #84 CI failed solely because shard 3 hit the confirmed 60-minute job

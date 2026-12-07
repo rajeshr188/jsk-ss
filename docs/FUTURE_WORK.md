@@ -1,5 +1,14 @@
 # Future Work Register
 
+7 December latest: combined #84 run 47764461114 timed out again on shard 3; no
+merge occurred. Local diagnosis found repeated JIT cost in closure-history joins.
+CI-only JIT-off/safety checks and verbose case output are prepared; complete fresh
+local execution and qualified media-harness reruns accompany one corrected hosted
+head. Targeted checks pass; full hosted acceptance still gates merging. Earlier projected
+shard balance is not measured acceptance. Keep production history-query cost and
+any database tuning as a separate measured review; no production setting changes
+or financial-cache shortcuts are authorized by this CI correction.
+
 7 December continuation: original #84 hit the confirmed 60-minute shard timeout.
 The owner-approved single final validation will use the combined existing #84
 source plus CI efficiency, not a competing PR or an incomplete merge. Full coverage,

@@ -20,7 +20,6 @@ concurrency:
 
 permissions:
   contents: read
-  actions: read
 
 env:
   DJANGO_SECRET_KEY: ci-only-synthetic-test-key-for-isolated-github-actions-56d2f84a7e31b902
@@ -33,6 +32,10 @@ jobs:
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
       mode: ${{ steps.scope.outputs.mode }}
       reused: ${{ steps.reuse.outputs.reused }}
@@ -65,6 +68,10 @@ jobs:
     if: ${{ needs.scope.outputs.mode == 'full' && needs.scope.outputs.reused != 'true' && github.event.pull_request.draft != true }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Short synthetic OLTP queries must not repeatedly pay LLVM compilation cost.
+      # libpq applies this only to these disposable CI connections, not production.
+      PGOPTIONS: -c jit=off
     services:
       postgres:
         # Match the single-host production major/minor used in recovery rehearsal.
@@ -92,6 +99,27 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen
+      - name: Verify CI execution settings preserve database safety
+        run: |
+          uv run python - <<'PY'
+          import os
+          from decimal import Decimal
+          import psycopg
+          with psycopg.connect(os.environ['DATABASE_URL']) as conn:
+              for name, expected in [('jit', 'off'), ('session_replication_role', 'origin'),
+                                     ('fsync', 'on'), ('full_page_writes', 'on'),
+                                     ('synchronous_commit', 'on')]:
+                  actual = conn.execute('SHOW ' + name).fetchone()[0]
+                  assert actual == expected, (name, actual)
+              query = '''SELECT SUM(inr), SUM(grams) FROM (VALUES
+                  (100.00::numeric(12,2), 0.010227::numeric(12,6)),
+                  (150.00::numeric(12,2), 0.008973::numeric(12,6))) AS sample(inr, grams)'''
+              expected = (Decimal('250.00'), Decimal('0.019200'))
+              assert conn.execute(query).fetchone() == expected
+              conn.execute('SET LOCAL jit = on')
+              assert conn.execute(query).fetchone() == expected
+          print('CI database: JIT disabled; durable writes/triggers unchanged; exact numeric parity passed.')
+          PY
       - name: Apply migrations
         run: uv run python manage.py migrate --noinput
       - name: Check migration drift
@@ -151,6 +179,8 @@ jobs:
     name: tests (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      PGOPTIONS: -c jit=off
     strategy:
       # A failed revision cannot be released; stop spending on its other shards.
       # Successful revisions must still execute and verify every test.
@@ -190,7 +220,7 @@ jobs:
           uv run python manage.py test
           --testrunner django_project.ci_runner.CiRunner
           --ci-shard ${{ matrix.shard }} --ci-shards 4
-          --ci-report-dir .ci-reports --parallel 1 --durations 30 --timing --noinput
+          --ci-report-dir .ci-reports --parallel 1 --verbosity 2 --durations 30 --timing --noinput
       - name: Save test inventory and duration evidence even on failure
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -2,6 +2,32 @@
 
 ## Current milestone
 
+**7 December 2026 — second timeout diagnosed; complete local verification first.**
+Combined PR #84 head `feed242`, run 47764461114, passed checks and shards 0/1/2
+but shard 3 again reached the explicit one-hour limit. Required `django` refused
+the partial run; no image or merge followed. Successful suite times were about
+79/823/1,466s, so the earlier timing projection is not acceptance of balanced load.
+
+Local diagnostics isolated repeated PostgreSQL JIT work in a 14-join retained
+closure-history query: sampled slow statements took about 1.25–1.7s; an empty-result
+EXPLAIN comparison measured execution 33.638ms with JIT versus 0.491ms without it.
+These are diagnostic samples, not production latency or a whole-suite forecast.
+The representative case's profile used 0.798s for password hashing: it is retained.
+The initial local reproduction was deliberately stopped (exit 137), not passed.
+
+The narrow correction sets `PGOPTIONS=-c jit=off` only on disposable checks/test
+job connections, verifies normal trigger/durability settings and exact numeric
+parity, and prints individual test names for future diagnostics. Production
+settings, financial/authentication code, all 1,601 cases and normal timeouts stay
+unchanged. A fresh complete local run is in progress. Its targeted checks and
+14-case writable-media qualification pass; remaining local execution can overlap
+one corrected hosted revision. Require a complete hosted pass before merging.
+The local test image includes Git; synthetic databases have no external network.
+The merge-proof scope job explicitly has read-only contents/actions/pull-request
+permissions for GitHub's commit-to-PR lookup. Other jobs retain contents-read only
+apart from the existing main publisher's packages-write scope; no personal token
+or repository protection is expanded.
+
 **7 December 2026 — one combined PR #84 validation after a confirmed timeout.**
 Owner approved proceeding with the single final hosted validation. The original
 #84 run 47754207964 failed: shard 3 exceeded GitHub's 1h job limit (05:09:48–06:10:04

@@ -1,5 +1,42 @@
 # Testing
 
+## JIT timeout diagnosis — 7 December 2026
+
+Run 47764461114 (`feed242`): checks and shards 0/1/2 passed; shard 3 hit the
+explicit 60-minute limit, with no complete report. No full pass, merge or production
+change is claimed. Successful suites were 79.02/822.93/1,465.87s. Keep the original
+reports and GitHub timeout annotation; weighted projections alone are insufficient.
+
+Disposable local slow-query logging found repeated 14-join closure-history SELECTs
+around 1.25–1.7s. A sampled EXPLAIN on an empty visible result measured planning
+6.113ms/execution 33.638ms/JIT 101 functions; with JIT off, planning 4.883ms/execution
+0.491ms. A representative test profile measured password hashing at 0.798s; hashing
+is unchanged. The original reproduction was intentionally interrupted for a fresh,
+constant-settings full run and must not be represented as a completed pass.
+
+CI-only libpq `PGOPTIONS=-c jit=off` avoids compilation of short synthetic OLTP
+queries. A live disposable-DB check asserts normal `session_replication_role`,
+`fsync`, `full_page_writes` and `synchronous_commit`, then compares exact Decimal
+results with JIT off/on. The same full test/migration/concurrency/inventory gates
+remain. Per-test verbose output identifies future slow cases; no timeout increase.
+See [PostgreSQL 18 JIT guidance](https://www.postgresql.org/docs/18/jit-decision.html).
+Production query latency/tuning requires its own evidence and is unchanged here.
+The scope job alone adds pull-requests-read and actions-read for proof lookup;
+other jobs do not inherit those additional reads. GitHub documents pull-request
+read permission for the commit-associated-PR endpoint. Main's real proof reuse
+must still be observed after protected merge, rather than inferred from fixtures.
+Read-only transport check against run 47764461114 confirms artifact-name filtering
+returns only `ci-plan` and its downloaded ZIP SHA-256 equals GitHub's digest.
+
+Local harness qualification: the complete attempt's shard 1 executed 513 cases
+but two catalogue rendition cases could not write `/work/media` because the source
+mount was read-only. Preserve that failed report; it is not a green complete-suite
+receipt. With an empty ignored mount target and writable ephemeral media, both
+affected classes pass: **14 tests, 6.706s**, including both failed identities. No
+application/storage code or assertion was changed. Remaining shards are still
+running; hosted CI must independently pass all 1,601 cases in its normal writable
+checkout. Do not manufacture a successful report by replacing failed rows.
+
 ## PR #84 timeout and combined recovery — 7 December 2026
 
 Run 47754207964: scope/checks/image and shards 0/1/2 passed; shard 3 was cancelled
