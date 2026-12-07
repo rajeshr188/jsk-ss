@@ -1,15 +1,54 @@
 """Stdlib-only infrastructure tests also run in the cheap scope job."""
 from pathlib import Path
+import io
+import os
 from tempfile import TemporaryDirectory
 import subprocess
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django_project.ci_scope import changed_paths, prose_path, require_validation, validate_prose, validation_mode
+from django_project.ci_scope import (changed_paths, main, prose_path, require_publication,
+    require_validation, validate_prose, validation_mode)
 
 
 class CiScopeTests(unittest.TestCase):
+    def publication(self, **changes):
+        return require_publication(**(dict(scope_result='success', mode='full',
+            validation_result='success', publication_result='success', event='push',
+            ref='refs/heads/main', publish_requested=False) | changes))
+
+    def test_runtime_main_cannot_pass_without_image_even_after_successful_reuse(self):
+        self.assertIn('build, scan and publication passed', self.publication())
+        for result in ['skipped', 'failure', 'cancelled', 'queued', '', None]:
+            with self.subTest(result=result), self.assertRaises(ValueError):
+                self.publication(publication_result=result)
+
+    def test_publication_never_overrides_failed_validation_or_an_unknown_context(self):
+        for changes in [{'scope_result': result} for result in ['skipped', 'failure', 'cancelled']] + [
+                {'validation_result': result} for result in ['skipped', 'failure', 'cancelled']] + [
+                {'mode': 'unknown'}, {'ref': 'refs/pull/85/merge'}, {'event': 'pull_request'},
+                {'publish_requested': 'true'}]:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.publication(**changes)
+
+    def test_docs_and_manual_validation_do_not_claim_or_publish_a_release(self):
+        for changes in [dict(mode='docs'), dict(event='workflow_dispatch')]:
+            self.assertIn('no production image', self.publication(publication_result='skipped', **changes))
+            with self.assertRaises(ValueError): self.publication(**changes)
+        self.assertIn('publication passed', self.publication(event='workflow_dispatch', publish_requested=True))
+        with self.assertRaises(ValueError):
+            self.publication(event='workflow_dispatch', publish_requested=True, publication_result='skipped')
+
+    def test_actual_publication_command_refuses_the_observed_skipped_image(self):
+        env=dict(SCOPE_RESULT='success', VALIDATION_MODE='full', VALIDATION_RESULT='success',
+            PUBLICATION_RESULT='skipped', GITHUB_EVENT_NAME='push', GITHUB_REF='refs/heads/main')
+        with patch.dict(os.environ, env, clear=True), patch('sys.argv', ['ci_scope', 'publication']):
+            with self.assertRaises(ValueError): main()
+            with patch.dict(os.environ, PUBLICATION_RESULT='success'), patch('sys.stdout', new_callable=io.StringIO) as output:
+                main()
+                self.assertIn('publication passed', output.getvalue())
+
     def test_prose_changes_have_an_explicit_lightweight_path(self):
         for event in ("push", "pull_request"):
             self.assertEqual(validation_mode(["docs/STATUS.md", "README.md", "CONTRIBUTING.md"], event=event), "docs")

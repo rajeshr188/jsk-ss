@@ -1,5 +1,37 @@
 # Testing
 
+## Full #84 acceptance and publication follow-up — 7 December 2026
+
+Run 47789580074 completed successfully on head `1ac4772`, tested merge `bdd82f7`:
+**1,601 cases / four reports, no omissions or duplicates**, required `django` and
+`container` plus vulnerability scan pass. Independent downloaded-report verification
+passes; receipt tree/parents/run/head/test count match GitHub's tested commit. The
+Node checkout failure/cancellation behavior case ran and passed (not skipped).
+Suite seconds: **117.484 / 767.515 / 983.384 / 885.471**, total 2,753.854s. Longest
+is 16.4 minutes; totals exclude DB setup/teardown and job/build overhead, so do not
+describe them as billed time or a controlled same-workload invoice comparison.
+
+Protected merge `3ccab98` has that identical tree. Main run 47793130423 logs actual
+reuse of run 47789580074 / 1,601 cases and a passing `django` with duplicate jobs
+skipped. Its publisher was also skipped by implicit status propagation. Treat this
+as partial integration acceptance, never as a published image. Follow-up explicitly
+checks upstream success with `always()` and adds an independent main publication
+gate. Tests cover the observed skipped-image failure, failed/cancelled validation,
+unknown contexts and deliberate docs/manual validation-only runs, including the CLI.
+
+Follow-up: **23 direct tests, 2.515s; 34 Linux CI policy/runner tests, 0.182s, no
+skips**; actionlint and whitespace checks pass. Complete discovery is **1,605**,
+394/371/411/429. Refreshed hints use only the verified complete green run's 244
+classes; 678.33s projected class work each for the prior inventory is a placement
+estimate, not a new measured run. First correct main publication remains required.
+
+The diagnostic local full attempt retained six read-only-media errors; affected
+classes pass with writable ephemeral media (14 / 6.706s and four / 0.333s). Its
+remaining duplicate shard was stopped only after the exact hosted shard passed.
+Original failed/interrupted reports remain unchanged; hosted complete acceptance
+supersedes them. Disposable DBs/networks are removed. No production settings/data
+or host units were changed. Evidence is ignored under `.uv-cache/ci-audit/`.
+
 ## JIT timeout diagnosis — 7 December 2026
 
 Run 47764461114 (`feed242`): checks and shards 0/1/2 passed; shard 3 hit the

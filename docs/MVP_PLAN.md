@@ -1,5 +1,21 @@
 # MVP Plan
 
+## Current source-release acceptance — 7 December 2026
+
+- [x] Full #84 run 47789580074: 1,601 cases exactly once, gates/image scan pass;
+  protected merge `3ccab98`, clean local main, superseded #81 source retained.
+- [x] Observe actual exact-tree reuse on main run 47793130423; no duplicate suite.
+- [x] Diagnose unexpected publisher skip; implement explicit status conditions and
+  a tested final publication gate. 23 direct / 34 Linux checks and lint pass.
+- [x] Regenerate timing hints from that complete green run during this already
+  necessary follow-up; discover every one of the new 1,605 cases.
+- [ ] Publish the single follow-up head, pass complete hosted CI, merge normally.
+- [ ] Observe actual main image build/scan/digest plus successful publication gate.
+  Only then prepare the separate bounded application/host-operations release.
+
+Main's first green reuse-only run did not publish an image and is not an accepted
+deployable release. Do not deploy an invented tag or claim ADR-0019 rollout complete.
+
 ## Current timeout correction — 7 December 2026
 
 The combined `feed242` run still timed out on shard 3. Preserve the failed evidence;
