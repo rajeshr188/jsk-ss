@@ -80,8 +80,8 @@ class CustomerInvitation(models.Model):
         CustomUser, on_delete=models.SET_NULL, related_name="dismissed_customer_invitations",
         null=True, blank=True, editable=False,
     )
-    dismissed_by_label = models.CharField(max_length=254, blank=True, editable=False)
-    dismissal_reason = models.CharField(max_length=300, blank=True, editable=False)
+    dismissed_by_label = models.CharField(max_length=254, blank=True, editable=False, default="", db_default="")
+    dismissal_reason = models.CharField(max_length=300, blank=True, editable=False, default="", db_default="")
 
     class Meta:
         ordering = ["-created_at", "-pk"]

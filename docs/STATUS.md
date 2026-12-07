@@ -33,6 +33,8 @@ and a manual owner follow-up queue. After email verification, customers now see
 the address form before the timeline, with current plan terms next to their
 confirmation. Application, identity approval and the agreement lifecycle are
 unchanged. Migration `accounts.0011` adds dismissal evidence and the follow-up record.
+The dismissal text fields have database defaults so the previous application
+image can still issue invitations against the additive schema.
 
 Replayed a synthetic configured exact-metal application in isolated PostgreSQL
 from Savings Plans through email verification, one owner approval, password

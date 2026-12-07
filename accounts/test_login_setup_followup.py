@@ -3,6 +3,8 @@ from datetime import timedelta
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount
 from django.core import mail
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -106,3 +108,18 @@ class LoginSetupFollowUpTests(ApplicationFixtures, TestCase):
         EmailAddress.objects.filter(user=self.user).update(verified=True)
         SchemeAccount.objects.filter(pk=self.account.pk).update(status=SchemeAccount.Status.REDEEMED)
         self.assertFalse(google_signin_followups_due().exists())
+
+    def test_previous_invitation_model_can_write_after_additive_migration(self):
+        before = MigrationLoader(connection).project_state(("accounts", "0010_owner_registration_expiry"))
+        historical = before.apps.get_model("accounts", "CustomerInvitation")
+        invitation = historical.objects.create(
+            user_id=self.user.pk,
+            email=self.user.email,
+            created_by_id=self.owner.pk,
+            created_by_label="Rollback rehearsal",
+            expires_at=timezone.now() + timedelta(hours=1),
+            token_digest="a" * 64,
+        )
+        stored = CustomerInvitation.objects.get(pk=invitation.pk)
+        self.assertEqual(stored.dismissed_by_label, "")
+        self.assertEqual(stored.dismissal_reason, "")

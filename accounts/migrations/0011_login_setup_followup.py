@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='customerinvitation',
             name='dismissal_reason',
-            field=models.CharField(blank=True, editable=False, max_length=300),
+            field=models.CharField(blank=True, db_default='', default='', editable=False, max_length=300),
         ),
         migrations.AddField(
             model_name='customerinvitation',
@@ -32,7 +32,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='customerinvitation',
             name='dismissed_by_label',
-            field=models.CharField(blank=True, editable=False, max_length=254),
+            field=models.CharField(blank=True, db_default='', default='', editable=False, max_length=254),
         ),
         migrations.AddConstraint(
             model_name='customerinvitation',
