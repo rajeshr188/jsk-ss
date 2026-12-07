@@ -12,8 +12,8 @@ repo1-s3-key-secret=REPLACE_BUCKET_SCOPED_SECRET
 repo1-storage-verify-tls=y
 repo1-cipher-type=aes-256-cbc
 repo1-cipher-pass=REPLACE_WITH_RANDOM_OFF_HOST_RECOVERY_KEY
-# Proposed standard for NEW/explicitly reviewed configurations. Existing production
-# still uses count=2 until the owner approves a protected configuration update.
+# Accepted production policy since the separately approved 17 November update.
+# Changing this example alone does not update protected runtime/recovery copies.
 # Minimum 14-day history after it has accumulated, with weekly full backups.
 repo1-retention-full-type=time
 repo1-retention-full=14

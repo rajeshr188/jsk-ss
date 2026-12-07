@@ -2,6 +2,41 @@
 
 ## Current milestone
 
+**7 December 2026 — approved continuation and legacy retirement.**
+Owner approved merging #83; it merged as `6e08a86` at the exact tested `afd070d`
+head. Main CI 47752086997 is running; no application deployment has occurred.
+The owner reports permanently deleting the old managed cluster 513047. Record this
+as owner-attested deletion, not an independently observed Cloud Manager receipt.
+FW-PROD-010 is complete: migration/integrity/recovery and scheduled-cycle evidence
+already passed; the owner has now completed its final retirement step. The tracked
+goal is marked complete, with no background goal left running.
+
+Existing audited catalogue services retired legacy plan 1 (`fsp`) and plan 2
+(`FMS-001`), closure records 1/2, attributed to the approving operator's existing
+admin identity. Both are inactive/unlisted and absent from public/enrollable reads.
+Their 10 and 4 agreements continue; transactional fingerprints of the other 49
+scheme/history models match. Pending intake is retained for separate review. Plan 3
+remains the only public configured offer. No customer account, agreement snapshot,
+contribution, allocation, benefit or settlement was changed by retirement.
+
+Fresh `agent/disk-safe-operations` integrates #80 owner plan detail and dependent
+#81 standalone registration expiry, preserving both source histories and newer SES/
+infrastructure evidence. These interfaces and migration 0010 are **not deployed**.
+The new image-retention/pull-space helper and daily unit are local candidates;
+automatic cleanup is not yet installed or claimed accepted. Affected verification:
+80 Linux tests pass in 14.801s; six real-Git scope tests pass on Windows in 0.666s;
+Django checks and migration drift pass. The initial 86-case harness retained one
+missing-Git error and one noexec fixture failure; corrected environment checks do
+not replace required hosted validation of the integrated head.
+
+Workspace: root is clean main `6e08a86`; seven original edits are preserved in
+`archive/root-wip-20261207` (`17d716a`) plus exact patches/verified Git bundles.
+Three obsolete worktrees were removed only after archiving environments, media,
+logs and `.uv-cache` evidence under root `.uv-cache/worktree-archives-20261207/`.
+Five already-merged local branches were removed; unique/unmerged branches retained.
+Only root main and the fresh active worktree remain. Remote consolidation and
+combined PR/CI, host-operations acceptance and an approved app release remain next.
+
 **7 December 2026 — return-to-project checkpoint (read-only production review).**
 Production still runs `a41e727` on the single-host app/PostgreSQL/Caddy profile.
 All three containers are running, web/PostgreSQL healthy, with unchanged November

@@ -2,6 +2,16 @@
 
 ## Return-to-project execution order — 7 December 2026
 
+**Approved continuation:** #83 merged as `6e08a86`; main CI/image verification is
+pending. Owner reports old managed cluster permanently deleted: FW-PROD-010 and its
+tracked goal are complete on that attestation plus prior verified recovery evidence.
+Both legacy offers are now audited retirements; existing 14 agreements unchanged.
+The next production improvement is **FW-PROD-011: bounded image retention and
+pre-pull disk safeguards**, followed by release of the integrated #80/#81 owner
+workflows and the refreshed daily-workflow handbook. Local affected tests/checks
+pass; combined full CI and actual host-unit acceptance remain required. Root main
+is clean, old edits/evidence archived and obsolete worktrees removed.
+
 Read-only host/repository/product checks are recorded in STATUS.md. The application
 and scheduled jobs are healthy; PR #83's complete CI has passed but it is unmerged.
 

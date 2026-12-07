@@ -1,5 +1,16 @@
 # Future Work Register
 
+7 December continuation supersedes the earlier blocked-goal checkpoint: #83 is
+merged; owner reports managed-cluster permanent deletion and FW-PROD-010 is complete.
+Legacy offers are retired from intake, preserving existing agreements and pending
+reviews. #80/#81 are integrated locally, not deployed. **FW-PROD-011** now tracks
+bounded, pinned app-image cleanup and deployment headroom: local helper/tests/units
+are prepared; full combined CI and host acceptance remain. Keep backup chains/WAL,
+volumes, media, secrets and security-log custody outside automatic cleanup.
+Root is clean main with one active worktree; prior unique work is archived/preserved.
+After this bounded release, review the three customer/owner workflows through actual
+observed friction; do not launch another builder variant or publish drafts implicitly.
+
 7 December restart checkpoint: production health, encrypted backup repository,
 scheduled jobs and financial-exception checks pass; full evidence is in STATUS.md.
 PR #83 remains unmerged with complete CI passed, followed by pending #80/#81 product

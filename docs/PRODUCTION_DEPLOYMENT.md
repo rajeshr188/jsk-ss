@@ -7,6 +7,71 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Disk-safe release and image retention — 7 December 2026 candidate
+
+`deploy/image_housekeeping.py` adds a stdlib-only operator helper and optional daily
+`jsk-image-cleanup` service/timer. These files must be installed as a reviewed
+operations update; merging or publishing an app image does not install host units.
+The helper never starts Django/PostgreSQL, builds images, removes containers or
+volumes, edits backups, or runs a general Docker prune.
+
+The root filesystem currently has about 14 GiB free. Before each pull, reserve
+**at least 2 GiB of image/unpack scratch**, then require at least **2 GiB and 15%**
+of the filesystem to remain free, with at least 10% free inodes. Increase the scratch
+budget for larger validated images; this is a preflight budget, not a filesystem
+quota or permission to pull arbitrary images. Use the actual Docker data filesystem.
+The existing database monitor separately checks PGDATA, WAL backlog and backup age.
+
+Store pins in `/opt/jsk/single-host/image-retention.json`, mode 0600. Pin the current
+image, an explicitly reviewed rollback image, the exact pending candidate digest,
+and any separately retained recovery snapshots. Pins record preservation, **not**
+proof of schema/rollback compatibility. The helper refuses cleanup when current pins
+do not match the healthy running web or the required rollback image is missing.
+
+```bash
+helper=/opt/jsk/single-host/deploy/image_housekeeping.py
+pins=/opt/jsk/single-host/image-retention.json
+# Use the reviewed full local sha256 ImageID, never an abbreviated ID or mutable tag.
+rollback=REPLACE_WITH_FULL_LOCAL_IMAGE_ID
+candidate=REPLACE_WITH_APPROVED_GHCR_IMAGE_AT_SHA256_DIGEST
+python3 "$helper" pins --pins "$pins" --rollback "$rollback" \
+  --candidate "$candidate" --reason 'Approved current/candidate/rollback retention'
+python3 "$helper" cleanup --pins "$pins"                 # Read-only preview.
+python3 "$helper" pull --pins "$pins" --image "$candidate" --required-bytes 2147483648
+```
+
+Use the existing release provenance, migration/financial and health gates after the
+pull. After successful deployment, update pins with the now-running image and the
+reviewed previous image as rollback; clear the candidate by omitting `--candidate`.
+Pass `--preserve FULL_IMMUTABLE_REFERENCE` for each extra required recovery image on
+every pin update. Keep existing extra pins until deliberately reviewed. Preview
+again, then run `cleanup --pins "$pins" --apply` after release acceptance, outside
+the already-locked deployment window. Do not nest this helper inside the shared lock.
+
+Automatic deletion considers only JSK-source/revision-labelled application images
+at least seven days old, with no unrelated repository alias. It preserves all
+images referenced by **any** container, including stopped containers/other projects,
+and every pin. At most 20 images are considered per run; each is rechecked immediately
+before `docker image rm --no-prune IMAGE_ID`, without force. A Docker refusal is
+reported as skipped, never retried forcibly. Database, proxy, unknown and shared
+images are excluded. This intentionally trades occasional manual review for safety.
+
+Install the timer only after the reviewed helper/pins and dry-run pass. Its schedule
+is **04:30 IST plus up to five minutes jitter**, after the backup window, with the
+same maintenance lock as releases/backups and a 64 MiB service limit. A busy lock
+refuses overlap. Check service results; persistent timers may run after a reboot.
+No host checkout/build is required to install these reviewed operations files.
+
+Backups continue streaming directly to encrypted R2 with one worker, file logging
+off and chain-aware minimum 14-day retention. Do not add a local dump for every
+deployment, shorten backup history to make space, unlink WAL, add an R2 age-delete
+rule, or abort automated remote backups merely because a new app pull is blocked.
+Docker logs already rotate at 10 MiB × 3 files per service. Local exports/private
+archives, journald/security logs and media need their own custody/retention review;
+they are excluded from automatic image cleanup. See the
+[Docker removal semantics](https://docs.docker.com/reference/cli/docker/image/rm/)
+and [pgBackRest configuration](https://pgbackrest.org/configuration.html).
+
 ### Current accepted operations — 17 November 2026
 
 The owner separately approved the exact cleanup/retention plan. Production still

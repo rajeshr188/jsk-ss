@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily bounded JSK image cleanup after the backup window
+
+[Timer]
+# 04:30 IST. Share the maintenance lock with deployment and backup jobs.
+OnCalendar=*-*-* 23:00:00 UTC
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

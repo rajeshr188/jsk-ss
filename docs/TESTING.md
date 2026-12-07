@@ -1,5 +1,36 @@
 # Testing
 
+## December continuation and disk safeguards — 7 December 2026
+
+Source integration retains #80/#81 ancestry and the main #83 infrastructure/SES
+changes; only dated documentation conflicted. On a disposable internal-only local
+Docker network/PostgreSQL 18.6, **80 affected tests pass in 14.801s**, including
+native Linux image-retention/maintenance-lock/mode/symlink tests, existing backup
+monitor/wrapper, release guards, owner plan workspace, catalogue retirement and
+registration expiry/migration. Six real-Git scope tests pass on Windows in 0.666s.
+Django checks and migration drift pass against that synthetic database. Temporary
+containers/network were removed; production credentials/messages were not involved.
+The updated edition also passes all ten existing handbook privacy/access/markup/
+image/anchor tests in 0.429s, inside a network-disabled container without a database.
+The first 86-case run failed on a missing Git binary in the production app image
+and a noexec scratch fixture. Its log is retained; Linux rerun used an executable
+scratch mount, while Git-dependent cases used actual Windows Git. No product guard
+or test was weakened to turn the run green. Logs: ignored `.uv-cache/affected-regression*.log`.
+
+Image tests cover default read-only planning, current/rollback/candidate/extra pins,
+stopped/other-project containers, unknown/database/proxy images, shared aliases,
+age/batch limits, rechecking changes immediately before removal, non-force Docker
+refusal, reserve/floor/inode checks, atomic private pin writes and native shared-lock
+failure/release. Full hosted validation and actual systemd/deletion behaviour remain
+separate release/operations evidence, not inferred from these focused tests.
+
+Production retirement used existing audited services in one transaction, not direct
+flag updates. Plans 1/2 are inactive/unlisted with RETIRE_PLAN records 1/2. Fingerprints
+of the other 49 scheme models, including all agreement/financial rows, match within
+the transaction; their 14 existing agreements remain unchanged. New intake reads
+exclude both. The owner reports managed cluster 513047 permanently deleted; this
+is owner evidence, not an independent provider inspection or another restore drill.
+
 ## Approved image/retention operations acceptance — 17 November 2026
 
 Publication: owner approved `afd070d` history to the existing public repository,
