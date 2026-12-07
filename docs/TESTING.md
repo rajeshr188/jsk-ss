@@ -1,5 +1,50 @@
 # Testing
 
+## CI efficiency preparation — 7 December 2026
+
+Live metadata is public; current standard Ubuntu compute is free under GitHub's
+documented policy. Read-only audit found 39 cache entries / 918,271,734 bytes and
+1,610,331 bytes of unexpired artifacts. This does not reconcile account invoices or
+attribute historical charges. No new hosted workflow or billing-setting change.
+
+Downloaded the four successful main-run 47752086997 reports and authoritative plan;
+`verify_reports` confirms all 1,550 cases once at exact `6e08a86`. Suite times are
+1,132.90/605.10/2,184.40/3,470.25s, sum 7,392.649s. Checked-in hints aggregate 237
+whole classes, never individual test splitting. For that baseline, deterministic
+new placement projects 31.22/30.41/30.41/30.41 minutes of measured class work. Setup,
+fresh migration, host variability and future case changes remain outside that estimate.
+
+Local policy tests cover identical tree/base/head/workflow/repository/run binding,
+successful full required gates, receipt expiry/ZIP/digest/size boundaries, independent
+tested-commit parents, original-token removal on signed download redirects and
+failure fallback. Receipt creation independently rechecks all executed reports.
+Weighted-plan checks retain full identities/whole classes, reject invalid hints and
+reject omitted reports. No password-hasher, financial-source or migration-test
+relaxation was introduced. First real proof-backed hosted promotion remains pending
+ADR-0019 acceptance; current historical receipts cannot be invented retroactively.
+
+Final direct policy/scope/profile regression: **19 pass, 1.630s**, including actual
+depth-two Git clone/merge-parent/tree evidence. Isolated network-disabled Django
+runner regression: **24 tests, 0.059s, one Git-binary case skipped in the minimal
+app image and independently passed in the direct Windows run**. No test database
+was accessed. actionlint 1.7.12 and whitespace checks pass; ShellCheck is unavailable
+locally. Scope and receipt jobs use depth-two checkouts; an unavailable old baseline
+conservatively requests full CI rather than inferring a prose-only pass. No new
+GitHub run, push, PR, account budget change or production deployment was performed.
+
+Regenerate hints only after downloading a complete green run's `ci-*` artifacts:
+
+```powershell
+python -m django_project.ci_timing_profile .uv-cache/downloaded-complete-run `
+  --revision EXACT_TESTED_SHA --run-id VERIFIED_RUN_ID `
+  --output django_project/ci_timings.json
+```
+
+The command refuses incomplete/failed execution and malformed per-test timing.
+Review the JSON change normally; weights affect placement only. Keep all migration,
+transaction/concurrency and full inventory checks. Do not rerun the suite for a
+prose-only evidence change or push it into a ready runtime PR while CI is running.
+
 ## Consolidated CI/lean-release review — 17 November 2026
 
 Source branch `agent/lean-release-workflow` retains both infrastructure and CI-cost

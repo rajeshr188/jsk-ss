@@ -34,6 +34,9 @@ def validation_mode(names, *, event):
 def changed_paths(base, head, *, cwd=None):
     if not base or set(base) == {"0"}:
         return []  # Initial push or absent baseline requires the complete suite.
+    if subprocess.run(['git', 'cat-file', '-e', base + '^{commit}'], cwd=cwd,
+                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        return []  # Shallow/direct multi-commit push: conservatively run full CI.
     # No shell interpolation; NUL delimiters preserve whitespace/newline filenames.
     output = subprocess.check_output([
         "git", "diff", "--no-renames", "--name-only", "-z", base, head, "--",
@@ -56,11 +59,15 @@ def validate_prose(root, names):
             raise ValueError("Documentation must be UTF-8 text without NUL bytes.")
 
 
-def require_validation(*, scope_result, mode, checks_result, tests_result):
+def require_validation(*, scope_result, mode, checks_result, tests_result,
+                       reused=False, event=None, ref=None):
     if scope_result != "success":
         raise ValueError("Scope discovery/validation did not succeed.")
     if mode == "docs" and checks_result == tests_result == "skipped":
         return "Documentation-only validation passed; no application-suite or release-image claim."
+    if (mode == "full" and reused is True and event == "push" and ref == "refs/heads/main"
+            and checks_result == tests_result == "skipped"):
+        return "Identical merged tree has fresh complete PR validation; main image still requires build/scan."
     if mode == "full" and checks_result == tests_result == "success":
         return "Full application checks and every test shard passed."
     raise ValueError("Full validation is required: finish local work and mark a draft ready for review.")
@@ -79,7 +86,9 @@ def main():
     if args.command == "gate":
         print(require_validation(scope_result=os.environ["SCOPE_RESULT"],
             mode=os.environ["VALIDATION_MODE"], checks_result=os.environ["CHECKS_RESULT"],
-            tests_result=os.environ["TESTS_RESULT"]))
+            tests_result=os.environ["TESTS_RESULT"],
+            reused=os.environ.get("REUSED_VALIDATION") == "true",
+            event=os.environ.get("GITHUB_EVENT_NAME"), ref=os.environ.get("GITHUB_REF")))
         return
     paths = changed_paths(args.base, args.head)
     mode = validation_mode(paths, event=args.event)

@@ -1,5 +1,26 @@
 # MVP Plan
 
+## CI efficiency priority — 7 December 2026
+
+Owner requested minimum-cost development/release cycles. A separate local
+`agent/ci-efficiency` candidate implements ADR-0019: complete PR validation once,
+guarded identical-tree main reuse or full fallback, plus measured whole-class
+placement and bounded cache/artifact/build work. Current #84 is not restarted.
+
+- [x] Verify live repository billing category and measure actual storage/timings.
+- [x] Preserve all 1,550 baseline test identities and migration/concurrency classes
+  while generating duration hints from a verified complete successful run.
+- [x] Implement fresh same-repository proof, artifact/parent/tree/workflow checks,
+  conservative fallback and the unchanged required-gate/image-scan boundaries.
+- [x] Finish local workflow/policy/runner checks: 19 direct checks including real
+  shallow Git, 24 isolated Django-runner checks (one Git-only case verified above),
+  complete discovery and actionlint; details in TESTING.md.
+- [ ] After current #84 delivery, reconcile onto current main; approve one final
+  hosted full PR validation and first proof-backed main publication acceptance.
+
+No paid runner/provider, serving-host CI, new hosted run or production change is
+authorized or performed by this local preparation. Billing savings remain unmeasured.
+
 ## Consolidated release workflow review — 17 November 2026
 
 Local review branch `agent/lean-release-workflow` combines the retained

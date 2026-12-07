@@ -15,6 +15,28 @@ from django_project.ci_runner import CiRunner, TimedResult
 
 
 class CiInventoryTests(SimpleTestCase):
+    def test_measured_weights_balance_whole_classes_without_weakening_inventory(self):
+        ids=[f'sample.Case{i}.test_{j}' for i in range(8) for j in range(2)]
+        weights={f'sample.Case{i}': seconds for i,seconds in enumerate([100,90,80,70,20,15,10,5])}
+        plan=make_plan(ids,shards=4,revision='synthetic',transaction_classes=['sample.Case0'],class_seconds=weights)
+        self.assertEqual(plan,make_plan(reversed(ids),shards=4,revision='synthetic',
+            transaction_classes=['sample.Case0'],class_seconds=dict(reversed(list(weights.items())))))
+        sums=[sum(weights[name] for name in {x.rsplit('.',1)[0] for x in group}) for group in plan['assignments']]
+        self.assertLessEqual(max(sums),105)
+        reports=[dict(version=1,revision='synthetic',shard=i,fingerprint=plan['fingerprint'],
+            planned=group,executed=group,successful=True,tests_run=len(group)) for i,group in enumerate(plan['assignments'])]
+        self.assertEqual(verify_reports(plan,reports),len(ids))
+        reports[0]['executed']=reports[0]['executed'][:-1]
+        with self.assertRaises(ValueError):verify_reports(plan,reports)
+
+    def test_invalid_timing_hints_are_rejected_and_unknown_classes_keep_full_coverage(self):
+        for value in [0,-1,float('nan'),float('inf'),True,'100']:
+            with self.subTest(value=value),self.assertRaises(ValueError):
+                make_plan(self.ids,shards=4,class_seconds={'sample.Case0':value})
+        plan=make_plan(self.ids,shards=4,class_seconds={'sample.Case0':100,'unrelated.Case':999})
+        self.assertCountEqual([x for group in plan['assignments'] for x in group],self.ids)
+        self.assertNotIn('unrelated.Case',plan['class_seconds'])
+
     def setUp(self):
         self.ids = [f"sample.Case{i}.test_{j}" for i in range(8) for j in range(i + 1)]
         self.transactions = ["sample.Case0", "sample.Case3", "sample.Case7"]

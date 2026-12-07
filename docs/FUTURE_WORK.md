@@ -1,5 +1,14 @@
 # Future Work Register
 
+7 December **FW-CI-002** follow-up is implemented locally on `agent/ci-efficiency`:
+ADR-0019 whole-tree validation reuse/fallback, measured whole-class placement,
+failed-revision cancellation, post-test builds, bounded reports and main-only
+Docker cache exports. No authentication/financial tests were removed or weakened;
+fresh DB migrations remain. Complete local checks and then one explicitly approved
+hosted acceptance after #84 is reconciled. Profile regeneration must use verified
+complete successful artifacts; timing hints never authorize narrowing coverage.
+Current public standard-runner compute is free; account charges remain unverified.
+
 17 November billing correction: current GitHub metadata is public and all reviewed
 jobs use standard Ubuntu runners, so current JSK compute is free under GitHub's
 public-repo policy. Keep runtime/caching efficiency work, but measure actual billing

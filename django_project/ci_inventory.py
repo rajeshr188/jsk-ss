@@ -3,6 +3,7 @@ import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
+import math
 from pathlib import Path
 
 
@@ -10,7 +11,7 @@ SHARD_COUNT = 4
 REPORT_VERSION = 1
 
 
-def make_plan(test_ids, *, shards=SHARD_COUNT, revision="local", transaction_classes=()):
+def make_plan(test_ids, *, shards=SHARD_COUNT, revision="local", transaction_classes=(), class_seconds=None):
     ids = list(test_ids)
     if any(not isinstance(value, str) or "." not in value for value in ids):
         raise ValueError("Every discovered test needs a fully qualified identity.")
@@ -23,17 +24,27 @@ def make_plan(test_ids, *, shards=SHARD_COUNT, revision="local", transaction_cla
     transaction_classes = sorted(set(transaction_classes))
     if not set(transaction_classes).issubset(classes):
         raise ValueError("Transactional classes must belong to the discovered inventory.")
-    # Spread costly transactional fixtures first, then fill with regular classes.
-    # This is a deterministic bootstrap heuristic, not a claimed runtime estimate.
+    if class_seconds is not None and (not isinstance(class_seconds, dict) or any(
+            not isinstance(name, str) or type(value) not in (int, float)
+            or not math.isfinite(value) or value <= 0 for name, value in class_seconds.items())):
+        raise ValueError('Timing weights must be positive finite seconds by complete class.')
+    weights = {name: class_seconds[name] for name in classes if name in (class_seconds or {})}
+    # Timing hints change placement only. Every class (including transactions and
+    # migrations) remains complete, isolated and serial. Unknown classes use size.
     assignments = [[] for _ in range(shards)]
-    for _, members in sorted(classes.items(), key=lambda item:
-            (item[0] not in transaction_classes, -len(item[1]), item[0])):
-        target = min(range(shards), key=lambda i: (len(assignments[i]), i))
+    costs = [0.0] * shards
+    ordered = sorted(classes.items(), key=(lambda item: (-weights.get(item[0], len(item[1])), item[0]))
+        if weights else (lambda item: (item[0] not in transaction_classes, -len(item[1]), item[0])))
+    for name, members in ordered:
+        target = min(range(shards), key=lambda i: ((costs[i] if weights else len(assignments[i])), i))
         assignments[target].extend(members)
+        costs[target] += weights.get(name, len(members))
     if any(not group for group in assignments):
         raise ValueError("Every shard must contain at least one complete test class.")
     plan = dict(version=REPORT_VERSION, revision=revision, inventory=ids, transaction_classes=transaction_classes,
                 assignments=[sorted(group) for group in assignments])
+    if weights:
+        plan['class_seconds'] = weights
     plan["fingerprint"] = hashlib.sha256(
         json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -43,7 +54,7 @@ def make_plan(test_ids, *, shards=SHARD_COUNT, revision="local", transaction_cla
 def verify_reports(plan, reports, *, revision=None):
     # Recompute the authoritative partition rather than trusting its JSON digest.
     expected = make_plan(plan["inventory"], shards=len(plan["assignments"]), revision=plan["revision"],
-                         transaction_classes=plan["transaction_classes"])
+                         transaction_classes=plan["transaction_classes"], class_seconds=plan.get('class_seconds'))
     if plan != expected or (revision is not None and plan["revision"] != revision):
         raise ValueError("The test plan does not match this revision or deterministic inventory.")
     if len(reports) != len(plan["assignments"]):

@@ -2,6 +2,33 @@
 
 ## Current milestone
 
+**7 December 2026 — CI efficiency candidate; no new hosted run.**
+On separate local branch `agent/ci-efficiency`, the owner-requested optimization
+adds guarded reuse of fresh complete PR validation for an identical two-parent
+main merge (ADR-0019), with full fallback and main image build/scan preserved.
+Measured whole-class duration placement, fail-fast failed revisions, post-test PR
+image builds, main-only Docker cache export, three-day reports/seven-day receipts
+and removal of redundant shard default-DB migration reduce unnecessary work.
+All tests and fresh test-DB migrations remain; production hashing/authentication,
+financial code and protected branch settings are unchanged.
+
+Audit: repository is public; standard Ubuntu compute is free under current policy.
+All 39 cache entries total 918,271,734 bytes; unexpired artifacts total 1,610,331
+bytes at inspection. These are repository storage measurements, not account invoices
+or proof of the user's historical charge source. No billing scope/budget changed.
+Green main run 47752086997 verified all 1,550 tests and published its candidate.
+Its suites total 7,392.649s (123.2 runner-minutes); shards 1,132.90 / 605.10 /
+2,184.40 / 3,470.25s. Verified timing hints project whole-class loads of about
+31.22 / 30.41 / 30.41 / 30.41 minutes; not a measured new run or compute reduction.
+
+The current #84 workflow/source is not modified or restarted. Finish its accepted
+release work, then reconcile this local candidate onto the resulting main and
+approve one final hosted validation. Do not create a competing ready CI PR or
+claim main reuse accepted before the first real proof/promotion exercise.
+Local checks pass: 19 direct tests, 24 isolated runner tests with one separately
+verified real-Git case, and actionlint. The candidate remains local/unpublished;
+main/protected workflow and deployment behavior have not been changed by this work.
+
 **17 November 2026 — release publication/budget preflight.**
 GitHub's live repository metadata reports **public** visibility. Every job in the
 reviewed workflow uses standard `ubuntu-latest`; GitHub documents that compute as

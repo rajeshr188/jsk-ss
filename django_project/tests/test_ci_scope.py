@@ -3,6 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django_project.ci_scope import changed_paths, prose_path, require_validation, validate_prose, validation_mode
@@ -28,13 +29,18 @@ class CiScopeTests(unittest.TestCase):
         with self.assertRaises(ValueError): validation_mode([], event="unknown")
 
     def test_paths_are_nul_delimited_no_shell_and_rename_deletions_cannot_hide_code(self):
-        with patch("subprocess.check_output", return_value=b"schemes/old.py\0docs/new.md\0") as diff:
+        with patch('subprocess.run',return_value=SimpleNamespace(returncode=0)), \
+                patch("subprocess.check_output", return_value=b"schemes/old.py\0docs/new.md\0") as diff:
             names = changed_paths("base-ref", "head-ref")
         self.assertEqual(names, ["schemes/old.py", "docs/new.md"])
         self.assertIn("--no-renames", diff.call_args.args[0])
         self.assertEqual(validation_mode(names, event="pull_request"), "full")
         with patch("subprocess.check_output") as diff:
             self.assertEqual(changed_paths("0" * 40, "head"), [])
+            diff.assert_not_called()
+        with patch('subprocess.run',return_value=SimpleNamespace(returncode=128)), \
+                patch('subprocess.check_output') as diff:
+            self.assertEqual(changed_paths('unavailable-shallow-base','head'),[])
             diff.assert_not_called()
 
     def test_deleted_or_utf8_prose_is_valid_but_binary_and_runtime_paths_are_not(self):
