@@ -1,5 +1,30 @@
 # Testing
 
+## Final CI rollout acceptance — 7 December 2026
+
+PR #85 full run **47794341954** passed **1,605 cases / four reports / no omissions
+or duplicates**, required checks and image scan. Independent receipt verification
+binds tested merge `732be44823552657768f993c2c962d51085fab07`, head `1c3a755`, base
+`3ccab98`, tree `1fe0665c41bad73caa117f6a7fdb889483b327b7` and exact workflow blob.
+Suites: **785.481 / 904.893 / 655.668 / 905.081s** (longest 15.1 min; 3,251.123s
+total excluding database/job/build overhead). Do not present forecasts or totals
+as controlled same-workload invoice savings.
+
+Protected main `7921d90c679146ae7e38b04908f1804606506f24` has the identical tree.
+Main **47797462008** is successful: scope logs reuse of run 47794341954 / 1,605 cases,
+duplicate checks/tests skipped, actual image build/push/digest-based critical scan
+passed, and final gate says runtime image build/scan/publication passed. Publisher
+and scanner agree on `sha256:f414b5b51ff0daf44dbdc2d68ccf162a35edcdd379adeb1434280533616bca44`.
+This completes positive ADR-0019 hosted acceptance; local negative cases still
+reject missing/mismatched/expired proof and skipped/failed runtime publication.
+
+Original failed/interrupted local diagnostics remain under ignored `.uv-cache/ci-audit/`.
+Their six media-mount errors were qualified by 14 + four passing writable-media
+tests; a duplicate local shard was stopped after its exact hosted shard passed.
+No green local full-run receipt was fabricated. No production deployment, host-unit
+activation or financial mutation occurred. This Markdown-only evidence PR exercises
+the documentation path; its required checks record that hosted result.
+
 ## Full #84 acceptance and publication follow-up — 7 December 2026
 
 Run 47789580074 completed successfully on head `1ac4772`, tested merge `bdd82f7`:

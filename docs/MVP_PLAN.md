@@ -1,5 +1,20 @@
 # MVP Plan
 
+## Accepted CI execution sequence — 7 December 2026
+
+- [x] #84 full 1,601-case acceptance and protected merge `3ccab98`.
+- [x] #85 publication regression fix, refreshed timings, full **1,605-case**
+  acceptance (47794341954), protected merge `7921d90`.
+- [x] Main 47797462008: actual proof reuse, duplicate tests skipped, actual image
+  build/scan/publication and final publication gate passed. **FW-CI-002 accepted.**
+- [x] Prepare Markdown-only evidence and verify prose classification locally;
+  this evidence PR exercises the hosted path without a full suite/image build.
+- [ ] Separately prepare the bounded single-host application/FW-PROD-011 release.
+
+Batch local edits/affected tests, draft until final review, run one ready runtime
+PR's full CI, merge normally with guarded reuse and actual image publication, then
+use the approved serialized digest-pinned release. Earlier checkpoints are history.
+
 ## Current source-release acceptance — 7 December 2026
 
 - [x] Full #84 run 47789580074: 1,601 cases exactly once, gates/image scan pass;

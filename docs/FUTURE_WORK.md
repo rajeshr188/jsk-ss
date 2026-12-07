@@ -1,5 +1,16 @@
 # Future Work Register
 
+7 December final acceptance supersedes older pending CI checkpoints:
+**FW-CI-002 / ADR-0019 rollout is complete.** #85 passed all 1,605 hosted cases and
+required gates; main `7921d90` reused that proof and built/scanned/published its
+actual image with the final gate successful in 47797462008. Measured shards are
+10.9–15.1 minutes; main avoids a duplicate complete suite. Invoice savings remain
+unverified. Keep timing refreshes in a necessary runtime/CI batch; preserve all
+whole-class migration/concurrency/financial coverage. Production query-latency/
+tuning and account billing analysis remain separate future reviews.
+**FW-PROD-011 is source validated, not installed/deployed**; use the bounded release
+process next. No paid services, on-host builds, broad prune or live data changes.
+
 7 December latest acceptance: #84 is merged at `3ccab98` with all 1,601 hosted
 tests and required gates passed. Main actually reused the exact-tree receipt, but
 the publisher was unexpectedly skipped. **FW-CI-002 remains in integration
