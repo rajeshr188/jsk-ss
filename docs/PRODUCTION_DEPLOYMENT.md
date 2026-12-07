@@ -7,6 +7,105 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Disk-safe release and image retention — 7 December 2026 candidate
+
+`deploy/image_housekeeping.py` adds a stdlib-only operator helper and optional daily
+`jsk-image-cleanup` service/timer. These files must be installed as a reviewed
+operations update; merging or publishing an app image does not install host units.
+The helper never starts Django/PostgreSQL, builds images, removes containers or
+volumes, edits backups, or runs a general Docker prune.
+
+The root filesystem currently has about 14 GiB free. Before each pull, reserve
+**at least 2 GiB of image/unpack scratch**, then require at least **2 GiB and 15%**
+of the filesystem to remain free, with at least 10% free inodes. Increase the scratch
+budget for larger validated images; this is a preflight budget, not a filesystem
+quota or permission to pull arbitrary images. Use the actual Docker data filesystem.
+The existing database monitor separately checks PGDATA, WAL backlog and backup age.
+
+Store pins in `/opt/jsk/single-host/image-retention.json`, mode 0600. Pin the current
+image, an explicitly reviewed rollback image, the exact pending candidate digest,
+and any separately retained recovery snapshots. Pins record preservation, **not**
+proof of schema/rollback compatibility. The helper refuses cleanup when current pins
+do not match the healthy running web or the required rollback image is missing.
+
+```bash
+helper=/opt/jsk/single-host/deploy/image_housekeeping.py
+pins=/opt/jsk/single-host/image-retention.json
+# Use the reviewed full local sha256 ImageID, never an abbreviated ID or mutable tag.
+rollback=REPLACE_WITH_FULL_LOCAL_IMAGE_ID
+candidate=REPLACE_WITH_APPROVED_GHCR_IMAGE_AT_SHA256_DIGEST
+python3 "$helper" pins --pins "$pins" --rollback "$rollback" \
+  --candidate "$candidate" --reason 'Approved current/candidate/rollback retention'
+python3 "$helper" cleanup --pins "$pins"                 # Read-only preview.
+python3 "$helper" pull --pins "$pins" --image "$candidate" --required-bytes 2147483648
+```
+
+Use the existing release provenance, migration/financial and health gates after the
+pull. After successful deployment, update pins with the now-running image and the
+reviewed previous image as rollback; clear the candidate by omitting `--candidate`.
+Pass `--preserve FULL_IMMUTABLE_REFERENCE` for each extra required recovery image on
+every pin update. Keep existing extra pins until deliberately reviewed. Preview
+again, then run `cleanup --pins "$pins" --apply` after release acceptance, outside
+the already-locked deployment window. Do not nest this helper inside the shared lock.
+
+Automatic deletion considers only JSK-source/revision-labelled application images
+at least seven days old, with no unrelated repository alias. It preserves all
+images referenced by **any** container, including stopped containers/other projects,
+and every pin. At most 20 images are considered per run; each is rechecked immediately
+before `docker image rm --no-prune IMAGE_ID`, without force. A Docker refusal is
+reported as skipped, never retried forcibly. Database, proxy, unknown and shared
+images are excluded. This intentionally trades occasional manual review for safety.
+
+Install the timer only after the reviewed helper/pins and dry-run pass. Its schedule
+is **04:30 IST plus up to five minutes jitter**, after the backup window, with the
+same maintenance lock as releases/backups and a 64 MiB service limit. A busy lock
+refuses overlap. Check service results; persistent timers may run after a reboot.
+No host checkout/build is required to install these reviewed operations files.
+
+Backups continue streaming directly to encrypted R2 with one worker, file logging
+off and chain-aware minimum 14-day retention. Do not add a local dump for every
+deployment, shorten backup history to make space, unlink WAL, add an R2 age-delete
+rule, or abort automated remote backups merely because a new app pull is blocked.
+Docker logs already rotate at 10 MiB × 3 files per service. Local exports/private
+archives, journald/security logs and media need their own custody/retention review;
+they are excluded from automatic image cleanup. See the
+[Docker removal semantics](https://docs.docker.com/reference/cli/docker/image/rm/)
+and [pgBackRest configuration](https://pgbackrest.org/configuration.html).
+
+### Current accepted operations — 17 November 2026
+
+The owner separately approved the exact cleanup/retention plan. Production still
+runs the same application and PostgreSQL images; no app/DB restart occurred.
+Selective non-force removal deleted 24 unused images and preserved five, including
+the three running images and two provisional prior app snapshots. Docker images
+are now 2.422 GB; free disk about **14.7 GB**, up from 6.6 GB. All three active
+volumes remain; no volume or recovery-file cleanup was performed. Revalidate exact
+IDs before any later cleanup; retained older snapshots are not automatic rollback
+approval. The earlier 29-image inventory below is pre-cleanup evidence.
+
+**Live retention now uses `repo1-retention-full-type=time`,
+`repo1-retention-full=14`, and no independent `repo1-retention-diff`.** Default
+archive coupling remains. Protected host/runtime and off-host production recovery
+copies agree; all credential/cipher/repository/WAL/process settings are unchanged.
+Protected before-copies and a successful dry-run expiry preview are retained. The
+original evaluation configuration remains separate and unchanged. History starts
+on 16 November; the configured 14-day floor does not invent earlier recovery points.
+
+The fresh encrypted differential `20261115-222404F_20261117-070309D` completed
+17 November **12:33:13 IST**. Existing backup labels survived. Archive/monitor jobs,
+all six timers, public apex/www health and financial exceptions pass at the same
+release. Acceptance records are in `/opt/jsk/single-host/migration/` and protected
+off-host/ignored evidence. Retention-only acceptance did not repeat a database
+restore; the earlier independent recovery remains the recorded recovery proof.
+Continue the manual 09:00/21:00 reviews and 23 November follow-up.
+
+The source/CI review is separate: PR #83 is ready at `afd070d`, full validation
+passed (1,550 tests across four shards with exact inventory verification); main
+merge/app deployment still require their own approval. Its examples
+and the historical proposal sections below describe preparation before the live
+policy adoption recorded here. Keep evidence-only changes separate from that
+runtime PR to avoid needlessly repeating its full validation.
+
 ### Standard low-footprint release workflow — reviewed 17 November 2026
 
 This is the default workflow for the existing **1 GB serving host**, not a staging
@@ -958,6 +1057,165 @@ for maintenance interruptions. Confirm the actual one-node configuration and new
 charge in Cloud Manager; elapsed time or a green app check alone does not verify
 the final provider configuration. Sources: [public database plans](https://api.linode.com/v4/databases/types)
 and [Akamai managed database operations](https://techdocs.akamai.com/cloud-computing/docs/aiven-manage-database).
+### Pending owner-registration expiry release - 30 October 2026
+
+`accounts.0010_owner_registration_expiry` changes only the registration lifecycle
+constraint, without backfill. Existing automatic expiry is preserved. It permits
+an explicit owner-reviewed EXPIRED decision only for an unverified standalone
+request with an elapsed verification deadline. Deploy only after CI and normal
+digest-pinned image/recovery-point checks; review `migrate --plan` first. There is
+no financial migration and no bulk cleanup command. Production is still on
+`b20241a`; no expiry decision has been executed by this candidate.
+
+After deployment, use Applications > Needs attention > each standalone request >
+Review expiry. Check identity, unverified state and deadline, then record the real
+reason and confirm. Reload a stale form rather than overriding a replaced link.
+Expect three existing eligible records to move to Recorded decisions; the verified
+request remains for genuine approval/rejection. Check registration integrity and
+unchanged users, agreements and financial baseline. Do not resend verification or
+submit a fake replacement application merely to clear the counter.
+
+**Recovery:** once an owner-reviewed expiry exists, reversing `accounts.0010` is
+refused before its constraint is removed. Keep the schema and use compatible
+forward recovery code; do not delete decision evidence to make reverse migration
+pass. Old blank-review automatic-expiry rows remain supported.
+
+Deletion reviews are separate authenticated owner operations, in this order:
+already-minimized retention case, contained legacy case, then awaiting-settlement
+legacy case. Validate actual provider/log/backup/offline facts and the minimum
+retention purpose before saving. Pending external checks may justify a dated
+follow-up; they are not evidence of external erasure or absence of obligations.
+Zero entitlement does not authorize forced legacy agreement closure. No provider
+erasure or customer notice is authorized by this migration.
+
+### Requested range preparation, no deployment - 30 October 2026
+
+On deployed `b20241a`, owner authorized generating the recommended range for their
+own review/publication. Reused unpublished plan 4 / configuration 2/v1. Through
+`create_configuration_version` and `create_configured_plan_draft`, appended:
+
+| Plan / code | Configuration | Proposed family |
+| --- | --- | --- |
+| 5 / MC22K-CHOICE-12M | 3/v1 | Customer-fixed monthly 22K, 12 months + 12 qualifying calendar payments, no bonus. |
+| 6 / INR-MONTHLY-12M | 4/v1 | Customer-fixed monthly INR purchase credit with the same duration/count and a proposed 5% purchase-only bonus capped at INR 3,000. |
+| 7 / SILVER-FLEX-ANYTIME | 5/v1 | Optional variable 999 silver, anytime full settlement, no bonus. |
+
+Proposed contribution bounds copy plan 4: INR 150-100,000, no additional step.
+Monthly schedules have three replacement periods then review; INR qualification
+is preserved on successful extended completion, not early discontinuation.
+The benefit is separate from paid principal and cannot be returned as cash.
+Final INR settlement retains the approved original-source procedure: manual
+Razorpay-dashboard refund for gateway-origin principal and evidenced in-person
+return for cash-origin principal. There is no automated refund integration.
+
+Policy validation, amount boundaries, grade bindings, repeat-run safety and benefit
+cap were rehearsed before preparation. The production operation compared existing
+rows across 53 scheme models within its transaction; none changed. Public plan IDs
+and 14 agreements/liabilities match; INR principal stays zero. Four review drafts
+are inactive/unlisted, with null publication revisions and no linked agreements.
+Configuration/agreement/financial/INR checks pass. No publication, retirement,
+application, rate, payment, benefit award, message or deployment was performed.
+The audit records delegated operator preparation, not a claim of customer consent
+or commercial approval. The owner must review the proposed values before publishing.
+
+Private evidence: `/home/deploy/jsk-rollouts/20261030-offer-range-drafts/prepared.json`
+(directory 700, file 600). The existing owner plan edit/configuration/publication
+forms are sufficient; the new plan-workspace feature is not required for review.
+When adopting customer-choice monthly intake, consider withdrawing the older fixed
+INR 5,000 configured offer to avoid redundant public offers. Legacy 1/2 retirement
+and any offer cutover remain explicit decisions; accepted agreements are untouched.
+
+### Owner-approved offer names - 30 October 2026
+
+No code deployment was needed. The owner explicitly selected both names. Existing
+audited services renamed plan 4 to **Flexible Gold Savings (22K)**, retaining its
+inactive/unlisted draft state, and plan 3 to **Monthly Gold Savings (22K)**.
+The monthly withdrawal/edit/republication occurred in one outer transaction, so
+no intermediate offer state was exposed. Last publication is revision **5 / ID 7**.
+No pending monthly application existed before the change. All economic fields and
+the final publication states compare equal except for the approved display name;
+all other 49 scheme-model snapshots, including accepted agreements, match.
+Configuration and agreement checks pass. Old agreements retain their original name.
+
+Private evidence is `/home/deploy/jsk-rollouts/20261030-plan-names/renamed.json`
+(directory 700, file 600). Legacy `fsp` (10 agreements/9 customers) and `FMS-001`
+(3 agreements/3 customers) remain active/listed. Neither has pending requests or
+in-progress applications at this observation. Retiring them was discussed, not
+authorized/applied. First review/publish the flexible replacement and agree the
+cutover; use the existing archive/retire review with a fresh usage digest/reason.
+Do not close or migrate their customers' agreements as part of catalogue retirement.
+The new owner detail route remains a local feature until separately released.
+
+### Unpublished Flexible 22K preparation - 30 October 2026
+
+No deployment was required. On release `b20241a`, owner-authorized preparation
+through `create_configuration_version` and `create_configured_plan_draft` saved
+configuration **2/v1**, plan **4 / FLEX22K-ANYTIME**. Active/listed remain false,
+publication revision null, no linked agreement. The configuration uses exact
+GOLD_22K_916 grams, optional variable contributions, anytime full settlement,
+no instalment/duration obligation or benefit, and permits further contributions
+before closure under existing guards. Proposed INR 150-100,000 bounds copy the
+existing `fsp` offer and await review; this is not new public-term approval.
+
+The existing configuration author's active administrator account passed the
+normal owner-service authorization; the retained reason explicitly identifies
+delegated operator preparation under the owner's instruction. No direct SQL
+write, flag/publication change, customer message, rate, payment or enrolment ran.
+Existing rows across all 53 scheme models were compared within the transaction;
+no existing row changed. Only preparation/configuration/audit/offering records
+were appended, with 22K as the sole active grade. Original public offer IDs 3/2/1,
+14 agreements and separate liabilities remain. Configuration, agreement and
+financial checks pass; `/plans/4/` returns 404. Read-only structured offer facts
+confirm positive verified entitlement, customer authorization and full-only
+showroom settlement without voluntary conversion to cash.
+
+Private preparation evidence is
+`/home/deploy/jsk-rollouts/20261030-flex22k-draft/prepared.json` (directory 700/file 600).
+Review under owner plans and configuration 2; publication requires a subsequent
+explicit decision. Immutable policy revisions preserve earlier agreements.
+
+### Denomination-aware presentation rollout - 29 October 2026
+
+PR #78 merged as `b20241ab961b24a6d7ca98e94cbf1c6ed1e67c3e` with the same
+tree as successful PR head `216ba56`. Main CI `40884955268` passed and published:
+
+`ghcr.io/rajeshr188/jsk-savings@sha256:c8f60b76ef601889b9ee10d440b00721556451a6194acc21a9f98a8f7f3cd86b`
+
+This is now the healthy release on `172.235.9.77`. An exact-image local PostgreSQL
+18.6 rehearsal passed before rollout (TESTING.md). The compatible retained rollback
+is release `8f3ba5ad0000a3645f69eddf63607436f91720a8`, image digest
+`e9c126344938846b0e991644958265804317417636305447e364d99d10b75834`.
+No migration file, Compose file or Caddy configuration differs between these two
+releases. Candidate preflight confirmed zero pending migrations and orders.
+
+Retained a private environment backup and read-only snapshots; pulled the exact
+digest without building on the serving host. Changed only APP_IMAGE/APP_RELEASE,
+validated Compose and recreated web using `--no-build --pull never --no-deps`.
+Waited for health, validated Caddy and recreated it. The first immediate origin
+probe refused TCP while Caddy started, so the safeguard restored the prior
+compatible image and confirmed its HTTPS health. Retried with bounded curl
+connection-refused retries; origin/public live and ready then passed on the new
+release. Retain `--retry-connrefused` (with bounded retries/timeouts) for probes
+immediately after proxy recreation; do not weaken certificate verification.
+
+Configuration intake remains enabled. Other environment values, publication,
+accepted agreements and payment controls are unchanged. Fifty scheme-model
+snapshots/counts and separate liabilities match before/after: 15 customers,
+14 agreements, zero pending Razorpay; 22K 2.576623 g, 24K 0.329272 g, silver
+0.000000 g, legacy cash principal/earned bonus INR 0.00. All 14 contract/payment/
+liability integrity commands pass, including zero outstanding INR principal.
+Both reminder and checkout-reconciliation timers remain active, last service
+Result=success / ExecMainStatus=0. Public home/plans/detail/how-it-works/terms/
+refund pages return 200. Final available RAM 369 MiB; disk 7.8 GB free (67% used).
+
+Host-only evidence is `/home/deploy/jsk-rollouts/20261029-b20241a-presentation`:
+baseline/candidate/after hashes, prepared/deployed image identity, public probes,
+14 check outputs and original environment backup. Directory mode 700, files 600;
+do not publish the environment or retained financial snapshots. No database was
+restored; the previously owner-confirmed recovery point remains historical backup
+evidence, not a newly inspected provider timestamp. No financial mutation or new
+offer launch was part of this presentation rollout. Continue operating observation
+and owner commercial-copy/CMS review before offering another product.
 
 ### First configured enrolment acceptance - 29 October 2026
 

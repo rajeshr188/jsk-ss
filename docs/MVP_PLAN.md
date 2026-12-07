@@ -20,12 +20,44 @@ placement and bounded cache/artifact/build work. Current #84 is not restarted.
 
 No paid runner/provider, serving-host CI, new hosted run or production change is
 authorized or performed by this local preparation. Billing savings remain unmeasured.
+## Return-to-project execution order — 7 December 2026
+
+**Approved continuation:** #83 merged as `6e08a86`; main CI/image verification is
+pending. Owner reports old managed cluster permanently deleted: FW-PROD-010 and its
+tracked goal are complete on that attestation plus prior verified recovery evidence.
+Both legacy offers are now audited retirements; existing 14 agreements unchanged.
+The next production improvement is **FW-PROD-011: bounded image retention and
+pre-pull disk safeguards**, followed by release of the integrated #80/#81 owner
+workflows and the refreshed daily-workflow handbook. Local affected tests/checks
+pass; combined full CI and actual host-unit acceptance remain required. Root main
+is clean, old edits/evidence archived and obsolete worktrees removed.
+
+Read-only host/repository/product checks are recorded in STATUS.md. The application
+and scheduled jobs are healthy; PR #83's complete CI has passed but it is unmerged.
+
+1. Obtain the separately required #83 merge approval, reconcile reviewed source,
+   and verify the resulting main CI/image. Do not redeploy merely to record a merge.
+2. Reconcile/review owner plan details (#80), then its dependent registration-expiry
+   work (#81), preserving current SES/single-host code and newer evidence. Validate
+   the integrated head before a separately approved application-only release.
+3. Review existing saved offer drafts one at a time; do not regenerate them or
+   publish all four automatically. Keep legacy-plan retirement a separate audited
+   decision preserving existing agreements. New benefit formulas remain conditional.
+4. Continue mobile store/readiness and operational follow-ups separately. Revisit
+   the elapsed 23 November managed-cluster/manual-monitoring review; neither old
+   elapsed dates nor the blocked goal authorize deletion or automatic completion.
+
+No new feature, financial write, application deployment or hosted run was performed
+by this checkpoint. Preserve the seven dirty-root edits; use clean current worktrees.
 
 ## Consolidated release workflow review — 17 November 2026
 
-Local review branch `agent/lean-release-workflow` combines the retained
+Source review branch `agent/lean-release-workflow` combines the retained
 `agent/lean-single-host` history with `agent/ci-cost-controls`. This is source
-consolidation, not a new production deployment, protected-main merge or CI run.
+consolidation, not a new production application deployment or protected-main merge.
+Owner-approved publication fast-forwarded existing PR #83 to `afd070d` and marked
+it ready; full hosted run 44034765632 passed on `afd070d`. Current public-repository
+standard-runner compute is free; storage and account-wide paid usage are separate.
 
 - [x] Preserve both histories and resolve only the overlapping status/testing prose.
 - [x] Review draft/prose/full CI scope, unchanged required gates and complete inventory.
@@ -43,9 +75,19 @@ consolidation, not a new production deployment, protected-main merge or CI run.
   running-baseline guards bring this to 33;
   financial/migration/concurrency cases already passed. Twelve scope/release guards,
   nine inventory guards, Django checks and actionlint also pass (TESTING.md).
-- [ ] Obtain a budgeted complete hosted validation before main merge/release.
-- [ ] Separately approve an operations rollout and any retention/custody changes.
-  Production remains on the accepted 16 November artifacts and count-based retention.
+- [x] Obtain complete hosted validation before main merge/release. Scope, migration,
+  deployment and image-scan checks pass; all four shards and the required `django`
+  gate pass, verifying 1,550 tests with no omissions or duplicates. PR publication
+  correctly skips releasing an image. Main merge and application rollout remain
+  separate approval steps.
+- [x] Separately approve and execute the bounded operations rollout: remove exactly
+  24 unused images while retaining five protected images, and adopt time-based
+  minimum 14-day backup retention in host/runtime/off-host production copies.
+  Fresh encrypted differential/archive/monitor and public/financial checks pass;
+  app release `a41e727` and container start times remain unchanged. Before-copies
+  and existing backup sets are preserved; actual history accumulates from 16 November.
+- [ ] Complete separate app/provider-secret and media recovery custody follow-up.
+  Retention adoption does not prove these recovery paths or a new full restore.
 
 ## Active cost-reduction evaluation - 15 November 2026
 
@@ -172,6 +214,37 @@ cannot prove full-host capacity, production R2 durability or migration acceptanc
 
 ## Owner builder v1 release contract (approved 24 October 2026)
 
+**Current product checkpoint - 30 October 2026:** owner requested the complete
+recommended range as independently reviewable unpublished drafts. Plan 4 flexible
+22K is reused; plan 5 customer-choice monthly 22K, plan 6 monthly INR purchase
+savings and plan 7 flexible silver are now saved, all inactive/unlisted with no
+publication revision or agreement. Proposed contribution bounds are INR 150-100,000.
+Monthly families use customer-fixed amounts, 12 months AND 12 calendar-month
+payments, three replacements then review. INR proposes a 5% purchase-only bonus
+capped at INR 3,000, conditional on schedule qualification and actual fulfilment.
+These are concrete review proposals, not commercial approval or a new financial
+formula. No existing offer/contract/payment changed. Next is owner review and
+individual publication/cutover through the existing controls; no builder code or
+deployment is needed merely to publish a supported reviewed draft. See STATUS.md.
+
+**Owner plan management follow-up - 30 October 2026:** approved customer-facing
+names are applied: **Monthly Gold Savings (22K)** remains published; **Flexible
+Gold Savings (22K)** remains an unpublished draft. Existing agreement snapshots
+and economic terms are unchanged. New local `FW-UX-007` owner detail workspace
+shows plan-scoped agreements/customers, applications, rules, visibility and revision
+history; CI/review/deployment are still required. Existing legacy plans remain
+active pending an explicit replacement/cutover decision; retirement will not migrate
+or close their agreements. This work adds no benefit formula or financial workflow.
+
+**Current product step - 30 October 2026:** owner authorized preparing one new
+offer after accepting the deployed presentation. **Plan 4 / FLEX22K-ANYTIME** and
+configuration **2/v1** now exist in production, inactive/unlisted and without a
+publication revision. Proposed INR 150-100,000 variable contributions reuse legacy
+`fsp` bounds for review; 22K only, optional payments, anytime full settlement with
+positive verified grams, no bonus and no partial/cash withdrawal. No existing
+agreement/publication or financial record changed. Review these actual proposed
+terms before publication; another builder or VA formula is not needed. See STATUS.md.
+
 **Current engineering item - 29 October 2026:** owner authorized `FW-UX-006` while
 the first published offer is observed. Local branch `agent/denomination-aware-offers`
 now contains denomination-aware shared copy, comparable facts, public per-offer
@@ -179,9 +252,15 @@ explanations and GET-only Decimal illustrations derived from recorded policy.
 No plan rules, agreements or production settings changed. The user-authorized
 engineering visual/copy review now passes at desktop/390px/320px and both themes,
 including keyboard, examples and errors. Five presentation findings were corrected;
-99 local regression tests pass. See TESTING.md. Owner commercial-copy/CMS acceptance,
-hosted CI and reviewed deployment remain; the earlier automation interruption was
-resolved through a fresh valid native-browser observation, with no safety bypass.
+99 local regression tests pass. See TESTING.md. PR #78 full hosted CI passed on
+`216ba56` and merged as `b20241a` with an identical tree. Main CI/image publication,
+isolated exact-image rehearsal and controlled production rollout now pass; release
+`b20241a` is live with unchanged financial snapshots and existing offer/flags.
+The owner accepted the deployed Savings Plans presentation on 30 October. Next
+is one reviewed differentiated offer using supported rules; proposed amount limits,
+eligibility and commercial terms still need offer-specific confirmation before
+publication. Operating observation continues independently. The earlier automation interruption was resolved
+through a fresh valid native-browser observation, with no safety bypass.
 Do not treat this as approval to list INR offers or advertise a gold-value VA waiver.
 
 **Current acceptance checkpoint - 29 October 2026:** the owner's test-customer
@@ -256,6 +335,15 @@ the older dated implementation/evidence sections, which remain historical eviden
 | Now | Observe operation before adding another offer/workstream | Recommend seven calendar days, 29 October-5 November. Record application/review friction and misunderstandings, not invented conversion uplift. Handle actual payments through existing verification/escalation procedures; no payment is required solely for this check. No automatic review was scheduled. |
 | Owner-authorized engineering follow-up | FW-UX-006, local presentation candidate during observation | Shared copy, comparable facts and illustrations implemented; engineering visual/copy review and 99 local tests pass. Finish owner commercial-copy/CMS acceptance, hosted CI and deployment before claiming production acceptance. Observation is a recommendation, not a prohibition on authorized engineering. |
 | Separate owner operations | Promptly triage the three overdue deletion reviews | Inspect retained requests, balances/holds and next action individually; no bulk closure, erased history or silent balance change. A discovered financial/privacy hold is handled on its own evidence. |
+
+**30 October backlog sequence:** PR #80 CI passed. Finish and release the separate
+FW-AUTH-006 audited standalone-registration expiry action before closing the three
+expired unverified requests. Keep the verified application for a factual owner
+approve/reject decision. For privacy, first review the already-minimized retention
+case; then review the contained case and the awaiting-settlement case with open
+legacy agreements. Record only established local/external findings and justified
+retention/follow-up dates after recent owner authentication. No automatic erasure,
+bulk approval or fictional agreement settlement is part of this sequence.
 
 **Conditional gates, not a blanket new release:** before any INR purchase-credit
 offer is publicly listed, correct shared metal-only marketing/refund copy

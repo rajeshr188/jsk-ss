@@ -44,6 +44,101 @@ The command refuses incomplete/failed execution and malformed per-test timing.
 Review the JSON change normally; weights affect placement only. Keep all migration,
 transaction/concurrency and full inventory checks. Do not rerun the suite for a
 prose-only evidence change or push it into a ready runtime PR while CI is running.
+## Exact remote cleanup acceptance — 7 December 2026
+
+Owner explicitly approved the 29-branch manifest after automatic approval review
+had refused the earlier nonspecific deletion scope. No rejected action was bypassed.
+Fresh fetch/remote-tip checks, main ancestry and exact bundle coverage passed for
+all 29 before a single atomic push with expected-tip leases. A second remote listing
+confirms all 29 absent, main and the four open-PR heads still present (five total).
+Ignored before/result manifests and both verified Git bundles remain under root
+`.uv-cache`; no app deployment or production-resource deletion was involved.
+
+The exact housekeeping source `5ff640b` was separately exercised in native host
+dry-run: zero eligible images, valid 2 GiB scratch reserve plus free-space floor,
+systemd unit/calendar verification exit zero with no warnings. Backup settings
+still report time/14 retention, one worker and file logging off. No helper/unit
+installation, schedule enablement or image removal occurred during that preview.
+
+## December continuation and disk safeguards — 7 December 2026
+
+Source integration retains #80/#81 ancestry and the main #83 infrastructure/SES
+changes; only dated documentation conflicted. On a disposable internal-only local
+Docker network/PostgreSQL 18.6, **80 affected tests pass in 14.801s**, including
+native Linux image-retention/maintenance-lock/mode/symlink tests, existing backup
+monitor/wrapper, release guards, owner plan workspace, catalogue retirement and
+registration expiry/migration. Six real-Git scope tests pass on Windows in 0.666s.
+Django checks and migration drift pass against that synthetic database. Temporary
+containers/network were removed; production credentials/messages were not involved.
+The updated edition also passes all ten existing handbook privacy/access/markup/
+image/anchor tests in 0.429s, inside a network-disabled container without a database.
+The first 86-case run failed on a missing Git binary in the production app image
+and a noexec scratch fixture. Its log is retained; Linux rerun used an executable
+scratch mount, while Git-dependent cases used actual Windows Git. No product guard
+or test was weakened to turn the run green. Logs: ignored `.uv-cache/affected-regression*.log`.
+
+Image tests cover default read-only planning, current/rollback/candidate/extra pins,
+stopped/other-project containers, unknown/database/proxy images, shared aliases,
+age/batch limits, rechecking changes immediately before removal, non-force Docker
+refusal, reserve/floor/inode checks, atomic private pin writes and native shared-lock
+failure/release. Full hosted validation and actual systemd/deletion behaviour remain
+separate release/operations evidence, not inferred from these focused tests.
+
+Production retirement used existing audited services in one transaction, not direct
+flag updates. Plans 1/2 are inactive/unlisted with RETIRE_PLAN records 1/2. Fingerprints
+of the other 49 scheme models, including all agreement/financial rows, match within
+the transaction; their 14 existing agreements remain unchanged. New intake reads
+exclude both. The owner reports managed cluster 513047 permanently deleted; this
+is owner evidence, not an independent provider inspection or another restore drill.
+
+## Approved image/retention operations acceptance — 17 November 2026
+
+Publication: owner approved `afd070d` history to the existing public repository,
+fast-forwarding PR #83's head, updating its metadata and marking it ready. Latest
+full run **44034765632** completed successfully on `afd070d`. Scope, migration/
+deployment checks, image scan, all four test shards and required `django` gate
+pass. Final job `133891245305` verified **1,550 tests, four isolated shards, no
+omissions or duplicates**, at 13:04:43 IST. `publish-container` was correctly skipped
+on this PR; this does not prove a published main release image. Preceding draft
+run **44034705738** hit expected draft refusal, not a failed full-suite execution.
+Main merge and
+application deployment remain unauthorized. Evidence is kept on a separate docs
+branch to avoid needlessly repeating full runtime CI.
+
+Separate owner approval: the exact 24-image removal and retention configuration
+change. Native non-force image removal rechecked container/reference ownership
+before every candidate. All 24 removed, zero skipped, five protected images remain;
+no container/volume/recovery-file removal. Actual free disk increased by
+**8,112,812,032 bytes**, images 10.53 → 2.422 GB. Three volumes remain 130.9 MB.
+The two protected unused app snapshots are provisional, not newly tested rollback
+targets. Source/schema ancestry alone was not used as compatibility acceptance.
+
+Retention transform self-test passes: only full-type/full/diff retention fields
+can differ; unexpected baseline is refused; all other sections/credentials/cipher
+values remain invariant. Under the shared maintenance lock, host file inode was
+preserved for the mounted secret and runtime tmpfs config replaced atomically.
+Protected before-copies were saved; runtime/host equality, unchanged invariant hash,
+R2 access, AES256CBC and preservation of the initial full pass. Both protected
+off-host production configs were synchronized; original evaluation config untouched.
+Actual pgBackRest `expire --dry-run` passes; no explicit backup deletion was run.
+Normal future chain-aware expiry follows the approved time-based minimum 14 days.
+
+The existing serialized service completed fresh encrypted differential
+**`20261115-222404F_20261117-070309D`** at **12:33:13 IST**, current system ID
+`7708526908057501741`; every earlier accepted backup label remains. Archive check
+and monitor services have successful exit status zero after adoption. Six timers
+active. Public apex/www live/ready return unchanged `a41e727`; all six financial
+exception counters zero. All three containers healthy/running, no recorded OOM,
+start timestamps unchanged from the previous cutover. There was no app/DB restart,
+new deployment, customer mutation, manual reminder or provider payment call.
+
+The first final-web probe was mistakenly attempted from the deliberately network-none
+administrative helper and failed there. Native host-network reads then passed
+without changing network/TLS/WAF settings or taking another backup. Recovery was
+not repeated or claimed for this retention-only configuration change.
+Protected result: `/opt/jsk/single-host/migration/retention-acceptance-20261117.json`;
+ignored local manifests/results: `.uv-cache/production-image-cleanup-*.json`,
+`production-retention-*.json`. No raw configuration/keys or database export enters Git.
 
 ## Consolidated CI/lean-release review — 17 November 2026
 
@@ -933,6 +1028,140 @@ event destination targets the expected SNS topic for hard bounces, complaints,
 delays, rejects and rendering failures, excluding opens/clicks. VDM SES deliverability
 is unenabled. The current mail builders retain no-track Postmark headers for rollback;
 SES privacy is verified independently through console settings and the received HTML.
+## Audited standalone-registration expiry - 30 October 2026
+
+Local isolated PostgreSQL regression passed **123 tests in 153.977s** across the
+new expiry module, public registration, independent/coordinated plan applications,
+account-deletion containment and deletion completion. Django checks and migration
+drift checks pass. The initial 32-test run found one stale in-memory fixture after
+an explicit test-only status reset; refreshing that fixture corrected it. No
+production invariant was relaxed.
+
+Eleven new cases cover explicit owner/reason/confirmation, stale-form/replacement
+refusal, verified/linked-journey refusal, retry preservation, fresh reapplication,
+unchanged users/all scheme-model rows, no outbound email, attention/recorded counts,
+owner-only GET/POST, CSRF/no-store, invalid methods and bounded return navigation.
+Real PostgreSQL threads serialize replacement and expiry without closing a fresh
+verification. An actual migration roundtrip preserves old rows and refuses reverse
+migration after a reviewed decision; the database rejects partial audit or verified
+EXPIRED records while accepting existing blank-review automatic expiry.
+
+After correcting the recorded-decision detail copy to distinguish owner expiry
+from automatic supersession, **36 expiry/inbox/workspace tests passed in 17.047s**.
+Hosted CI, migration/deployment and the actual three production expiry decisions
+remain pending. No live applicant status, privacy disposition or review date changed.
+Ignored logs: `.uv-cache/registration-expiry-{regression,workspace}.log`.
+
+## Requested unpublished offer range - 30 October 2026
+
+Before production preparation, the exact payload was exercised against a disposable
+loopback PostgreSQL database using mock payments and in-memory email. **One
+integration case passed in 2.110s**, preparing the three new families, checking
+amount bounds and benefit arithmetic/cap, retaining zero agreements/liability,
+and repeating the operation without duplicate plans/configurations. The existing
+flexible gold draft was reused. No source code, migration or financial workflow
+was changed; this is validation of configuration preparation, not a new live
+enrolment-to-settlement acceptance claim. Ignored log: `.uv-cache/offer-range-rehearsal.log`.
+
+Production services saved plans 5/6/7 and configurations 3/4/5 with the same
+definitions, explicitly inactive/unlisted and without publication revisions or
+agreements. Their policy/full-clean/amount/grade/publication-readiness validation
+passes. The proposed 5% INR purchase-only benefit on INR 60,000 illustrates INR
+3,000; a larger base remains capped at INR 3,000. No award or entitlement is created.
+All existing rows across 53 scheme models, original public plan IDs and liabilities
+compare unchanged. Only preparation/audit/revision/offering records were appended.
+Configuration, agreement, financial and INR integrity checks pass, and all four
+review drafts are excluded from public selectors. Production evidence remains
+host-only as recorded in PRODUCTION_DEPLOYMENT.md. Commercial approval, individual
+publication, later customer enrolment and legacy retirement were not performed.
+
+## Owner plan workspace and approved names - 30 October 2026
+
+Feature `agent/owner-plan-details` adds only private reads/routes/templates and
+documentation. Local isolated PostgreSQL regression passed **51 tests in 69.734s**:
+owner workspace, plan governance, catalogue retirement and public offer modules.
+After refining draft/withdrawn and last-publication wording, **20 focused workspace
+and handbook tests passed in 4.611s**. Django checks and migration-drift checks pass.
+The first focused run exposed a duplicate mobile in synthetic application fixtures;
+unique fixture numbers corrected it before the green regression. No production
+validation was relaxed.
+
+Coverage includes owner-only access and staff/customer refusal, GET-only/no-store,
+missing IDs, safe section fallback, scoped/distinct customer counts, accepted
+agreement names after rename, retired-history access, no-write snapshots for all
+five sections, exact-grade/INR draft and release-state rendering, both scoped intake
+sources without private tokens, history pagination and one-query list projections.
+Logs remain ignored `.uv-cache/owner-plan-workspace-regression.log` and
+`.uv-cache/owner-plan-workspace-final.log`.
+
+Native Chrome reviewed synthetic static snapshots at desktop 1600px in light/dark
+and emulated 390x844 in light mode: overview actions/counts, wrapping section
+navigation, agreement table overflow and distinct enrolled-customer rows. Fixture
+grade/name wording was made generic rather than suggesting 22K for a 24K legacy
+fixture. Application/history sections are covered by rendered tests, not claimed
+as a separate visual audit. A stale preview-helper catalogue digest was fixed by
+reloading its edited plan; successful export took 4.290s. The disposable preview
+database was removed (verified zero matching databases), the loopback static server
+was stopped and the separate Chrome tab closed, preserving the production tab.
+No real data, external payment, outbound message or browser security change was used.
+This is not a physical Android or owner acceptance result. Hosted CI is still required.
+
+The owner separately approved both real display names. Existing production services
+updated the unpublished flexible draft and transactionally withdrew/renamed/
+republished the monthly offer. Economic/final visibility terms and 49 other scheme
+models match, including existing agreement snapshots. No pending monthly application
+existed. Configuration/agreement checks and public listing/detail name probes pass.
+No plan was retired; production data evidence is in PRODUCTION_DEPLOYMENT.md.
+
+## FW-UX-006 exact-image and production verification - 29 October 2026
+
+Main run `40884955268` succeeded, including all four test shards, inventory gate
+and publication/security scan of digest
+`c8f60b76ef601889b9ee10d440b00721556451a6194acc21a9f98a8f7f3cd86b` for
+`b20241ab961b24a6d7ca98e94cbf1c6ed1e67c3e`. The image label matches that revision.
+
+An isolated local PostgreSQL 18.6 container used `--network none`, no published
+ports and a synthetic-only database; the exact app image shared that network
+namespace, used mock payments and in-memory email, and received no production
+environment. Applied migrations to the empty database and ran Django checks.
+Created synthetic exact-metal and INR offers through the existing services.
+Public/health routes returned 200, the metal example displayed 0.227 g, INR
+retained principal/source-refund wording, and both detail routes refused POST.
+All scheme records compared equal before/after the examples; no agreement,
+contribution, allocation or SchemeRate existed. The initial rehearsal helper's
+import path and policy URL were corrected before this successful run; production
+code was unchanged. Container/volume cleanup passed. Log remains ignored at
+`.uv-cache/offer-exact-image-smoke.log`.
+
+Production preflight verified zero pending orders/migrations, existing flags,
+capacity, candidate identity and equivalent read-only financial snapshots. The
+first post-Caddy-recreation connection probe refused TCP before startup completed;
+the automatic compatible rollback was healthy. Retried with bounded
+`--retry-connrefused` checks, preserving TLS validation; the rollout then passed.
+
+Origin/public live and ready return the new release. Home, plans, plan 3 detail,
+how-it-works, terms and refunds return 200. Fourteen integrity commands pass for
+configuration, agreements, schedules, payment ledger, financial exceptions, live
+Razorpay, graded rates, in-store cash, INR principal, benefits/reapplications,
+closures, optional orders and enrolment requests. All 50 compared scheme-model
+snapshots/counts and liabilities match the prior image. Timer/service checks pass.
+Host-only evidence is recorded in PRODUCTION_DEPLOYMENT.md; no live payment,
+customer email or new offer was used as a test. This is not new physical-device
+acceptance or owner approval to launch an additional offer.
+
+## PR #78 full hosted acceptance and merge - 29 October 2026
+
+[Run 40875176430](https://github.com/rajeshr188/jsk-ss/actions/runs/40875176430)
+passed on exact head `216ba565b2a5bba0e9c6b6e665d861ef6919f33d`: all four
+test shards, application checks, required `django` inventory gate and container
+build/security job. Image publication was correctly skipped for the PR event.
+No unresolved review thread or change-request review was present at final review.
+
+[PR #78](https://github.com/rajeshr188/jsk-ss/pull/78) merged as
+`b20241ab961b24a6d7ca98e94cbf1c6ed1e67c3e`. Fetching main and comparing its tree
+with the tested PR head returned no differences. Main release run `40884955268`
+started; its completion and published digest remain separate deployment evidence.
+This records engineering CI/merge acceptance, not production or commercial approval.
 
 ## PR #78 hosted CI policy-copy fix - 29 October 2026
 
