@@ -7,6 +7,18 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### CI and image evidence — accepted 7 December 2026
+
+Use the immutable runtime candidate in STATUS, not an assumed tag for the latest
+prose-only main commit. Full PR validation is required once; a normal identical-
+tree merge can reuse fresh complete proof, otherwise main runs full validation.
+Its actual image build, digest-based scan and publication gate must also pass.
+Successful reuse alone is not a published candidate. Accepted example: runtime
+main `7921d90`, full PR run 47794341954 and publication run 47797462008.
+Documentation-only main updates intentionally publish no new image. Source merge/
+image publication does not deploy the app or install host cleanup units; continue
+with the separate recovery, disk/headroom, migration and serialized release checks.
+
 ### Disk-safe release and image retention — 7 December 2026 candidate
 
 `deploy/image_housekeeping.py` adds a stdlib-only operator helper and optional daily

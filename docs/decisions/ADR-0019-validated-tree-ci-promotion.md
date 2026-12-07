@@ -2,10 +2,10 @@
 
 Date: 7 December 2026
 
-Status: Decision accepted through protected PR #84; rollout acceptance in progress.
-The full PR pass and actual main proof reuse are observed. The image-publication
-dependency correction still requires normal PR/main verification. No branch
-protection is weakened.
+Status: Accepted and rollout verified on 7 December 2026 through protected PRs
+#84/#85. Full PR run 47794341954 verified all 1,605 cases; main 47797462008 reused
+the identical-tree proof, built/scanned/published its actual image and passed the
+final publication gate. No branch protection is weakened.
 
 ## Context
 

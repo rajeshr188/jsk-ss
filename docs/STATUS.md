@@ -2,6 +2,32 @@
 
 ## Current milestone
 
+**7 December 2026 — CI efficiency accepted; deployment remains separate.**
+PRs #84/#85 are merged. Full follow-up run **47794341954** passed **1,605 cases
+exactly once**, required gates and image scan; independently verified receipt/tree/
+parents/workflow match tested merge `732be448` and protected main
+`7921d90c679146ae7e38b04908f1804606506f24`.
+
+Main **47797462008** successfully reused that exact proof, skipped duplicate
+checks/tests, built/pushed/scanned its actual image and passed the final publication
+gate. **FW-CI-002 / ADR-0019 rollout acceptance is complete.** Full validation still
+runs for missing/mismatched/expired evidence; coverage and branch protection remain.
+
+Validated runtime candidate, **not deployed**:
+`ghcr.io/rajeshr188/jsk-savings@sha256:f414b5b51ff0daf44dbdc2d68ccf162a35edcdd379adeb1434280533616bca44`
+with `APP_RELEASE=7921d90c679146ae7e38b04908f1804606506f24`.
+Production remains `a41e727`. Owner pages, `accounts.0010` and housekeeping units
+still need the separate bounded single-host release; no on-host build or broad prune.
+
+Measured follow-up suites: 785.481 / 904.893 / 655.668 / 905.081s (10.9–15.1 min,
+54.2 aggregate suite runner-minutes). These are measurements, not the earlier
+placement forecast, billed time or guaranteed invoice savings. Main avoided the
+duplicate suite. Earlier failed/interrupted diagnostics below remain historical
+evidence, not remaining CI blockers; their original reports were never falsified.
+This Markdown-only evidence update exercises the inexpensive documentation path.
+Next production work is the separate digest-pinned application/FW-PROD-011 release.
+Production data/secrets are unchanged.
+
 **7 December 2026 — #84 merged; image-publication integration follow-up.**
 PR #84 merged at `3ccab9843ce9132c9fc7e6784a60cf619a4a7435` after full run
 47789580074 passed all **1,601 cases**, four complete reports, both required gates
