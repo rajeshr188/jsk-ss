@@ -1,5 +1,25 @@
 # MVP Plan
 
+## Return-to-project execution order — 7 December 2026
+
+Read-only host/repository/product checks are recorded in STATUS.md. The application
+and scheduled jobs are healthy; PR #83's complete CI has passed but it is unmerged.
+
+1. Obtain the separately required #83 merge approval, reconcile reviewed source,
+   and verify the resulting main CI/image. Do not redeploy merely to record a merge.
+2. Reconcile/review owner plan details (#80), then its dependent registration-expiry
+   work (#81), preserving current SES/single-host code and newer evidence. Validate
+   the integrated head before a separately approved application-only release.
+3. Review existing saved offer drafts one at a time; do not regenerate them or
+   publish all four automatically. Keep legacy-plan retirement a separate audited
+   decision preserving existing agreements. New benefit formulas remain conditional.
+4. Continue mobile store/readiness and operational follow-ups separately. Revisit
+   the elapsed 23 November managed-cluster/manual-monitoring review; neither old
+   elapsed dates nor the blocked goal authorize deletion or automatic completion.
+
+No new feature, financial write, application deployment or hosted run was performed
+by this checkpoint. Preserve the seven dirty-root edits; use clean current worktrees.
+
 ## Consolidated release workflow review — 17 November 2026
 
 Source review branch `agent/lean-release-workflow` combines the retained

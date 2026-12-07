@@ -2,6 +2,47 @@
 
 ## Current milestone
 
+**7 December 2026 — return-to-project checkpoint (read-only production review).**
+Production still runs `a41e727` on the single-host app/PostgreSQL/Caddy profile.
+All three containers are running, web/PostgreSQL healthy, with unchanged November
+start times and no container OOM flag. Apex/www live/ready pass after normal redirects;
+all six financial-exception counters are zero. Root disk is 40% used (about 14 GiB
+available); available RAM is 421 MiB. No restart, deployment, customer mutation,
+backup trigger, provider message or payment call was performed for this review.
+
+Encrypted R2 repository status is healthy: 16 retained sets, oldest completed
+22 November 02:00:50 IST, latest differential **7 December 02:00:41 IST**, latest
+full **6 December 02:00:47 IST**. Latest full/diff/archive/monitor/reminder/checkout
+services report success; all six timers have future runs. These are current
+backup/job observations, not a new restore drill or proof of external alert receipt.
+The temporary manual-review reassessment and managed-cluster review dates from
+23 November have passed. Current managed-cluster status/deletion was not inspected.
+
+GitHub main remains `8f451e6`; PR #83 remains open at `afd070d`, with the complete
+1,550-test CI successful. No Actions run is in progress or queued. PRs #79 (offer
+evidence), #80 (owner plan details) and #81 (audited stale-registration expiry)
+also remain open. Review/reconcile #83 first, then #80 and dependent #81; preserve
+current source/evidence and revalidate the resulting integration rather than
+assuming old green runs validate a new combined head. Merge approval is pending;
+no new hosted run was launched by this checkpoint.
+
+Actual production offers: the configured **Monthly Gold Savings (22K)** is active
+and publicly listed. **Flexible Gold Savings (22K)**, **Monthly Gold Savings (22K)
+- Choose Your Amount**, **Jewellery Purchase Savings** and **Flexible Silver Savings**
+remain inactive/unlisted drafts. The two legacy offers are still active/listed;
+their retirement was not performed. There are 15 agreements. Public registration,
+enrolment requests, configured plans, PWA and Android asset links are enabled.
+Aggregate registration states: one awaiting owner approval, three pending email
+verification, ten approved. Aggregate deletion states: one contained, one awaiting
+settlement, one completed with retention; none is automatically closed or erased.
+
+The tracked FW-PROD-010 goal is **blocked**, with the permanent managed-cluster
+deletion step still outstanding; it is not a running background task. Migration,
+recovery and the accepted cleanup/retention work remain completed. Local root is
+still the old `agent/plan-agreement-governance` checkout with seven preserved edits;
+current evidence lives in the separate `docs/single-host-operations-20261117`
+worktree. Do not build new product work on that stale dirty root.
+
 **17 November 2026 — full CI passed; production cleanup and retention accepted.**
 Owner approved public publication of `afd070d` and its required source/evidence
 history, updating existing PR #83 and marking it ready. The push fast-forwarded

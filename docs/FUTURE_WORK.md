@@ -1,5 +1,16 @@
 # Future Work Register
 
+7 December restart checkpoint: production health, encrypted backup repository,
+scheduled jobs and financial-exception checks pass; full evidence is in STATUS.md.
+PR #83 remains unmerged with complete CI passed, followed by pending #80/#81 product
+work. No CI run is running or queued. Four additional configured offers already
+exist as unpublished drafts; the two legacy offers remain public. Review existing
+work before starting another feature. The FW-PROD-010 goal remains blocked on its
+separately approved managed-cluster deletion step; the 23 November review and
+temporary manual-monitoring reassessment need follow-up, not automatic completion.
+The historical capability/phase descriptions below are dated evidence, not fresh
+claims that previously accepted builder workflows must be implemented again.
+
 17 November acceptance update: PR #83 is published/ready and full run 44034765632
 passed on `afd070d`: all 1,550 tests, four shards, exact inventory and required
 checks pass. Main merge and application release remain separately pending.
