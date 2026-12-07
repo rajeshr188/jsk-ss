@@ -2,6 +2,37 @@
 
 ## Current milestone
 
+**7 December 2026 — #84 merged; image-publication integration follow-up.**
+PR #84 merged at `3ccab9843ce9132c9fc7e6784a60cf619a4a7435` after full run
+47789580074 passed all **1,601 cases**, four complete reports, both required gates
+and the image scan. Independent receipt/commit lookup confirms tested merge
+`bdd82f7`, tree `533bb052d5a8dbda1f41f6d08e5287791b0f645f`, base `6e08a86`, head
+`1ac4772`; the Node checkout behavior case ran and passed. Root main is fast-forwarded
+and clean. #79/#80 are merged; #81 was closed as superseded only after its exact
+head was verified as a main ancestor. No source history was discarded.
+
+Main run 47793130423 successfully reused that receipt: checks/tests were skipped
+and `django` passed. However, implicit success conditions also skipped the image
+publisher through skipped dependencies. Its green overall result is **not** image
+publication acceptance; no candidate digest or production deployment is claimed.
+Follow-up `agent/ci-publication-gate` explicitly handles skipped ancestors while
+requiring scope/validation success, and adds an independent main publication gate
+that fails when a runtime image build/scan/publication is missing.
+
+Targeted follow-up verification: **23 direct tests (2.515s), 34 network-disabled
+Linux tests (0.182s), no skips**, workflow lint and full discovery of **1,605 cases**.
+Timing hints now use only the verified green run's 244 classes; projected work for
+its prior inventory is about 678.33s per shard, not a new measured result. Current
+discovery assigns 394/371/411/429 cases with all transaction/migration classes intact.
+Publish one follow-up head, then require full CI and actual main image publication.
+
+Local diagnostic qualification remains explicit: source read-only mounts caused
+six media errors; affected classes pass with writable ephemeral media (14 tests in
+6.706s and four in 0.333s). The remaining duplicate local shard was intentionally
+stopped after its exact hosted counterpart passed; no green local full-run receipt
+was fabricated. All disposable test databases/networks were removed. Production
+remains on `a41e727`; cleanup units and the new application migration are not deployed.
+
 **7 December 2026 — second timeout diagnosed; complete local verification first.**
 Combined PR #84 head `feed242`, run 47764461114, passed checks and shards 0/1/2
 but shard 3 again reached the explicit one-hour limit. Required `django` refused

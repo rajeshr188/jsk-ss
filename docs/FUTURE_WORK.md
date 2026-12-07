@@ -1,5 +1,15 @@
 # Future Work Register
 
+7 December latest acceptance: #84 is merged at `3ccab98` with all 1,601 hosted
+tests and required gates passed. Main actually reused the exact-tree receipt, but
+the publisher was unexpectedly skipped. **FW-CI-002 remains in integration
+acceptance**, not complete: explicit status conditions and an independently tested
+publication gate are ready on `agent/ci-publication-gate`; a single full follow-up
+and actual main image build/scan/digest are required. Refreshed timing hints use
+only the complete successful run; do not start a separate profiling-only CI cycle.
+No application/host-unit deployment occurred. #81 is closed as superseded, its
+exact head verified in main. All prior failed/interrupted local evidence remains.
+
 7 December latest: combined #84 run 47764461114 timed out again on shard 3; no
 merge occurred. Local diagnosis found repeated JIT cost in closure-history joins.
 CI-only JIT-off/safety checks and verbose case output are prepared; complete fresh

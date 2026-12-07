@@ -73,6 +73,24 @@ def require_validation(*, scope_result, mode, checks_result, tests_result,
     raise ValueError("Full validation is required: finish local work and mark a draft ready for review.")
 
 
+def require_publication(*, scope_result, mode, validation_result, publication_result,
+                        event, ref, publish_requested=False):
+    """A green runtime main release requires a successful build/scan/publication."""
+    if (scope_result != 'success' or validation_result != 'success'
+            or mode not in {'docs', 'full'} or ref != 'refs/heads/main'
+            or event not in {'push', 'workflow_dispatch'}
+            or type(publish_requested) is not bool):
+        raise ValueError('Main publication requires successful, recognized validation context.')
+    expected = mode == 'full' and (event == 'push' or publish_requested)
+    if expected:
+        if publication_result != 'success':
+            raise ValueError('Runtime main validation passed but image build/scan/publication did not.')
+        return 'Runtime main image build, scan and publication passed.'
+    if publication_result != 'skipped':
+        raise ValueError('Validation-only execution must not publish a production image.')
+    return 'Validation-only execution passed; no production image publication expected.'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -82,7 +100,14 @@ def main():
     scope.add_argument("--event", required=True)
     scope.add_argument("--output", required=True)
     commands.add_parser("gate")
+    commands.add_parser("publication")
     args = parser.parse_args()
+    if args.command == 'publication':
+        print(require_publication(scope_result=os.environ['SCOPE_RESULT'],
+            mode=os.environ['VALIDATION_MODE'], validation_result=os.environ['VALIDATION_RESULT'],
+            publication_result=os.environ['PUBLICATION_RESULT'], event=os.environ['GITHUB_EVENT_NAME'],
+            ref=os.environ['GITHUB_REF'], publish_requested=os.environ.get('PUBLISH_REQUESTED') == 'true'))
+        return
     if args.command == "gate":
         print(require_validation(scope_result=os.environ["SCOPE_RESULT"],
             mode=os.environ["VALIDATION_MODE"], checks_result=os.environ["CHECKS_RESULT"],

@@ -2,8 +2,10 @@
 
 Date: 7 December 2026
 
-Status: Proposed; implemented locally for review. Activation requires the normal
-approved PR validation and protected-main merge. No branch protection is weakened.
+Status: Decision accepted through protected PR #84; rollout acceptance in progress.
+The full PR pass and actual main proof reuse are observed. The image-publication
+dependency correction still requires normal PR/main verification. No branch
+protection is weakened.
 
 ## Context
 
@@ -38,6 +40,11 @@ push with the duplicate checks/tests jobs skipped. It cannot approve a PR.
 
 Main always builds and scans its actual production image before recording its
 immutable digest. A PR binary is never promoted with production credentials.
+Image jobs explicitly handle skipped ancestors while requiring successful scope
+and validation; `always()` is not permission to publish failed validation. A final
+main publication gate rejects a missing/skipped/failed runtime publisher, while
+recognizing intentional docs/manual validation-only runs. This addresses observed
+run 47793130423, whose successful proof reuse also implicitly skipped its publisher.
 This decision changes source-validation reuse, not production migration, backup,
 health, financial reconciliation or deployment-approval requirements.
 

@@ -43,7 +43,7 @@ Use PostgreSQL for tests and keep SMTP/payment calls isolated from real customer
 
 ## Verify and save changes
 
-The CI-efficiency candidate in ADR-0019 is local until reviewed and merged. For
+CI changes in ADR-0019 require normal protected review and hosted acceptance. For
 minimum churn, keep related edits local, run affected tests, then use a draft PR
 while work is incomplete. Mark it ready only for the final reviewed head. Before
 another substantial revision, return it to draft; do not repeatedly push evidence
@@ -77,10 +77,11 @@ validated main image/digest, then an approved serialized release window. An ordi
 app release does not switch the server checkout or upgrade PostgreSQL. Use the
 read-only app-release comparison and the active runbook; proposed retention examples
 do not change protected production configuration by themselves.
-Budget the subsequent main validation/publication run too. Until ADR-0019 is
-accepted and verified, the current workflow repeats full validation on main.
-After activation, only a proof-backed identical tree avoids the duplicate suite;
-main image build/scan and all deployment checks still apply.
+Budget the subsequent main publication and conservative full-validation fallback.
+Only a fresh proof-backed identical tree can avoid the duplicate suite; actual
+main image build/scan/publication and all deployment checks still apply. Check
+STATUS for observed rollout acceptance; a green validation-only run is not a
+deployable image. Keep profiling updates in a necessary runtime/CI change batch.
 
 ## Keep the workspace tidy
 

@@ -278,7 +278,8 @@ jobs:
 
   container:
     needs: [scope, django]
-    if: ${{ needs.django.result == 'success' && (github.ref != 'refs/heads/main' || (github.event_name != 'push' && inputs.publish_image != true)) }}
+    # Explicit status function avoids transitive skip propagation after reuse/docs.
+    if: ${{ always() && needs.scope.result == 'success' && needs.django.result == 'success' && (github.ref != 'refs/heads/main' || (github.event_name != 'push' && inputs.publish_image != true)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -324,7 +325,7 @@ jobs:
           format: table
 
   publish-container:
-    if: ${{ github.ref == 'refs/heads/main' && needs.scope.outputs.mode == 'full' && (github.event_name == 'push' || inputs.publish_image == true) }}
+    if: ${{ always() && needs.scope.result == 'success' && needs.django.result == 'success' && github.ref == 'refs/heads/main' && needs.scope.outputs.mode == 'full' && (github.event_name == 'push' || inputs.publish_image == true) }}
     needs: [scope, django]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -388,3 +389,21 @@ jobs:
             echo "- Deploy digest: \`${IMAGE_REPOSITORY}@${IMAGE_DIGEST}\`"
             echo "- Critical vulnerability gate: passed"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  publication:
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    needs: [scope, django, publish-container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require the expected main image publication result
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          VALIDATION_MODE: ${{ needs.scope.outputs.mode }}
+          VALIDATION_RESULT: ${{ needs.django.result }}
+          PUBLICATION_RESULT: ${{ needs.publish-container.result }}
+          PUBLISH_REQUESTED: ${{ inputs.publish_image }}
+        run: python -m django_project.ci_scope publication
