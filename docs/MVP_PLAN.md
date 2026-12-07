@@ -1,5 +1,22 @@
 # MVP Plan
 
+## Current combined validation — 7 December 2026
+
+Original PR #84 CI failed solely because shard 3 hit the confirmed 60-minute job
+limit; complete validation remains required. Owner approved proceeding with one
+final hosted validation. Combine #84 source and the local CI-efficiency candidate
+in the existing PR, run final local checks, then publish one head/one full run.
+Do not merge the incomplete head, increase the timeout, narrow the suite, or start
+a competing optimization PR. After green full inventory/gates, the approved merge
+can exercise exact-tree main reuse and actual image publication. Application and
+host-operations installation remain separate from source validation/merge.
+
+- [x] Combine full #84 ancestry with CI efficiency; final 114 affected tests,
+  19 direct Git/policy tests, checks/drift/lint pass; discover all 1,601 cases.
+- [ ] Publish one final combined head to existing #84; require full hosted pass.
+- [ ] Merge the exact accepted head and verify guarded main reuse plus actual
+  main image build/scan. Keep production deployment/host-unit acceptance separate.
+
 ## CI efficiency priority — 7 December 2026
 
 Owner requested minimum-cost development/release cycles. A separate local

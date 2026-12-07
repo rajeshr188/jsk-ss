@@ -2,7 +2,32 @@
 
 ## Current milestone
 
-**7 December 2026 — CI efficiency candidate; no new hosted run.**
+**7 December 2026 — one combined PR #84 validation after a confirmed timeout.**
+Owner approved proceeding with the single final hosted validation. The original
+#84 run 47754207964 failed: shard 3 exceeded GitHub's 1h job limit (05:09:48–06:10:04
+UTC); the other three shards, checks and image scan passed. Required `django`
+correctly refused incomplete execution. No failed/partial head was merged.
+
+To avoid a second competing PR/release cycle, `agent/ci-efficiency` now retains the
+complete #84 owner-workflow/disk-safeguard/history source and the tested CI efficiency
+changes. The same existing PR will receive this combined head once final local
+checks pass. Normal 60-minute limits remain; no financial, migration or concurrency
+test is removed. Duration-based whole-class placement addresses the observed
+imbalance, while identical-tree main reuse remains conditional on complete fresh
+evidence. Prior local-preparation notes below describe earlier checkpoints.
+Production remains on `a41e727`; no app or host-unit deployment is performed here.
+
+Final combined local verification: 114 affected PostgreSQL/Linux tests pass in
+14.333s (one real-Git case skipped in the minimal image, separately verified on
+Windows); all 19 direct Git/policy/profile tests pass in 1.746s. Django checks,
+migration drift, actionlint 1.7.12 and whole-diff whitespace checks pass. Complete
+discovery is **1,601 cases**, assigned as 2/513/511/575 using measured whole-class
+durations. The two-case shard contains the measured heaviest class; unequal case
+counts are intentional. Discovery is not full-suite execution. Disposable local
+containers/networks were removed. Publish this combined head once to existing
+PR #84 and require its complete hosted pass before merging.
+
+**Earlier preparation — CI efficiency candidate before #84 timeout recovery.**
 On separate local branch `agent/ci-efficiency`, the owner-requested optimization
 adds guarded reuse of fresh complete PR validation for an identical two-parent
 main merge (ADR-0019), with full fallback and main image build/scan preserved.

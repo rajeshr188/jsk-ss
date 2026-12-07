@@ -1,5 +1,25 @@
 # Testing
 
+## PR #84 timeout and combined recovery — 7 December 2026
+
+Run 47754207964: scope/checks/image and shards 0/1/2 passed; shard 3 was cancelled
+after 60m16s. GitHub annotation explicitly reports maximum execution time 1h0m0s,
+and no complete shard-3 report was produced. Required `django` failed as intended.
+This is not complete-suite acceptance and was not merged. The combined local head
+preserves all #84 source plus the measured CI optimization for one owner-approved
+hosted rerun. Only dated Markdown conflicted; no financial/application-code conflict
+was resolved by dropping source or changing a guard. Keep the original run/logs.
+
+Final combined regression: **114 tests pass in 14.333s**, one Git-only case skipped
+in the production image and independently covered by **19 passing direct tests
+in 1.746s** on Windows. Coverage includes owner plan detail/handbook, audited
+registration expiry, retirement, housekeeping locks/file semantics, backup/release
+guards and CI inventory/reuse. Django checks, migration drift, actionlint 1.7.12
+and complete whitespace checks pass. Full discovery finds **1,601 tests**, assigned
+2/513/511/575 by whole-class duration (not equal case count). No real customer
+messages, provider calls or production database access. Isolated PostgreSQL 18.6
+containers/networks were removed. Hosted full execution remains required.
+
 ## CI efficiency preparation — 7 December 2026
 
 Live metadata is public; current standard Ubuntu compute is free under GitHub's

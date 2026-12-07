@@ -1,5 +1,14 @@
 # Future Work Register
 
+7 December continuation: original #84 hit the confirmed 60-minute shard timeout.
+The owner-approved single final validation will use the combined existing #84
+source plus CI efficiency, not a competing PR or an incomplete merge. Full coverage,
+financial/migration/concurrency checks and normal timeouts remain required. Earlier
+separate-candidate/release-order notes below are superseded by this recovery order.
+Combined local acceptance passes: 114 affected cases, 19 direct policy/Git cases,
+checks/drift/lint and all 1,601 discovered identities. Hosted execution and first
+proof-backed main promotion remain pending; local discovery is not a release pass.
+
 7 December **FW-CI-002** follow-up is implemented locally on `agent/ci-efficiency`:
 ADR-0019 whole-tree validation reuse/fallback, measured whole-class placement,
 failed-revision cancellation, post-test builds, bounded reports and main-only
