@@ -112,6 +112,16 @@ class WorkflowRefinementTests(TestCase):
         posted = self.client.post(reverse('customer_registration_reject', args=[selected.pk]), {'reason': 'Synthetic rejection review', 'return_to': destination})
         self.assertRedirects(posted, destination, fetch_redirect_response=False)
 
+    def test_today_prioritizes_actionable_application_and_inbox_folds_unused_filters(self):
+        self.registration(1)
+        today = self.client.get(reverse("schemes:owner_today"))
+        self.assertContains(today, 'id="today-applications"')
+        self.assertNotContains(today, 'id="today-financial"')
+        self.assertContains(today, "Financial exceptions (0)")
+        inbox = reverse("schemes:owner_applications")
+        self.assertContains(self.client.get(inbox), '<details class="mb-3">')
+        self.assertContains(self.client.get(inbox, {"q": "Applicant"}), '<details class="mb-3" open>')
+
     def test_fragments_keep_authorization_private_cache_and_full_page_fallback(self):
         url = reverse('schemes:customer_list')
         normal = self.client.get(url, {'q': self.customer.email})

@@ -39,6 +39,7 @@
     <p class="text-muted">Publication creates a new immutable record. It never edits an earlier rate.</p>
     <form method="post" class="card form-card" novalidate data-rate-publication>
       {% csrf_token %}
+      {% if return_to %}<input type="hidden" name="return_to" value="{{ return_to }}">{% endif %}
       {{ form|crispy }}
       <div class="card shadow-none mb-3" id="rate-comparison"><div class="card-body small">
         <dl class="row mb-0">

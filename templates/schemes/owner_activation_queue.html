@@ -5,4 +5,24 @@
 <div class="page-header"><div><p class="page-eyebrow">Owner workspace</p><h1>Login setup recovery</h1><p class="page-subtitle">Latest eligible invitations needing delivery or expiry recovery. Replacement remains owner-issued; financial agreements are unchanged.</p></div></div>
 {% include 'schemes/includes/activation_items.html' %}
 {% include 'schemes/includes/pagination.html' %}
+{% if customer_google_login_enabled %}
+<section class="mt-5" id="google-followups" aria-labelledby="google-followups-heading">
+  <h2 id="google-followups-heading" class="h4">Google sign-in follow-up</h2>
+  <p>These customers have signed in and have an open agreement. After you offer help, record the follow-up here. A customer who still hasn’t connected Google returns to this list in 14 days.</p>
+  <div class="list-group">
+    {% for login in google_page %}
+    <div class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <a href="{% url 'schemes:customer_detail' login.customer_profile.pk %}?section=access">{{ login.customer_profile.full_name }}</a>
+      <form method="post" action="{% url 'schemes:owner_google_signin_followup' login.customer_profile.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-dark" type="submit">Record follow-up</button>
+      </form>
+    </div>
+    {% empty %}
+    <div class="list-group-item text-secondary">No Google sign-in follow-ups due.</div>
+    {% endfor %}
+  </div>
+  {% include 'schemes/includes/pagination.html' with page_obj=google_page page_param='google_page' %}
+</section>
+{% endif %}
 {% endblock %}

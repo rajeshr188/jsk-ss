@@ -700,16 +700,29 @@ def get_pending_enrolment_request_count():
     ).count()
 
 
+def _applicable_scheme_rates(at):
+    return SchemeRate.objects.filter(effective_from__lte=at or timezone.now()).order_by(
+        "-effective_from", "-published_at", "-pk"
+    )
+
+
 def get_current_scheme_rate(metal_grade, at=None):
     at = at or timezone.now()
     grade_id = getattr(metal_grade, "pk", None)
     if grade_id is None:
         grade_id = MetalGrade.objects.only("pk").get(code=metal_grade).pk
     return (
-        SchemeRate.objects.filter(metal_grade_id=grade_id, effective_from__lte=at)
+        _applicable_scheme_rates(at).filter(metal_grade_id=grade_id)
         .select_related("published_by", "metal_grade")
-        .order_by("-effective_from", "-published_at", "-pk")
         .first()
+    )
+
+
+def get_scheme_rate_ticker():
+    latest = _applicable_scheme_rates(None).filter(metal_grade_id=OuterRef("pk"))
+    return MetalGrade.objects.annotate(
+        current_rate_per_gram=Subquery(latest.values("rate_per_gram")[:1]),
+        current_rate_effective_from=Subquery(latest.values("effective_from")[:1]),
     )
 
 

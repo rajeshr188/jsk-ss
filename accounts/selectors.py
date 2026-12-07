@@ -1,10 +1,11 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialToken
-from django.db.models import Count, Q, OuterRef, Subquery
+from django.conf import settings
+from django.db.models import Count, Exists, Q, OuterRef, Subquery
 from django.utils import timezone
 
 from schemes.payment_refund_selectors import unresolved_payment_events
@@ -13,6 +14,7 @@ from .models import (
     CustomerAccountDeletionRequest,
     CustomerInvitation,
     CustomerRegistration,
+    CustomUser,
 )
 
 
@@ -34,6 +36,29 @@ def get_activation_attention():
         Q(recovery_requested_at__isnull=False) | Q(expires_at__lte=timezone.now())
         | Q(delivery_failed_at__isnull=False) | Q(email_sent_at__isnull=True),
     ).select_related("user__customer_profile").order_by("created_at", "pk")
+
+
+def google_signin_candidates():
+    """Customers who have signed in, hold an open agreement, and can connect Google."""
+    from schemes.models import SchemeAccount
+
+    if not settings.CUSTOMER_GOOGLE_LOGIN_ENABLED:
+        return CustomUser.objects.none()
+    verified = EmailAddress.objects.filter(user_id=OuterRef("pk"), verified=True, email__iexact=OuterRef("email"))
+    linked = SocialAccount.objects.filter(user_id=OuterRef("pk"), provider="google")
+    agreements = SchemeAccount.objects.filter(customer__user_id=OuterRef("pk")).exclude(
+        status__in=[SchemeAccount.Status.CANCELLED, SchemeAccount.Status.REDEEMED])
+    return CustomUser.objects.filter(
+        is_active=True, role=CustomUser.Role.CUSTOMER, is_staff=False, is_superuser=False,
+        privacy_erased_at__isnull=True, last_login__isnull=False,
+    ).exclude(email="").exclude(password__startswith="!").filter(Exists(verified), Exists(agreements), ~Exists(linked))
+
+
+def google_signin_followups_due(*, at=None):
+    cutoff = (at or timezone.now()) - timedelta(days=14)
+    return google_signin_candidates().filter(
+        Q(google_signin_followup__isnull=True) | Q(google_signin_followup__recorded_at__lte=cutoff)
+    )
 
 
 @dataclass(frozen=True)

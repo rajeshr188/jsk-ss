@@ -298,6 +298,27 @@ history; CI/review/deployment are still required. Existing legacy plans remain
 active pending an explicit replacement/cutover decision; retirement will not migrate
 or close their agreements. This work adds no benefit formula or financial workflow.
 
+**Proposed onboarding pilot — email-verified self-service login.** Public intake
+currently creates an application. A first-time plan applicant verifies their
+email and confirms details, then waits for coordinated owner approval and a
+password-setup invitation. The proposed separation gives the person a login after
+email verification. Return them to their chosen offer, where they can supply any
+showroom details, confirm the current published terms, submit a request and track it.
+Use the existing authenticated agreement-review workflow where possible. The owner
+reviews the customer and offer, and only that approval creates the agreement.
+Payment remains subject to the approved agreement and normal payment controls.
+
+Start with email and password. Keep the existing customer sign-in, invitation
+and recovery paths and retain private, bounded verification, rate limits and
+case-insensitive identity checks. Clear duplicate, invited, inactive, erased or
+privileged-account cases through the existing recovery or review route. Preserve
+pending applications on the existing workflow. Keep Google as an explicitly
+linked login credential during the pilot. Evaluate Google-first signup separately
+once first-time identity binding and duplicate handling have been exercised.
+Pilot with one published offer behind a separate switch. Compare verification-to-
+request completion, time to first request, owner review steps and support requests
+before widening access. This proposal makes no change to owner approval rules.
+
 **Current product step - 30 October 2026:** owner authorized preparing one new
 offer after accepting the deployed presentation. **Plan 4 / FLEX22K-ANYTIME** and
 configuration **2/v1** now exist in production, inactive/unlisted and without a

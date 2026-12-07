@@ -126,7 +126,7 @@
   [data-bs-theme="dark"] .workspace-sidebar { background: var(--jsk-surface) !important; }
   [data-bs-theme="dark"] :is(.workspace-nav-link, .customer-tabs a, .application-steps [aria-current]) { color: var(--jsk-ink); }
   [data-bs-theme="dark"] :is(.workspace-nav-heading, .application-step--complete > .small) { color: var(--jsk-muted); }
-  [data-bs-theme="dark"] :is(.workspace-nav-link:hover, .workspace-nav-link.active, .customer-tabs a[aria-current]) { color: var(--jsk-ink); background: #49372b; }
+  [data-bs-theme="dark"] :is(.workspace-nav-link:hover, .workspace-nav-link[aria-current], .customer-tabs a[aria-current]) { color: var(--jsk-ink); background: #49372b; }
   [data-bs-theme="dark"] .customer-tabs a { border-color: var(--jsk-border); }
   [data-bs-theme="dark"] .application-step--current { border-bottom-color: var(--jsk-gold-deep); }
 }

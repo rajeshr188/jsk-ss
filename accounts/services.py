@@ -27,6 +27,7 @@ from .models import (
     CustomerInvitation,
     CustomerRegistration,
     CustomerRegistrationAttempt,
+    GoogleSignInFollowUp,
 )
 
 
@@ -518,6 +519,51 @@ def issue_customer_invitation(*, user, created_by):
     invitation.full_clean()
     invitation.save()
     return invitation, raw_token
+
+
+@transaction.atomic
+def dismiss_expired_invitation(*, invitation_id, actor, reason):
+    from .selectors import get_activation_attention
+
+    users = get_user_model().objects
+    if not users.filter(pk=actor.pk, is_active=True).filter(Q(is_superuser=True) | Q(role="OWNER")).exists():
+        raise ValidationError("Only an active owner can dismiss a login setup.")
+    reason = reason.strip()
+    if not reason or len(reason) > 300:
+        raise ValidationError("Enter a reason of no more than 300 characters.")
+    user_id = CustomerInvitation.objects.filter(pk=invitation_id).values_list("user_id", flat=True).first()
+    if user_id is None:
+        raise InvalidCustomerInvitation("This invitation is no longer available.")
+    users.select_for_update().get(pk=user_id)  # Serialize with replacement and acceptance.
+    invitation = CustomerInvitation.objects.select_for_update().get(pk=invitation_id)
+    if invitation.dismissal_reason:
+        return False
+    now = timezone.now()
+    if invitation.expires_at > now or not get_activation_attention().filter(pk=invitation.pk).exists():
+        raise InvalidCustomerInvitation("Only the latest expired setup awaiting attention can be dismissed.")
+    invitation.revoked_at = now
+    invitation.dismissed_by = actor
+    invitation.dismissed_by_label = _actor_label(actor)
+    invitation.dismissal_reason = reason
+    invitation.save(update_fields=["revoked_at", "dismissed_by", "dismissed_by_label", "dismissal_reason"])
+    return True
+
+
+@transaction.atomic
+def record_google_signin_followup(*, user_id, actor):
+    from .selectors import google_signin_followups_due
+
+    users = get_user_model().objects
+    if not users.filter(pk=actor.pk, is_active=True).filter(Q(is_superuser=True) | Q(role="OWNER")).exists():
+        raise ValidationError("Only an active owner can record a follow-up.")
+    users.select_for_update().get(pk=user_id)
+    now = timezone.now()
+    if not google_signin_followups_due(at=now).filter(pk=user_id).exists():
+        return False
+    GoogleSignInFollowUp.objects.update_or_create(
+        user_id=user_id, defaults={"recorded_at": now, "recorded_by": actor},
+    )
+    return True
 
 
 def send_customer_invitation(*, invitation, raw_token, setup_url):

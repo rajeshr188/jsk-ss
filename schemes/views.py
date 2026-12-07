@@ -19,13 +19,17 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.vary import vary_on_cookie
 
-from accounts.models import CustomUser
-from accounts.services import issue_customer_invitation, send_customer_invitation
+from accounts.models import CustomerInvitation, CustomUser
+from accounts.services import (
+    dismiss_expired_invitation, issue_customer_invitation, record_google_signin_followup,
+    send_customer_invitation,
+)
 
 from .enrolment_notifications import (
     send_enrolment_request_decision,
@@ -33,6 +37,7 @@ from .enrolment_notifications import (
 )
 from .forms import (
     AuditReasonForm,
+    DismissLoginSetupForm,
     ContributionForm,
     RazorpayContributionForm,
     CustomerCreateForm,
@@ -223,9 +228,55 @@ def owner_today(request):
 @require_GET
 @never_cache
 def owner_activation_queue(request):
-    from accounts.selectors import get_activation_attention
+    from accounts.selectors import get_activation_attention, google_signin_followups_due
     page = Paginator(get_activation_attention(), 25).get_page(request.GET.get("page"))
-    return render(request, "schemes/owner_activation_queue.html", {"activations": page.object_list, "page_obj": page})
+    google = google_signin_followups_due().select_related("customer_profile").order_by("last_login", "pk")
+    google_page = Paginator(google, 25).get_page(request.GET.get("google_page"))
+    return render(request, "schemes/owner_activation_queue.html", {
+        "activations": page.object_list, "page_obj": page, "google_page": google_page,
+    })
+
+
+@owner_required
+@require_http_methods(["GET", "POST"])
+@never_cache
+def owner_dismiss_login_setup(request, invitation_id):
+    from accounts.selectors import get_activation_attention
+
+    if request.method == "GET":
+        invitation = get_object_or_404(get_activation_attention(), pk=invitation_id, expires_at__lte=timezone.now())
+    else:
+        invitation = get_object_or_404(CustomerInvitation.objects.select_related("user__customer_profile"),
+                                       pk=invitation_id, user__customer_profile__isnull=False)
+    form = DismissLoginSetupForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            dismiss_expired_invitation(invitation_id=invitation.pk, actor=request.user, reason=form.cleaned_data["reason"])
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, "Expired setup dismissed.")
+            return redirect("schemes:owner_activation_queue")
+    return render(request, "schemes/owner_dismiss_login_setup.html", {"invitation": invitation, "form": form})
+
+
+@owner_required
+@require_POST
+@never_cache
+def owner_google_signin_followup(request, customer_id):
+    if not settings.CUSTOMER_GOOGLE_LOGIN_ENABLED:
+        raise Http404
+    customer = get_object_or_404(Customer, pk=customer_id)
+    try:
+        recorded = record_google_signin_followup(user_id=customer.user_id, actor=request.user)
+    except ValidationError as error:
+        messages.error(request, " ".join(error.messages))
+        recorded = None
+    if recorded:
+        messages.success(request, "Follow-up recorded. If Google is still unconnected, this customer returns to the list in 14 days.")
+    elif recorded is False:
+        messages.info(request, "This customer does not currently need a Google sign-in follow-up.")
+    return redirect(reverse("schemes:owner_activation_queue") + "#google-followups")
 
 
 def _owner_customer_filter(request):
@@ -318,37 +369,41 @@ def payment_operations(request):
 
 
 @owner_required
+@require_http_methods(["GET", "POST"])
+@never_cache
 def scheme_rates(request):
     current_rates = get_current_scheme_rates()
     metal_grades = list(MetalGrade.objects.all())
-    if request.method == "POST":
-        selected_grade = MetalGrade.objects.filter(
-            pk=request.POST.get("metal_grade")
-        ).first()
-    else:
-        selected_grade = MetalGrade.objects.filter(
-            code=request.GET.get("grade", MetalGrade.GOLD_22K_916)
-        ).first()
-    if selected_grade is None:
-        selected_grade = MetalGrade.objects.get(code=MetalGrade.GOLD_22K_916)
+    grades_by_code = {grade.code: grade for grade in metal_grades}
+    selected_grade = grades_by_code.get(request.GET.get("grade")) or grades_by_code.get(MetalGrade.GOLD_22K_916)
+    return_to = request.POST.get("return_to", "")
+    if not (len(return_to) <= 1200 and return_to.startswith("/")
+            and url_has_allowed_host_and_scheme(return_to, allowed_hosts=set())):
+        return_to = ""
     form = SchemeRatePublishForm(
-        request.POST or None,
+        request.POST if request.method == "POST" else None,
         current_rates=current_rates,
         initial={"metal_grade": selected_grade},
     )
     if request.method == "POST" and form.is_valid():
-        scheme_rate = publish_scheme_rate(
-            metal_grade=form.cleaned_data["metal_grade"],
-            rate_per_gram=form.cleaned_data["rate_per_gram"],
-            notes=form.cleaned_data["notes"],
-            published_by=request.user,
-        )
-        messages.success(
-            request,
-            f"Published {scheme_rate.metal_grade.display_name} Scheme Rate at "
-            f"₹{scheme_rate.rate_per_gram:.4f}/g.",
-        )
-        return redirect("schemes:scheme_rates")
+        try:
+            scheme_rate = publish_scheme_rate(
+                metal_grade=form.cleaned_data["metal_grade"],
+                rate_per_gram=form.cleaned_data["rate_per_gram"],
+                notes=form.cleaned_data["notes"],
+                published_by=request.user,
+                expected_current_rate_id=getattr(form.current_rate, "pk", None),
+            )
+        except ValidationError as error:
+            form.add_error(None, " ".join(error.messages))
+            current_rates = get_current_scheme_rates()
+        else:
+            messages.success(
+                request,
+                f"Published {scheme_rate.metal_grade.display_name} Scheme Rate at "
+                f"₹{scheme_rate.rate_per_gram:.4f}/g.",
+            )
+            return redirect(return_to or "schemes:scheme_rates")
     return render(
         request,
         "schemes/scheme_rates.html",
@@ -356,6 +411,7 @@ def scheme_rates(request):
             "current_rates": current_rates,
             "rate_history": get_scheme_rate_history(),
             "form": form,
+            "return_to": return_to,
             "grade_rates": [
                 {"grade": grade, "current_rate": current_rates.get(grade.code)}
                 for grade in metal_grades
@@ -1523,6 +1579,7 @@ def plan_edit(request, plan_id):
 def my_schemes(request, section="home"):
     from .selectors import get_customer_payment_availability, get_customer_plan_next_action, get_customer_request_progress
     from accounts.application_selectors import get_customer_plan_applications
+    from accounts.selectors import google_signin_candidates
 
     account_page = Paginator(get_customer_scheme_summary(request.user), 12).get_page(request.GET.get("page"))
     accounts = list(account_page.object_list)
@@ -1555,6 +1612,7 @@ def my_schemes(request, section="home"):
             "enrolment_requests_enabled": (
                 settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED
             ),
+            "show_google_signin_prompt": section == "home" and google_signin_candidates().filter(pk=request.user.pk).exists(),
         },
     )
 
