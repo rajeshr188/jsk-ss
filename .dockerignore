@@ -13,6 +13,7 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .uv-cache/
+.worktrees/
 *.log
 media/
 staticfiles/
@@ -33,10 +34,13 @@ docs/guides/plan-configuration/assets/*
 deploy/
 AGENTS.md
 README.md
+CONTRIBUTING.md
 docker-compose.yml
 compose.production.yml
+compose.single-host.yml
 
 # Disposable CI test inventory and profiling artifacts
 .ci-reports/
 django_project/ci_inventory.py
 django_project/ci_runner.py
+django_project/ci_scope.py

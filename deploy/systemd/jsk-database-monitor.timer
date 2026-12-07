@@ -1,0 +1,11 @@
+[Unit]
+Description=Inspect JSK database recovery readiness every two minutes
+
+[Timer]
+OnCalendar=*-*-* *:0/2:00 UTC
+RandomizedDelaySec=10s
+Persistent=true
+Unit=jsk-database-monitor.service
+
+[Install]
+WantedBy=timers.target

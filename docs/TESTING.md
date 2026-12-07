@@ -1,5 +1,806 @@
 # Testing
 
+## Consolidated CI/lean-release review — 17 November 2026
+
+Source branch `agent/lean-release-workflow` retains both infrastructure and CI-cost
+histories. Documentation conflicts preserve both sets of evidence. No main merge,
+hosted workflow, on-host build or production mutation was used for this verification.
+
+- Local scope + new read-only release-comparison guards: **10 tests pass, 0.720s**.
+  App image/release metadata may change; database/proxy images, command, volume,
+  secret path, flags/provider values, TLS and resource drift are refused. Rejected
+  protected JSON does not leak synthetic credentials. No deployment is performed.
+- Existing checksum-reviewed actionlint **v1.7.12** passes the workflow; ShellCheck
+  is unavailable locally and explicitly disabled. Required gate names, conservative
+  unknown/runtime scope, draft refusal and main-only publication remain intact.
+- Linux offline Django checks: no issues. **Nine CI inventory guards pass, 0.027s**.
+  Initial discovery finds **1,548 tests**, assigned **387/387/387/387**. No complete
+  execution or coverage claim is made from that plan-only run.
+- Synthetic internal-network PostgreSQL 18.6 run
+  `jsk-workflow-review-894f36c31b79`: **94 tests, 624.429s suite / 672.575s surrounding
+  operation**, initially **93 passed, one failure**. Modules cover configuration
+  CHECK/error/NULL/unique parity, independent fields and migration/reverse guards,
+  plan configuration, metal settlement, INR/metal replacement chains, concurrent
+  retries and all five families/both denominations/channels, plus infrastructure.
+  No production data, provider credentials, exposed ports or external messages.
+- The sole failure was `test_linux_job_wrapper_retains_command_lock_and_delivery_failures`,
+  exit **126**. A separate offline probe confirmed `/tmp` was `noexec`, so its
+  chmod-700 generated fake Docker command could not run. The corrected test-only
+  scratch mount allows execution; **all 31 infrastructure/release tests pass in
+  1.730s**, including the unchanged wrapper assertions for command/lock/delivery
+  failures and output redaction. No production tmpfs/capability/security changes.
+  This targeted rerun resolves the fixture failure; the initial full log is retained
+  as failed rather than rewritten as a green 94-test run.
+- Slowest regression cases: all-family activation **311.416s**, award/replacement
+  reuse **97.486s**, independent-policy migration/reverse **41.705s / 40.026s**.
+  These workstation numbers are not hosted/billed times or normal traffic capacity.
+  Disposable resources were label-checked and removed; other project containers
+  and all production resources were preserved.
+
+Ignored evidence: `.uv-cache/workflow-regression.{log,json}`,
+`workflow-infrastructure-recheck.log`, `workflow-checks/{checks.log,plan.json}`,
+`backup-policy-review-20261117.json`, `repository-footprint-20261117.json` and
+`server-footprint-review-20261117.json`. The latter probes are metadata-only SSH /
+pgBackRest reads. Ordinary nightly backup, repository sizes and effective retention
+are recorded in the production guide. No retention/expiry/object/image cleanup ran.
+The proposed example changes full retention to a time-based 14-day minimum; the
+active protected configuration and off-host recovery copy are unchanged count=2.
+
+Final running-baseline follow-up adds protection against on-disk provider/flag
+changes that are not yet running: the checker now requires protected `docker inspect`
+evidence for the current JSK web container and compares its image, command, release,
+memory and declared environment before assessing the candidate. Wrong/stopped
+containers, staged secrets and worker-command drift are refused. Final offline
+infrastructure run: **33 pass in 1.590s**; scope/release checks after the final
+command-drift case: **12 pass in 0.790s**. Nine inventory guards pass in 0.015s,
+Django checks remain clean, and final complete discovery/partition is **1,550**
+(**388/388/387/387**), without omissions or duplicates. This remains discovery,
+not execution of the complete release suite. Offline evidence is retained in
+`workflow-checks/final-checks.log`; the final 12-case follow-up is also in the tool
+record. No financial source changed after its larger regression run.
+
+Required before release: one budgeted complete ready-PR run and normal merged-main
+validation/publication, source/artifact provenance, operator approval and sequential
+deployment acceptance. These focused checks do not replace those release gates.
+
+## Production single-host cutover and recovery acceptance — 16 November 2026
+
+The owner explicitly approved the maintenance cutover and sensitive database/R2
+recovery data flow. Actual production evidence is protected outside Git under
+`migration-rehearsals/20261116-single-host/production-cutover`; independent recovery
+report: `production-recovery-7334837955/report.json`. No paid CI or serving-host build
+was run. Application code and all feature/provider settings were preserved.
+
+- Exact unchanged application: release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`,
+  source image `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`;
+  workstation config ID `sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+- Corrected PostgreSQL 18.6 source image
+  `jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`;
+  workstation config ID `sha256:314993b01af3fbd149388e684dc15907b9ca231d336d536e99713aa08e7f40c5`.
+  These identity representations were reconciled; no on-host rebuild occurred.
+- All writers froze at **03:49:23 IST**, intake resumed **04:07:56 IST**:
+  **18m 33s** maintenance. Final logical export: 844,401 bytes. Restored all
+  **133 tables, 1,803 constraints, 636 indexes and 117 exact sequence values**.
+  Canonical liability/read checks and eleven integrity commands passed, migration
+  plan empty. Native Linux database restart and app TLS/least privilege passed.
+- Frozen history: 14 agreements, 33 contributions, 21 allocations, no redemptions.
+  Gold 22K 3.833892g, gold 24K 0.329272g, silver zero. Legacy cash/bonus and INR
+  purchase-credit principal zero. No pending Razorpay orders. These are timestamped
+  baselines, not claims that later live counts must stay unchanged.
+- Production external volume: `jsk-postgres18-production`, system identifier
+  `7708526908057501741`. Only Caddy 80/443 published. Web/PostgreSQL/Caddy caps
+  384/256/48 MiB, no recorded container OOM, healthy public apex/www HTTPS.
+- Encrypted R2 full **`20261115-222404F`**, completed **04:02:11 IST** (487s).
+  Labels use UTC. Initial private configuration omitted bundling; corrected future
+  configuration enables 4 MiB bundles / 1 MiB limit with the same keys/path and one
+  production backup process. Successful subsequent differential took three seconds.
+- Independent R2 recovery **`jsk-production-recovery-7334837955`** pinned that full
+  set with immediate promotion. Verified system ID, every table/schema hash, exact
+  sequence values, liabilities, eleven checks, least privilege/TLS and restart.
+  Workstation database had archival off/read-only default; app helpers had internal
+  networking, no serving ports or customer/provider credentials. Physical restore
+  and promotion **106.989s** excludes surrounding work and is not whole-host RTO.
+  Owned workstation containers/volume were removed; production backups untouched.
+- A genuine one-time systemd timer fired the existing differential service at
+  **04:12:27 IST**; completed backup **`20261115-222404F_20261115-224227D`** at
+  **04:12:30 IST**. Repository status zero, AES256CBC and current system ID match.
+  Retained journal proves timer invocation; empty state after transient-unit garbage
+  collection is not acceptance evidence. Normal nightly/weekly timers remain active;
+  this does not claim that the next ordinary nightly run has happened already.
+- Original reminder and checkout services passed after cutover; existing financial
+  heartbeat requirements preserved. Database monitor passed and remains scheduled.
+  Manual mode logs `unattended_alerts=false`; failures retain nonzero status. Owner
+  checks 09:00/21:00 IST for seven days, reassessment 23 November. External backup
+  delivery and full replacement-host RTO are explicitly unproven.
+- Public R2 rendition GET/decode passed: WebP 480x360, 22,336 bytes. Response uses
+  `application/octet-stream`; the strict MIME assertion failed but Pillow fully
+  decoded the image. Record metadata correction as follow-up, not as a failed DB
+  restore. R2 media objects were not changed and pre-migration MIME was not measured.
+- Linux file-secret ownership differed from Windows rehearsal: fixed scoped host
+  ownership/read modes under root-only secret parents, then verified native init,
+  restart and application access. A transient SSH reset during the first full backup
+  did not cause a duplicate backup; process/repository state confirmed completion.
+
+Before suspension, UI selection confirmed JSK cluster 513047: one-node Nanode 1 GB,
+Chennai, PostgreSQL 18.6; catalog-only
+inventory shows `jsk_savings`, empty `defaultdb` and provider `_aiven`, with zero
+remaining app-role connections. No unrelated database rows or credentials were
+inspected. Provider backup controls are available; exact latest recovery point
+remains owner-attested (**16 November 02:00 AM IST**).
+
+The owner subsequently explicitly chose **suspension now; deletion review on
+23 November**. Cloud Manager's database list shows `postgres-jsk` **Suspended**,
+with its settings link identifying cluster 513047. Permanent deletion was not
+performed. Protected records: `managed-suspension.json`, `post-suspension-health.json`.
+After suspension, apex/www HTTPS live/ready return the same release, the app confirms
+local PostgreSQL/verified TLS, financial exceptions are zero, all three containers
+run without recorded OOM, and all six timers are active with successful job results.
+Python urllib's public health probe received HTTP 403; the runbook's curl probes
+passed without disabling certificate checks or changing access controls.
+
+An initial combined cleanup/recording command was rejected by automatic approval
+review before execution. The owner then specifically approved the exact file cleanup,
+protected recovery copy and host acceptance-record update. Eleven credential/config
+copies were removed from only the two known disposable recovery folders after
+confirming their containers/volumes absent; reports, real backups and recovery keys
+remain. The newly generated local recovery configuration initially duplicated a
+setting because of whitespace; it was normalized and strictly parsed. The active
+production configuration was untouched by this local-copy correction.
+The resulting off-host `pgbackrest-production.conf` then passed an actual read-only
+pgBackRest `info` against R2 as the non-root postgres user: repository status zero,
+current system ID and both accepted full/differential labels present. No repository
+write or database connection was used for that configuration check.
+
+Earlier rehearsal/preapproval sections below are historical evidence; their claims
+that production remained managed describe those earlier runs only.
+
+## Approved actual-source restore — 16 November 2026
+
+The owner approved a full database export to the protected directory
+`C:\Users\rajes\.config\jsk-database-backups\migration-rehearsals\20261116-single-host`
+and isolated local restore. Dumps, private archives and diagnostics stay outside
+Git; the compressed custom dump is 844,401 bytes, not an encrypted recovery backup.
+Production remained on the managed database throughout.
+
+- Source PostgreSQL 18.6 and a matching 18.6 client used verified TLS and a
+  read-only exported repeatable-read snapshot. All table hashes and canonical
+  liability totals used that same snapshot. Source transactions rolled back.
+- Exact app release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc` was copied privately.
+  Source RepoDigest is `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`;
+  its local import has config digest `sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+  Runtime configuration and RootFS layer hashes match. These are different Docker
+  identity representations of the same artifact, not different app builds.
+- Candidate PostgreSQL local config digest `sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`
+  was delivered prebuilt; source-host RepoDigest is
+  `jsk-postgres@sha256:696aba4cc462c8fd20b7a72e69943f9ea169f2023e461a89212163a7ff3148ec`.
+  Configuration/layer identity match. No on-host build or public upload occurred.
+- **jsk-migration-real-4fc2e10b21** passes clean-volume logical restore in **1.194s**,
+  all **133 table multiset hashes**, **117 sequence floors**, **1,803 constraints**,
+  **636 indexes**, liabilities and restart persistence. Source sequences were live:
+  final cutover must freeze writers and compare exact values, not just floors.
+- Logical restore rebuilt indexes under target libc 2.36, versus source 2.42.
+  Initial raw schema hashes differed for 46 constraints / eight partial indexes.
+  Every difference was equivalent rendering of constant varchar-array-to-text-array
+  coercion versus per-element text coercion. Comparison canonicalizes only that
+  exact literal-array form, preserving values/order/types and every other definition.
+  Fresh source catalog hashes matched the original snapshot hashes first; no source
+  DDL changed. No general cast removal or collation-version refresh was used.
+- Eleven read-only checks pass: Django checks, auth email integrity, financial
+  exceptions, grades, in-store cash, configurations, agreements, INR principal,
+  closures, benefit reapplications and instalment schedules. Migration plan is
+  empty. Local feature/provider flags are deliberately disabled; this proves
+  retained-data integrity, not provider readiness or feature activation.
+- Canonical totals match: 22K gold **3.833892 g**, 24K gold **0.329272 g**, silver
+  **0.000000 g**. INR purchase principal, legacy cash principal, earned/projected
+  cash bonuses are all **0.00**. Re-capture totals during the final writer freeze.
+- Internal networks only, no published ports, no mail/payment credentials, read-only
+  sessions, verified TLS and non-superuser/no-createdb/no-createrole app role.
+  Checks did not change table hashes. Owned containers/networks/volumes were cleaned.
+
+Earlier attempts exposed a metadata SQL syntax error, missing settings initialization
+and strict raw schema-rendering differences; none was accepted as success. The final
+protected report is `restore-4fc2e10b21/report.json`. The 1.194s excludes provisioning,
+export, recovery and operator time. Production cutover, fresh production R2 recovery,
+scheduled-cycle acceptance and explicit managed-cluster deletion approval remain.
+
+## Explicit manual backup operating mode — 16 November 2026
+
+The owner accepted review at **09:00/21:00 IST for seven days after migration**,
+then reassessment, including delayed detection between checks. Explicit
+`DATABASE_BACKUP_ALERT_MODE=manual` preserves nonzero job/check failures and fixed
+logs state `delivery=manual_review unattended_alerts=false`. External remains the
+default; unknown modes fail. Three added tests cover healthy/failed monitoring,
+all backup-job failures and unknown modes; **26 focused Linux tests pass**, retaining
+loopback TLS and shell locking tests. This is not external alert receipt. Automated
+encrypted backup/WAL and independent recovery remain required; existing financial
+heartbeats remain separate. No paid hosted CI was run.
+
+Final focused rerun passes **26 tests in 2.567s** under Linux. An initial rerun used
+a no-exec tmpfs and its executable shell fixture returned 126; repeating with an
+executable test-only temporary directory passes. This does not change production
+tmpfs settings. Actual Ubuntu `systemd-analyze verify` caught the unsupported
+wrapping `Sun..Fri` calendar range. Explicit `Sun,Mon,Tue,Wed,Thu,Fri` now passes,
+as do all four database timer expressions and service unit syntax. Candidate units
+were written only to a temporary directory and removed; none was installed.
+
+Private archive recovery exposed Docker's manifest-versus-config ImageID
+representation difference. Preflight now accepts either a full repository digest
+or full immutable local ImageID, with tags/short IDs still refused. This does not
+skip private archive/config/layer verification. The added recovery guard and all
+previous focused checks pass: **27 Linux tests in 2.012s**, no skips.
+
+## Off-host image security review — 16 November 2026
+
+The unchanged exact production app archive passes a fresh local fixable-critical
+Trivy scan (zero findings). No paid Actions or serving-host build ran. The scanner
+was pinned to `aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb`.
+Archives/reports remained private; only public vulnerability metadata was downloaded.
+
+Initial PostgreSQL candidate scanning reported CVE-2025-68121 in `gosu`'s embedded
+Go 1.24.6 version. Official `govulncheck v1.9.0` binary/symbol analysis confirmed the
+advisory exists in its database but its TLS symbols are absent from that executable.
+It separately found reachable symbols for GO-2026-6686 in gosu 1.19's user parser.
+The candidate Dockerfile now installs official **gosu 1.20**, checksummed
+`b1892636c281590f34bc63c1118f058cd9de66c4ea463772e3909672d8b302ac`, and verifies
+privilege switching at build time. This is explicitly the reviewed **amd64** target;
+an incompatible architecture fails that build check. PostgreSQL remains 18.6.
+
+The exact updated binary matches the upstream checksum. Repeated official binary
+analysis reports **zero affected-symbol findings**; neither TLS nor user-parser
+affected symbols remain. This is an artifact-specific applicability assessment,
+not a global CVE suppression, a claim that version-only scanning is empty, or a
+change to hosted CI gates. Retain raw scan and reachability reports privately and
+repeat the assessment when the binary/image changes. Upstream explains this
+method in [gosu's security policy](https://github.com/tianon/gosu/blob/1.20/SECURITY.md);
+see the [Go TLS advisory](https://pkg.go.dev/vuln/GO-2026-4337) and
+[gosu 1.20 release](https://github.com/tianon/gosu/releases/tag/1.20).
+
+Corrected image config ID is
+`sha256:314993b01af3fbd149388e684dc15907b9ca231d336d536e99713aa08e7f40c5`;
+private delivery maps to source-host RepoDigest
+`jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`.
+Its raw fixable-critical scan reports only the same investigated TLS advisory;
+the exact 1.20 helper has no affected-symbol findings. No global ignore was added.
+The approved real-source restore was repeated with this corrected image as
+**jsk-migration-real-cd757996a6**: all 133 table hashes, schema, 117 sequence floors,
+liabilities, eleven checks, empty migration plan and restart pass again. Logical
+restore took **1.725s**, with the same scope limits as the first run. It did not
+re-export or alter production. Final R2/capacity evidence is recorded separately.
+
+### Corrected-image R2/capacity acceptance
+
+Run **jsk-capacity-three-457d80cd0f** uses the corrected image and passes **323 HTTPS
+responses**, zero failures, a real 12 MP CMS upload/rendition and unchanged synthetic
+financial hashes under the actual 384/256/48 MiB limits. The load phase took 194.992s;
+median/p95/max response times were 0.0606/0.3931/1.7569s. Automatic R2 WAL archival
+took **45.820s**, with retrieval, deliberate failure detection and healthy recovery.
+Observed web peak was 233.93 MiB. PostgreSQL/Caddy reached their caps (reported
+peaks 256.01/48.01 MiB, 333/75 max-limit reclaim events), without observed
+OOM/kill/swap. Those pressure events remain an operational follow-up; this does not
+claim spare whole-host capacity or prove arbitrary traffic/image bursts fit.
+
+After deleting its labelled synthetic source volume, fresh-volume R2 PITR passes
+the before-only marker, financial hashes, integrity/role/HTTPS checks and restart.
+Restore/checks took **56.571s**. The run's R2 stanza was deleted and its evaluation
+prefix confirmed empty; copied provider configuration and owned containers/volumes
+were removed. The canonical key/configuration and prepared protected cutover files
+remain. No production rows, emails or payment APIs were used. This remains a local
+bounded lab, not whole-host RTO, delivered backup alerts or production recovery.
+
+## Actual-source compatibility inventory - 16 November 2026
+
+Scope: authorized read-only SSH inspection of JSK `deploy@172.235.9.77` and local
+candidate image metadata. No dump/export, customer rows, source mutation, service
+change, application build, account creation or paid resource was involved.
+
+The metadata probe used psycopg already present in the running web container,
+`default_transaction_read_only=on`, a 10-second statement limit and three-second
+lock limit. It asserted `transaction_read_only=on`, queried catalog/aggregate
+counts and explicitly rolled back. It did not start another Django generation.
+Connection details/passwords were never printed; only aggregate metadata follows.
+
+| Source check | Observed result |
+| --- | --- |
+| App release | a41e7277ac125e86f5a3aae258b26dc52a7d3bfc; web healthy |
+| Exact source image | sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9; absent from local lab |
+| Host | 961 MiB RAM, 387 MiB available; 7.2 GiB disk free; existing reminder/checkout timers active |
+| Database | PostgreSQL 18.6; 24,762,047 bytes; UTF8; en_US.UTF-8; libc collation recorded/actual 2.42 |
+| TLS | verify-full with configured CA; active TLS 1.3 |
+| Extensions/schema | plpgsql 1.0 only; public only beyond system schemas |
+| Objects | 133 permanent public tables, 117 sequences, 636 indexes, all owned by jsk_app |
+| Constraints/storage | No public unvalidated constraints, unlogged relations, RLS or non-default tablespaces found |
+| Financial aggregate counts | 14 agreements, 33 contributions, 21 allocations, zero redemptions; no per-customer data or liability reconciliation |
+| Migration evidence | accounts 0009; schemes 0057 name with 59 applied entries; full per-app counts/heads read without schema changes |
+| Source dump client | Absent inside app; host pg_dump/pg_restore 16.15 |
+| Local candidate | PostgreSQL and dump client 18.6, glibc 2.36, en_US.utf8 available |
+
+The 16.x source-host client is unsuitable for exporting an 18.6 server. Source and
+target collation libraries also differ: logical restore/index/constraint validation
+must be exercised, not replaced with a collation-version refresh. Inventory alone
+does not certify compatibility. Protected real-source export/restore, exact app
+image reconciliation, sequences/rows and canonical grade/INR liability checks are
+the next execution step. The one-off probe resides only in ignored local scratch;
+it contains no credentials or customer record values. Source remains authoritative.
+
+## Budget-aware heartbeat compatibility - 16 November 2026
+
+**23 focused tests pass in 1.834s under isolated Linux**, combining
+`test_database_backup_monitor` and `test_single_host`, with no skips. The new
+transport cases use synthetic responses; the existing real loopback HTTPS, shell
+lock/failure and credential-redaction guards are retained. No actual Healthchecks
+account, ping, email or customer/provider payment operation was used.
+
+The previously uncommitted provider-interval fix now sends both weekly-full and
+daily-backup results after a full job; differential sends daily only. Tests verify
+success and failure on each route, preserving independent weekly failure, and
+ensure both notifications are attempted even when the first delivery fails.
+This permits daily protection on the Sunday full-backup day without widening the
+daily period or allowing a later differential to mask a weekly failure.
+
+Healthchecks' documented HTTP-200 `OK (not found)`/`OK (rate limited)` responses
+are rejected; only a bounded literal `OK` acknowledgement counts on its canonical
+and legacy ping hosts. Malformed HTTP exceptions produce fixed delivery failure
+without printing protected URLs. Other compatible HTTPS heartbeat destinations
+retain their existing response semantics. See
+[provider ping API](https://healthchecks.io/docs/http_api/).
+
+This does not accept external alert delivery or production operation. The owner
+ruled out a Better Stack upgrade. The alternative free-hosted service is proposed,
+with its commercial-use caveat recorded in the production guide; signup/provider
+acceptance and actual failure/missed-run/recovery receipt remain pending. Backup,
+archival, accounting and recovery execution are unchanged, so the completed R2
+rehearsals were not repeated. No full hosted CI or production action ran.
+
+## Backup monitoring foundation - 16 November 2026
+
+The `FW-PROD-010` candidate now includes a stdlib-only host monitor, shared-lock
+backup job delivery, separate full/diff/archive deadlines and uninstalled systemd
+templates. No application/domain mutation or migration was added.
+
+- **21 focused tests pass in 1.571s under Linux**, using existing local images,
+  no external network, no Docker socket and no real provider credentials.
+  This combines `test_database_backup_monitor` with `test_single_host`.
+- Coverage includes idle versus stale WAL queues, real archiver/configuration
+  errors, WAL growth, completed/current-cluster/encrypted backup identity, old full
+  chains hidden by recent differentials, future timestamps, both filesystems and
+  inode pressure, unhealthy/OOM containers, certificate expiry and malformed or
+  unavailable probes. No test fills a disk or creates an actual OOM.
+- A real loopback HTTPS receiver accepts empty-body success and `/fail` POSTs;
+  a redirect is rejected. TLS is validated against only that synthetic test CA.
+  No external operator or customer was contacted. Command errors cannot print
+  provider exceptions/secret URLs, and delivery failure returns nonzero.
+- Linux shell tests exercise command failure, notification failure, combined
+  failure and a contended lock; original job failure remains nonzero. Each backup
+  purpose has a distinct notification URL, and monitor health cannot mask it.
+- Windows runs 21 tests with two Linux/openssl fixture skips; the Linux run has
+  no skips. An initial Linux mount used `/subject/tests` instead of the real
+  `django_project/tests` hierarchy, causing the older relative-path CLI fixture
+  to fail; the corrected directory-layout run above passes all 21.
+- Exact shipped `single-host-job.sh` passes Linux `bash -n`. Django `manage.py
+  check` passes with synthetic settings; no live database/provider connection is
+  used by that check. No hosted CI ran.
+
+### Automatic R2 archive and monitor integration
+
+Run **jsk-capacity-three-8c8346a527** started at **15 November 20:20:57 UTC /
+16 November 01:50:57 IST**, with `--r2-config ... --monitoring`. It used the same
+application/PostgreSQL/Caddy image IDs recorded in the preceding R2 recovery
+evidence, exclusively synthetic data and a fresh child of the evaluation prefix.
+The certificate fixture is now valid for 30 days so the healthy-path monitor does
+not intentionally encounter its seven-day certificate-expiry alarm.
+
+| Check | Accepted result |
+| --- | --- |
+| Fixture | 15 customers, 14 agreements, 33 service-created contributions |
+| Sustained load | 325 successful HTTPS responses over 186.117s; no failures |
+| Latency | Median 0.0539s, p95 0.3940s, maximum 1.2912s |
+| CMS upload | 12 MP image plus rendition; 189,512 bytes; 0.956s |
+| Automatic archive | New committed probe WAL archived in 45.196s via `archive_timeout`, then retrieved from R2; no manual switch for this measurement |
+| Healthy monitor | Actual pgBackRest info, current database system identity, archiver statistics, filesystem/cgroup/certificate probes accepted |
+| Injected failure | Only this isolated stanza was stopped; PostgreSQL recorded failure, monitor raised `archive_failure`, then healthy after `start` and archive retry |
+| Independent recovery | Source volume deleted; fresh-volume named PITR excludes later marker; all retained financial hashes, integrity checks and owner/customer access match |
+| Restore/checks | 54.356s, excluding replacement-host provisioning; restart persistence passes |
+| Cleanup | Trial stanza deleted and R2 prefix empty; no synthetic Docker containers, networks or volumes remain; copied provider config removed |
+
+Forty-five load-stage samples at the actual 384/256/48 MiB limits recorded web
+peak **238.2 MiB**, PostgreSQL **256.0 MiB** and Caddy **48.0 MiB**, with zero
+observed OOM/kill/swap and a peak sampled combined current usage of **523.9 MiB**.
+PostgreSQL/Caddy recorded **972/84 max events**: do not describe this as zero
+pressure. Their independent file/anonymous maxima were **199.4/79.5 MiB** and
+**35.0/12.4 MiB**, respectively; sampled `current - inactive_file` maxima were
+**215.1/29.7 MiB**. These are independent observations, not additive working sets.
+The monitor correctly distinguishes reclaim events from OOM; real host pressure
+and burst capacity still need observation. Recovery-phase memory was not separately
+sampled in this run. No automated memory increase or cleanup was triggered.
+
+Both filesystem inputs in the workstation integration refer to the actual Linux
+Docker data filesystem; they do **not** verify the production host's root mount.
+Threshold/failure tests use synthetic facts rather than filling disks or killing
+services. The active archive-failure injection occurs only in the guarded lab.
+The subsequent independent PITR uses a manual switch as before; the 45.196s
+measurement precedes it and separately establishes automatic archival in this run.
+
+Protected evidence:
+`C:\Users\rajes\.config\jsk-database-backups\rehearsals\jsk-capacity-three-8c8346a527\report.json`.
+Canonical credentials/encryption key were preserved, and no production data was
+backed up or changed. This repeats recovery mechanisms, not real-source migration
+acceptance or an achieved whole-host RPO/RTO. No real notification was sent.
+
+Systemd unit loading, actual Ubuntu host disk/resource limits, external failure/
+missed-run/recovery delivery and replacement-host RPO/RTO remain acceptance work.
+The timers are templates, not installed services. The external heartbeat URLs must
+be configured securely and actual operator receipt verified before production
+recovery is accepted. See the candidate monitoring section in the production guide.
+
+## Independent encrypted R2 recovery - 15 November 2026
+
+Accepted run **jsk-capacity-three-6c9b065ea8**, starting **18:15:23 UTC / 23:45:23
+IST**, used real R2 bucket **jsk-postgres-backups** with exclusively synthetic
+database data. This closes the engineering R2 recovery step of `FW-PROD-010`, not
+production migration or operational sign-off. The existing application image and
+Caddy are unchanged. The PostgreSQL candidate is now
+`sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`.
+
+The filled protected configuration's `https://` endpoint prefix was removed, with
+all secret values preserved. The first Linux check found that the original
+PostgreSQL image lacked public CA certificates; `ca-certificates` is now an explicit
+runtime dependency. The server certificate was issued by Google Trust Services.
+After rebuilding off-host, verified-TLS pgBackRest repository listing succeeded.
+No TLS/certificate-verification bypass or custom unverified root was used.
+
+The opt-in `--r2-config` mode of the existing separate-container harness:
+
+- Rejects production repository roots, wrong buckets, provider placeholders and
+  output directories inside the Git workspace. The canonical config/key is kept
+  outside Git; each run derives a fresh child below its evaluation prefix without
+  changing the encryption key. Only serving PostgreSQL has backup egress and
+  credentials. Web/Caddy remain internal, with mock payment configuration and
+  locmem email; no host ports are published.
+- Uses AES-256-CBC and one worker. Small files are bundled into 4 MiB targets with
+  a 1 MiB file limit, following [pgBackRest's object-store guidance](https://pgbackrest.org/configuration.html#section-repository/option-repo-bundle).
+  This bounds object overhead; no monthly price or provider-free-tier guarantee is
+  inferred from one test.
+- Serves sustained owner/customer HTTPS, uploads a 12 MP image through the actual
+  CMS form, runs the existing integrity commands/reminders and takes an encrypted
+  full backup to R2. Source financial row hashes remain unchanged.
+- Commits a marker before a named restore point and a second marker afterward,
+  switches WAL and verifies archive retrieval. It then stops/removes the source
+  generation and **deletes its labelled database volume**. Recovery cannot reuse
+  that source disk or a local POSIX backup cache.
+- Restores from R2 onto a new empty volume, waits for actual target promotion,
+  verifies the earlier marker is present and later committed marker absent,
+  compares every retained schemes-model row hash, runs integrity checks, verifies
+  both role journeys and repeats them after app/database restart.
+- Stops pgBackRest before deleting only the run's synthetic stanza, verifies the
+  R2 prefix is empty and removes local containers/volumes. Temporary copied provider
+  configurations are removed after remote cleanup; canonical credentials/key and
+  non-secret evidence are preserved. No real customer/payment/message operation
+  or production change is involved.
+
+Results:
+
+| Check | Observed result |
+| --- | --- |
+| Fixture | 15 customers, 14 agreements, 33 service-created cash contributions |
+| Sustained HTTPS | 326 successful responses, 180.907s, no unexpected auth redirects/failures |
+| Latency | Median 0.0561s; p95 0.3376s; maximum 1.3416s |
+| CMS image | 4,000x3,000, 189,512-byte multipart request, image plus rendition, 0.992s |
+| Remote backup | One full encrypted R2 backup; archived WAL retrieved and hashed |
+| Independent PITR | Source volume absent; earlier marker only; financial hashes and checks pass |
+| Restore/application checks | 58.169s, excluding VM provisioning and later restart/cleanup |
+| Restart | Financial hashes and owner/customer access still pass |
+| Cleanup | Both synthetic run prefixes verified empty; no test Docker volumes remain |
+
+Resource limits stayed web **384 MiB**, PostgreSQL **256 MiB**, Caddy **48 MiB**,
+all without swap. The artificial serving CPU quotas total one CPU. Forty-five
+source samples recorded web/Caddy peaks **234.8/21.1 MiB**, PostgreSQL approximately
+**256 MiB** and a maximum sampled sum of current service usage **431.9 MiB**.
+PostgreSQL recorded **357 max events during load**, increasing to **541 before
+source removal**; OOM/kill and swap stayed zero. `memory.stat` now records the
+split: source PostgreSQL maxima were anonymous 79.5 MiB, file 179.5 MiB, shared
+memory 26.6 MiB and inactive file 112.1 MiB. These independent maxima are not
+simultaneous/additive; the sampled `current - inactive_file` estimate peaked at
+205.3 MiB. Cache pressure is present and must be monitored; successful reclamation
+is not an OOM nor a reason by itself to prescribe a larger instance.
+
+A separate read-only observer captured 65 recovery-phase observations. The clean
+restore worker peaked at **71.8 MiB**; the fresh restored PostgreSQL service peaked
+at **150.9 MiB**, with zero observed max/OOM/kill/swap events. The observation covers
+recovery/restart and supplements the source-stage sampler. Whole-host Docker/kernel
+overhead and arbitrary bursts/uploads remain outside this bounded workstation test.
+
+Additional read-only probes returned **200** for the approved backup bucket and
+**403** for the existing media bucket with the backup credentials. Anonymous S3
+HEAD returned **400**, not a verified authorization-specific 403; this alone cannot
+establish public development/custom-domain settings. A separate wrong-encryption-key
+read was rejected with `FormatError`, while correct-key recovery passed. Only
+flags/error categories were printed; keys and malformed secret lines are redacted.
+
+An earlier startup attempt reached R2 but its HTTPS probe raced Caddy startup.
+The client now waits for readiness while retaining strict status/redirect checks.
+That run remains a failed report; its synthetic stanza was separately stopped,
+deleted and verified empty. The corrected complete run above is the acceptance.
+Windows-client connection-reset and missing-CA diagnostics are not successful
+provider checks. Linux verified-TLS access with the corrected image is the evidence.
+
+Evidence is in the protected local rehearsal directory
+`C:\Users\rajes\.config\jsk-database-backups\rehearsals\jsk-capacity-three-6c9b065ea8`
+(`report.json`, service/client logs), plus ignored `r2-recovery-observer.json` on
+the workstation. Reports retain no provider key values. Nine guard tests, Python
+compilation and the actual Docker/R2 exercise pass. No hosted CI was triggered.
+Normal source auto-archive delay, failure/staleness/WAL/disk alert delivery, accepted
+RPO/RTO remain before production sign-off. On 16 November the owner confirmed the
+bucket's Public Development URL disabled, Custom Domains empty and an independent
+protected encryption-key copy saved. These attestations supplement the technical
+checks; no secret was recorded. WAL was manually switched in this test; 58.169s is not a
+replacement-host RTO or proof of automatic five-minute RPO. The managed database
+remains authoritative and the R2 bucket contains no production database backup yet.
+
+## Separate-container sustained capacity follow-up - 15 November 2026
+
+`FW-PROD-010` now has a successful local run of the actual separate runtime
+budgets: **web 384 MiB, PostgreSQL 256 MiB, Caddy 48 MiB**, with swap disabled for
+each. `deploy/capacity/three_container.py` renders the candidate Compose profile,
+reuses the exact existing serving images, gives all networks/volumes a unique
+synthetic project and enforces internal networks with no published host ports.
+A fourth, separately limited container is the external-phone/load-client analogue;
+its resources are not claimed to be part of the serving host's budget. Artificial
+CPU quotas across the three services total one CPU (0.65/0.30/0.05). Docker Desktop
+and host-kernel overhead are outside these limits: this is not a whole-VM test.
+
+The existing app image is unchanged. A read-only synthetic settings module supplies
+filesystem media in tmpfs. Only the disposable owner fixture has CMS superuser
+permission so the existing Wagtail form can be exercised. No new production route,
+CSRF exemption or financial bypass was added. Normal password hashing remains.
+Initialization/migration runs before the serving generation; maintenance Django
+processes run one at a time inside web's same memory cap. All data is fictional;
+SMTP stays in memory and no payment/provider credentials are loaded.
+
+Reproduce on the workstation with the reviewed local images from the earlier
+section, using an existing ignored scratch directory:
+
+```powershell
+python deploy/capacity/three_container.py --synthetic-local --output-dir PATH_TO_IGNORED_SCRATCH --seconds 180
+```
+
+The helper requires a local Linux Docker endpoint with at least 2 GiB daemon RAM
+(therefore refuses the 1 GB serving host), creates fresh named/labelled resources,
+keeps protected configuration/reports in that scratch directory, and cleans up
+only its own Docker project/client/label-verified data volume. No image build,
+registry upload, paid resource or production action is performed.
+
+Accepted run **jsk-capacity-three-66536a78a2**, started **17:23:25 UTC / 22:53:25 IST**:
+
+| Component | Hard limit | Observed cgroup peak | OOM / swap |
+| --- | --- | --- | --- |
+| Web, one worker / two threads | 384 MiB | 247.8 MiB | 0 / 0 |
+| PostgreSQL, including backup work/cache | 256 MiB | approximately 256 MiB | 0 / 0 |
+| Caddy | 48 MiB | 21.1 MiB | 0 / 0 |
+
+- 331 HTTPS page responses during 181.780 seconds; no HTTP failures or unexpected
+  authentication redirects. Median 0.0452s, p95 0.2349s, maximum 2.9002s. This is
+  bounded local synthetic evidence, not production latency or an endurance SLA.
+- Exercised actual owner/customer pages and the existing CSRF-protected CMS
+  multipart upload. The 4,000x3,000 JPEG request was 189,512 bytes; one image and one
+  rendition were verified. Upload/response took 1.085s. Larger/noisier files and
+  simultaneous uploads are not covered by that result.
+- Both sets of integrity commands and enabled reminders passed; reminder delivery
+  candidates were zero. Encrypted pgBackRest full backup completed to local POSIX
+  storage while traffic continued. Every retained schemes-model row hash matched
+  before/after; the fixture retained 15 customers, 14 agreements and 33 contributions.
+- All three serving containers stayed running without restart or OOM. Across 46
+  sequential component samples, the maximum sum of current usage was approximately
+  430.6 MiB; this is sampled rather than a simultaneous whole-host peak. Individual
+  kernel high-water values in the table include cache and are not additive timings.
+- PostgreSQL reported **455 memory.max events** (its enforced limit was reached),
+  zero OOM/kill events and zero swap. Web/Caddy max-event counters were zero. Do not
+  describe this as zero memory pressure or infer an upgrade from cache occupancy
+  alone. A spot `docker stats` reading was about 137.8 MiB, while sampled cgroup
+  current usage reached 252.8 MiB; Docker's Linux CLI subtracts inactive file cache.
+  The run did not retain `memory.stat`, so the peak's exact cache/anonymous split
+  is not proven. Recheck that split/pressure with the actual R2 backup path before
+  cutover; local POSIX backup is not the same workload as remote S3. See
+  [Docker memory reporting](https://docs.docker.com/reference/cli/docker/container/stats/).
+
+Raw report and service/client logs remain under ignored protected scratch
+`jsk-capacity-three-66536a78a2`. Image IDs are recorded in its report; web and
+PostgreSQL match the earlier evaluation, and Caddy is
+`sha256:af555904a0961945f16bb323a501457b13a4f7e9bde969b145b97da80b38ecbe`.
+Seven focused guard tests and Python compilation pass. The earlier five financial
+transaction/concurrency cases were not needlessly repeated for this deployment-only
+follow-up; the new run preserves financial hashes and uses existing services/forms.
+
+Two setup attempts are retained as failed harness evidence: dropping every Caddy
+capability prevented the official file-capability binary from executing, and host
+port mapping on the fully internal topology was unavailable. The candidate now
+drops other capabilities but explicitly retains **NET_BIND_SERVICE**; the separate
+client solves lab access without opening egress. The final run above is the pass.
+All synthetic containers/networks/data volumes were removed; unrelated workloads
+were preserved. Production remains on managed PostgreSQL and hosted CI is deferred.
+Private-R2 independent recovery is **pending**: the owner confirms its separate
+bucket and credentials have not yet been created. Follow the production guide's
+private-R2 setup, then perform that distinct rehearsal and monitoring/cutover review.
+
+## Local small-host capacity and recovery evaluation - 15 November 2026
+
+This evaluates `FW-PROD-010`; it does not deploy self-hosted PostgreSQL. The runtime
+baseline is the existing SES application `a41e727`, local image
+`sha256:d8257f6ac5927324b0f584f31239236d1eb29e053beb474c77d9a8bae6305771`.
+Lab PostgreSQL is 18.6/bookworm, base digest
+`f1ea2a1a4fb7b68d4836be1fdcb8a6466a89b072158bf9d97663600538c294c5`;
+Caddy is the existing pinned 2.11.4. All builds run on the workstation.
+
+The all-in-one **instrumentation image is not the production architecture**.
+One cgroup shares 768 MiB/no swap/one CPU across PostgreSQL, Caddy, Gunicorn, two
+synthetic HTTPS clients, maintenance, image processing, transaction tests and
+backup/recovery. No host mounts, published ports, Docker socket or external network
+are allowed. Random local credentials and fictional customers are generated;
+no developer/production `.env` is read. SMTP is locmem, payment APIs cannot leave
+the network namespace, and no production snapshot/customer export is used.
+
+Reproduce on a development machine with Docker; choose fresh names, never an
+existing production container. Use an approved local app image matching the tests.
+Do not run this, image builds or the full test suite on the serving Nanode.
+
+```bash
+docker build -f deploy/capacity/Dockerfile \
+  --build-arg APP_IMAGE=YOUR_APPROVED_LOCAL_APP_IMAGE -t jsk-capacity:single-host .
+docker run --name jsk-capacity-candidate-FRESH_SUFFIX \
+  --label com.jsk.synthetic-capacity=true --network none \
+  --memory 768m --memory-swap 768m --cpus 1 --pids-limit 256 \
+  jsk-capacity:single-host --synthetic-local --workers 1
+docker cp jsk-capacity-candidate-FRESH_SUFFIX:/capacity/report.json ./candidate-report.json
+```
+
+Repeat sequentially with another fresh name and `--workers 2`; keep the app/lab
+images, workload and resource limits fixed. Retain structured reports and logs
+outside Git. Inspect the synthetic label before removing only those exact stopped
+containers; do not prune unrelated images, containers or volumes. Reports contain
+synthetic operational data but omit login cookies/provider credentials.
+
+The seed has 15 customers, 14 agreements and 33 genuine service-created synthetic
+cash contributions. The HTTP paths include owner dashboard/contributions/customers/
+exceptions and customer documents/statement. Jobs run eight existing integrity
+commands plus the enabled reminder command (zero delivery candidates). Financial
+tests use a **second disposable test database**, normal hashing and the original
+BuilderActivation and BenefitReplacementTransaction assertions, including actual
+transaction/concurrency and migration round-trip checks. Only established external
+API/time mocks remain. Test-only CREATEDB permission is not the production app role.
+Each HTTP phase is a short 27-request/two-client burst, not continuous endurance
+traffic throughout the longer job/test operation. Sustained traffic under the
+actual three-container caps remains a separate acceptance check.
+
+The remaining phases process a 12-megapixel JPEG into an 800x600 Wagtail rendition,
+take an encrypted pgBackRest full backup while serving HTTPS, archive/retrieve WAL,
+restore to a named recovery point (earlier committed marker present; later committed
+marker absent), compare every retained schemes-model row hash and restart the
+restored server. The repository here is **local encrypted POSIX storage**, not R2.
+It verifies mechanisms, not off-host durability, bucket privacy or achieved host-loss
+RPO/RTO. Filesystem rendition creation is not a production R2 upload test.
+
+Separately, `deploy/capacity/postgres_smoke.py --synthetic-local --output-dir
+IGNORED_SCRATCH_DIRECTORY` verifies the custom PostgreSQL wrapper under a read-only
+root, 256 MiB/no swap, no published ports/external network, a separate least-privileged
+TLS app role, encrypted backup and replacement using the same named data volume.
+First build `deploy/postgres/Dockerfile` with `POSTGRES_BASE` set to the exact reviewed
+PostgreSQL digest and tag `jsk-postgres:single-host-candidate`. The helper creates and
+removes only its own randomly named labelled container/volume; no existing database
+is used. It retains its report and synthetic recovery material in the scratch path.
+
+Local guard verification: `python -m unittest django_project.tests.test_single_host -v`
+passes all five tests, including promotion-aware recovery readiness, secret-safe CLI errors, TLS/role isolation, backup/media separation,
+Compose numeric/string byte limits, public-port refusal and durable external volume.
+Actual Compose JSON renders successfully and its current limits sum to 688 MiB.
+The PostgreSQL wrapper smoke passes verified TLS/least privilege, encrypted backup
+and container-replacement persistence. Completed bounded results follow.
+
+Corrected candidate run `jsk-capacity-candidate-v3-20261115` passed, with lab image
+`sha256:06a0025292b8b586858294004dcbe31da8e4af8582aa31d75283006791d85aa9`.
+Elapsed 421.905s, shared peak 644,976,640 bytes (**615.1 MiB**), no swap and zero
+`memory.events` max/OOM/kill events. Five tests passed; total test-runner operation
+260.604s including test-database setup/teardown. Four HTTP bursts totalled 108
+successful responses; maximum observed response 0.0722s. These are local synthetic
+latencies, not end-user or production performance. Image rendition took 0.429s,
+encrypted full backup 25.769s, named PITR plus restored integrity checks 35.769s.
+All retained schemes-model hashes matched and restored-server restart persisted.
+Raw report is retained in ignored workstation scratch as
+`jsk-capacity-candidate-report.json`; retain it before deleting that synthetic lab.
+
+Development attempts are not acceptance: an initial seed omitted new historical
+identity fields, a second lacked the local reminder-base URL, and a third passed
+its five financial tests but failed JSON serialization of the runner method.
+Those harness defects were corrected without weakening the original assertions.
+Only the complete corrected one-worker run above is accepted as a full end-to-end
+pass; the split two-worker results follow.
+
+Same-image two-worker comparison `jsk-capacity-baseline-v2-20261115` passed its five
+financial tests (309.004s including setup/teardown), 108 HTTP responses (maximum
+0.076s), 12 MP rendition (0.419s) and encrypted backup (23.158s). Shared peak was
+763,441,152 bytes (**728.1 MiB**), with zero swap/limit hits/OOM events. Its initial
+PITR verification failed because `pg_isready` accepted read-only connections before
+WAL replay reached the named target; the marker table was not yet present. This
+was a readiness race, not an OOM or failed financial assertion. Keep its original
+failed report as `jsk-capacity-baseline-initial-report.json`.
+
+The probe now waits for `NOT pg_is_in_recovery()` before reading restored rows;
+a dedicated guard test covers repeated read-only responses followed by promotion.
+To avoid repeating the already-passed expensive tests, a **separate recovery-only
+continuation** copied the stopped synthetic source/repository to a fresh network-none,
+768 MiB/no-swap/one-CPU container. It verified both markers on the source, restored
+again to the named target, verified only the earlier marker, compared financial
+hashes, ran integrity/reminder checks and restarted successfully. Recovery plus
+checks took 24.036s; continuation peak 297,377,792 bytes (283.6 MiB), no swap/OOM.
+This is retained as `jsk-capacity-recovery-report.json`, not substituted for the
+original baseline report. No single clean rerun of the entire final two-worker
+harness is claimed. The workload memory comparison uses the same original image;
+the recovery continuation uses the corrected probe. It is a single-run observation,
+not a statistically controlled throughput or speedup result.
+
+After collecting reports/logs, all six stopped synthetic lab containers were label-
+verified and removed. The wrapper helper removed its own temporary database volumes.
+Unrelated Docker workloads/volumes were preserved. Reusable local images remain;
+no registry upload, hosted CI, cloud resources or production changes occurred.
+
+At this initial checkpoint, actual three-container limits were still pending;
+the follow-up above now covers bounded synthetic traffic and the real CMS form.
+Before production acceptance, test private-R2 backup and clean replacement restore,
+alerts, proposed RPO/RTO, source
+roles/extensions and final cutover/forward recovery. This bounded local run does
+not replace full release CI; the owner's hosted-CI spend deferral remains intact.
+
+## CI cost controls and configuration CHECK parity - 31 October 2026
+
+Read existing PR #81 artifacts/logs without triggering a workflow: 1,528 test IDs
+verified exactly once; shard suites 3,587.032/2,069.390/1,510.975/817.749s. Their
+sum is 133.086 execution minutes before setup/build, not measured billable usage.
+The slowest single test was the owner benefit-review matrix (1,013.316s hosted).
+
+The unchanged case passed under an isolated loopback PostgreSQL/cProfile run in
+283.700s: 59,890 SELECTs, 25,544 savepoint pairs, 68.980s within SQL execution and
+208 million function calls. Repeated configuration `full_clean()` constraint
+evaluation dominates. Different host/profiling overhead prevents treating this
+as a direct hosted comparison. The candidate evaluates the same CHECK conjunction
+in one SQL query; every validation call remains fresh, field/clean/unique checks
+remain and invalid/excluded cases use stock Django errors. Database constraints
+and financial rules are unchanged; no migration is required.
+
+The identical matrix case passed after batching in **222.892s**, with 38,638
+SELECTs and 4,292 savepoint pairs. Same-host profiled elapsed time is 21.4% lower,
+SELECT count 35.5% lower and savepoint count 83.2% lower. Both runs record exactly
+113 INSERTs, 36 UPDATEs and one DELETE, with all original assertions passing.
+This single local pair is not a whole-suite, hosted-runtime or bill reduction claim.
+
+Constraint/query/error/NULL/uniqueness parity and policy regression passed **25
+tests in 8.085s**. Initial CI infrastructure tests passed 14 cases before adding
+the real temporary-Git rename/prose case; final scope-only tests pass **6 cases**.
+After adding the SQL-error fallback guard, **23 final focused tests passed in
+196.234s**, including the original benefit-review workflow, concurrent replacement
+settlements, exact stock-Django error/uniqueness/NULL parity, repeated fresh reads
+and an injected batch SQL error that must not hide an invalid individual check.
+This uses Django 6's expression-map hook; the parity tests must also pass on future
+dependency updates. No Django or test password-hasher setting was weakened.
+
+Complete discovery on current main plus this candidate finds **1,517 tests**,
+partitioned 380/379/379/379. This differs from #81's 1,528-case feature head because
+its unmerged application features are not on this main-based branch. No existing
+test was removed; the six scope and four constraint-parity cases are added. This
+is inventory discovery only, not a claim that all 1,517 cases have executed locally.
+
+Official checksum-verified actionlint v1.7.12 reports no workflow errors (ShellCheck
+is unavailable locally and explicitly disabled). Broader financial/policy/migration/
+concurrency regression passed **134 tests in 1,633.997s**, including configuration
+and independent-policy storage/schedules/ledgers, benefit review/replacement,
+owner query budgets and all-family builder activation. It loaded the batching
+candidate before the final SQL-error guard; the 23-case final run above verifies
+that guard and repeated fresh evaluation. Both disposable databases were destroyed.
+Owner chose a draft PR and deferred full
+hosted CI to conserve the remaining budget; do not mark it ready, merge or deploy
+without the later complete validation. Draft scope/gate jobs are lightweight and
+the runtime release gates deliberately refuse approval while the suite is deferred.
+Ignored local evidence: `.uv-cache/ci-cost-*.{log,json,pstats}` and retained CI class
+timing artifacts. No production configuration, budget, payment or privacy decision
+changed; PRs #80/#81 and their green heads remain untouched.
+
 ## SES source publication scope - 31 October 2026
 
 The publication branch has the same three changed runtime string constants and

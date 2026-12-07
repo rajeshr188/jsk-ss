@@ -2,6 +2,460 @@
 
 ## Current milestone
 
+**17 November 2026 — release publication/budget preflight.**
+GitHub's live repository metadata reports **public** visibility. Every job in the
+reviewed workflow uses standard `ubuntu-latest`; GitHub documents that compute as
+free for public repositories, independent of private-repository compute allowance.
+Earlier runtime-minute/budget cautions are not proof that these current JSK runs
+would incur runner charges. Historical invoices were not reconciled by this check.
+Storage and any future private/larger-runner usage must still be considered.
+Source: [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
+Repo API inspection: zero active Actions caches and **42 unexpired artifacts /
+2,296,319 bytes**. Main still requires strict `django`/`container` checks with admin
+enforcement. The personal usage endpoint requires a broader `user` scope that the
+current CLI lacks; no scope refresh, account budget or visibility change was made.
+The remaining account-wide paid budget is therefore unverified, not zero.
+
+[PR #83](https://github.com/rajeshr188/jsk-ss/pull/83) is still open and draft at
+`155af7e`. Recommended publication is to fast-forward its existing head with the
+consolidated source/history, revise its description, then mark it ready for one
+full PR run. Reuse avoids a competing duplicate PR. Publication/CI authorization
+is the next concrete review step; neither main merge nor production cleanup /
+retention changes are included in this source-review action.
+
+**17 November 2026 — CI/infrastructure consolidated locally; lean release workflow reviewed.**
+Current worktree `.worktrees/lean-single-host` now uses local branch
+`agent/lean-release-workflow`, preserving the earlier infrastructure branch and
+merging `agent/ci-cost-controls` history. Both documentation histories are retained;
+there were no runtime-code merge conflicts. Original-checkout work remains separate.
+No push, hosted CI, main merge or production configuration/deployment was performed.
+
+The reviewed source keeps conservative prose/draft/full CI classification, required
+gate names, complete inventory verification and fresh batched configuration CHECKs.
+CONTRIBUTING.md now counts as prose; served handbook/deployment/unknown paths remain
+full-scope. Shared off-host Docker cache/timeouts are retained; an ordinary release
+budgets both the ready-PR and main runs. Cache/invoice savings are not measured yet.
+Nested worktrees, Compose profile and contributor prose are excluded from the app
+build context. The read-only app-release checker refuses accidental infrastructure,
+secret/flag and resource changes while accepting only consistent exact revision /
+immutable image selections. It compares rendered values/paths, not secret-file bytes.
+
+Validation: initial isolated PostgreSQL regression ran **94 tests in 624.429s**:
+93 passed, one Linux wrapper fixture failed because Docker's scratch mount was
+noexec. A probe reproduced exit 126; with executable scratch for that generated
+fixture, all **31 infrastructure tests pass in 1.730s**, without a product/security
+change. Financial, migration, all-family activation and settlement concurrency
+already passed in the larger run. Final running-baseline guards bring infrastructure
+coverage to **33 passing tests (1.590s)**. **12 scope/release tests (0.790s)**, nine
+inventory guards, Django checks and actionlint pass. Complete discovery is
+**1,550 tests**, assigned **388/388/387/387**; that is not full-suite execution.
+Owned test resources were removed.
+
+Read-only production review: ordinary nightly diff completed **17 November
+02:00:32 IST**; monitor/job results pass. Database is about 22.9 MB; backup+WAL
+repository about 13.9 MB, disk free about 6.58 GB. Docker reports 29 images / 10.53 GB,
+three active, with about 7.976 GB potentially reclaimable; active volumes 130.9 MB,
+build cache zero. This is a cleanup review estimate, not removal authorization.
+The runbook now standardizes app-only versus infrastructure releases, one-generation
+maintenance, fresh backups, compatible image rollback and explicit artifact retention.
+
+Active backup policy is still **two weekly fulls by count, diff count seven**.
+The example proposes time-based minimum 14 days with dependent differential/WAL
+expiry, explaining its cost and recovery limits. No protected file, backup object,
+log-retention setting, image or volume was changed. Next: review the concrete source,
+budget complete hosted validation before merge, and separately approve operations /
+retention adoption. The seven-day manual review and 23 November deletion review remain.
+
+**17 November 2026 — local workspace organized; pending work preserved.**
+The owner explicitly approved the bounded cleanup after reviewing its scope.
+Local branches reduced **51 → 11**, removing only 40 tips proved contained in
+freshly fetched `origin/main`. Local `main` fast-forwarded to `8f451e6`; this does
+not change production. A verified all-reference Git bundle and before/after
+manifests are retained in the original checkout's ignored
+`.uv-cache/project-housekeeping-20261117/`. No remote branch was removed, no push
+or hosted CI ran, and no production or recovery resources were changed.
+
+Five redundant clean worktrees were removed. Fourteen tiny ignored test images
+were archived and hash-checked first. Twenty-one old root test logs were moved
+into the dated ignored archive, and 82 generated bytecode directories removed.
+All seven original-checkout edits and its index were verified unchanged by hashes.
+Environment files, local media, virtual environments, operational evidence, all
+unmerged branch histories and protected recovery material remain preserved.
+One merged branch had an obsolete upstream; its ancestry was rechecked and only
+that tracking setting removed before Git's non-force deletion guard was used.
+
+| Retained checkout | Branch / purpose |
+| --- | --- |
+| Original project root | `agent/plan-agreement-governance`: seven existing uncommitted files; review separately before switching branches |
+| `.worktrees/lean-single-host` | `agent/lean-single-host`: deployed database profile, migration evidence and current operational handoff; unpublished |
+| `.worktrees/builder-release-validation` | `agent/ci-cost-controls`: pending cost-control change; no hosted CI started by cleanup |
+| `.worktrees/expired-checkout-operations` | `docs/checkout-release-acceptance`: unmerged acceptance note and retained local operational evidence |
+
+Other retained local refs carry unmerged offer/owner/registration evidence,
+the single-node resize checkpoint and the superseded SES preparation. Do not treat
+their age as approval to merge or discard them. Next repository work is a scoped
+review of CI-cost controls and unpublished infrastructure/evidence, respecting the
+Actions budget. The original dirty checkout remains a separate review item.
+[CONTRIBUTING](../CONTRIBUTING.md) now documents JSK's workflow and documentation map;
+the README links canonical references and `.worktrees/` is ignored in the repo.
+
+Production remains in the accepted 16 November state below. Continue 09:00/21:00
+IST manual reviews; managed-cluster permanent deletion review is **23 November**.
+
+**16 November 2026 — FW-PROD-010 cutover accepted; old managed cluster suspended.**
+The owner explicitly approved the cutover, credential installation, encrypted full
+production R2 backup, isolated recovery and scheduled-backup verification. Production
+on `172.235.9.77` now uses private PostgreSQL 18.6 on the existing 1 GB host. The app
+release remains `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`; feature/provider settings
+are preserved. Active deployment profile: `/opt/jsk/single-host/compose.single-host.yml`
+with `/opt/jsk/single-host/single-host.env`. Application settings remain in
+`/opt/jsk/app/.env.production`, whose database URL now points to the verified local
+database. Do not use the old managed deployment profile for ordinary releases.
+
+Maintenance ran **03:49:23–04:07:56 IST**, **18m 33s**. Frozen-source logical restore,
+all 133 table hashes, 117 exact sequence values, schema, separate INR/grade liabilities,
+eleven checks and native-host restart pass. The first encrypted R2 full backup is
+`20261115-222404F` (UTC label). Independent recovery
+`jsk-production-recovery-7334837955` passes exact data/sequences, least privilege/TLS,
+archive-off/read-only isolation and restart. Physical restore/promotion took 106.989s;
+this excludes the rest of the recovery process and is not whole-host RTO.
+
+A genuine one-time systemd acceptance timer subsequently ran a differential backup:
+`20261115-222404F_20261115-224227D`, completed **04:12:30 IST**. Journal invocation and
+repository evidence identify the new cluster. Normal nightly/weekly/archive/monitor
+timers and original financial/reminder timers are active; financial, reminder and
+backup-monitor units pass. Existing financial heartbeat requirements are preserved.
+Public HTTPS live/ready pass for apex/www; no DB/web port is published, all three
+services run within 384/256/48 MiB caps without recorded container OOM. Latest snapshot:
+409,008 KiB memory available and 6,617,993,216 bytes disk free.
+
+The first backup used the older private config's unbundled format and took longer;
+reviewed bundling is now enabled for subsequent backups with keys unchanged. Linux
+bind-secret ownership and administrative-helper limitations were resolved without
+changing the app artifact or building on-host. Details/limits are in TESTING.md.
+
+Managed `postgres-jsk` **513047** is now **Suspended**, explicitly approved by the
+owner and verified in Cloud Manager. Cluster billing stops during suspension under
+Akamai's documented policy; charges already accrued are not reversed. Permanent
+deletion is **deferred for owner review on 23 November**, not completed or approved.
+Before suspension, provider UI confirmed
+one-node Nanode 1 GB/PostgreSQL 18.6/Chennai; source catalog shows only `jsk_savings`,
+empty `defaultdb` and provider `_aiven`, with zero remaining app-role connections.
+After suspension, public apex/www live/ready, active local database TLS, financial
+integrity, three containers and all six timers pass. An explicitly approved cleanup
+removed eleven disposable rehearsal credential/configuration copies, preserved all
+reports/backups/keys, and saved a protected `pgbackrest-production.conf` recovery
+copy outside Git. The production acceptance record is updated. Original evaluation
+configuration is preserved. A local-copy duplicate-setting error was corrected and
+parsed strictly; no active production configuration was changed by that correction.
+Accepted manual reviews start **09:00/21:00 IST**, reassess **23 November 2026**.
+No hosted CI, public artifact push, new paid resource or monitoring subscription ran.
+
+The entries below are historical checkpoints, superseded by the live state above.
+
+**16 November 2026 — approved real-source restore rehearsal passed; cutover pending.**
+The owner approved the full protected export and isolated local restore. Run
+`jsk-migration-real-4fc2e10b21` passes all 133 table hashes, 117 sequence floors,
+1,803 constraints / 636 indexes, separate INR/cash/grade liabilities, eleven
+application checks, an empty migration plan and restart verification. Logical
+restore took 1.194s, excluding the surrounding work; this is not whole-host RTO.
+The exact live app image was reconciled. The compressed 844,401-byte export and
+private image archives remain outside Git in the approved protected directory.
+Owned local containers/volumes were removed. Production remains managed and
+unchanged; no mail, payment-provider calls, source writes or restarts occurred.
+See TESTING.md for schema-rendering normalization and sequence comparison limits.
+
+The owner accepted manual backup/WAL/disk/failed-job checks at **09:00 and 21:00 IST
+for seven days after migration**, then reassessment. Explicit manual mode preserves
+failure exit codes and logs `unattended_alerts=false`; external delivery remains
+the default and is not marked accepted. Twenty-six focused Linux tests pass.
+Existing financial monitoring is unchanged. Latest owner-reported managed recovery
+point: **16 November 2026 02:00 AM IST**. Concrete cutover and separate managed-cluster
+deletion approvals remain outstanding.
+
+Final candidate follow-up: **27 Linux guard tests pass**, all database units/calendar
+expressions validate on Ubuntu, and the exact unchanged app passes its fresh critical
+scan. Corrected PostgreSQL image adds checksum-verified gosu 1.20; official binary
+analysis finds no affected symbols (the raw TLS version finding is documented,
+not globally ignored). Repeat real-data restore `cd757996a6` and synthetic R2 run
+`457d80cd0f` pass; the latter served 323 responses and recovered from a fresh volume
+in 56.571s. Prepared TLS/secrets/configuration remain local; no cutover occurred.
+Concrete review and accepted manual operating commands are in the production guide.
+
+Preapproval recovery audit clarified that the real production restore must pin the
+first frozen-baseline backup set, compare exact sequence state, disable archival
+from the promoted workstation copy, and never reuse the synthetic stanza-deletion
+cleanup against production. Scheduled-cycle acceptance must show an actual timer
+firing and a completed backup for the new cluster, not a manual service invocation.
+These are operational clarifications only; no code, production state or approval
+boundary changed. The existing concrete cutover approval question remains pending.
+
+**16 November 2026 - external backup-alert setup deferred; production compatibility review started.**
+The owner redirected work to removing the managed-database cost. New Better Stack/
+Healthchecks setup is deferred and is not a prerequisite for read-only compatibility
+or cutover planning. Existing financial/website monitoring stays unchanged. A
+temporary local-check/manual-review operating alternative is proposed for explicit
+owner risk acceptance before cutover; unattended alert delivery is not marked passed.
+
+Read-only SSH inspection of the authorized JSK host `172.235.9.77` confirmed release
+`a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`, healthy web, both existing timers active,
+961 MiB RAM/387 MiB available and 7.2 GiB disk free. PostgreSQL is 18.6 with verified
+TLS 1.3; database size 24,762,047 bytes. Only `plpgsql` is installed, all 133 public
+tables/117 sequences/636 indexes belong to `jsk_app`, and no unvalidated public
+constraints, unlogged public relations, RLS or custom tablespaces were found.
+Aggregate counts: 14 agreements, 33 contributions, 21 allocations, zero redemptions.
+These counts are not a replacement for denomination/liability reconciliation.
+
+Concrete rehearsal issues: host pg_dump/pg_restore are **16.15** and cannot be the
+export tools for this 18.6 source; the candidate already supplies **18.6** clients.
+Source libc collation version **2.42** differs from the candidate's **2.36** (locale
+`en_US.utf8` is available): use a logical restore that rebuilds indexes, and validate
+constraints/data; never copy source files or merely refresh away a mismatch.
+The exact live app image `sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`
+is present on the host but absent from the local lab; exact-image reconciliation
+remains part of rehearsal. No source export, data change, pause/restart, cutover,
+new service account, paid resource or GitHub action occurred. Next: protected
+real-source dump/restore rehearsal, then the concrete maintenance/rollback review.
+
+**16 November 2026 - no Better Stack upgrade; free backup-heartbeat option prepared.**
+The owner confirmed an upgrade is unaffordable. No new Better Stack checks or
+subscription changes were submitted; existing website/financial heartbeats remain
+separate. The proposed alternative is hosted Healthchecks.io's current $0/20-check
+plan for the four backup signals. Its FAQ tolerates commercial use but expects
+eventual upgrading; this is not a promise of permanent free commercial service.
+No account has been created, provider selected on the owner's behalf or real
+notification sent. Signup/configuration and delivered-alert acceptance remain open.
+
+Completed the previous turn's local interval correction: full backup reports both
+weekly and daily status, while differential reports daily only. Thus Sunday full
+satisfies the daily deadline and Monday differential cannot hide a failed weekly
+full backup. Healthchecks compatibility additionally rejects HTTP 200 responses
+for unknown/rate-limited checks and handles malformed HTTP responses without
+logging their details. **23 focused Linux tests pass**; no R2/capacity rehearsal
+was repeated because backup/recovery behaviour is unchanged. Budget/setup references
+are in PRODUCTION_DEPLOYMENT.md. Production remains managed; no GitHub push or
+hosted CI ran.
+
+**16 November 2026 - local backup monitoring and automatic R2 archival accepted.**
+Added a stdlib-only, read-only host monitor for current-cluster encrypted backup
+age, archive configuration/failure/backlog, WAL growth, disk/inodes, container
+health/OOM and certificate expiry. Candidate full/diff/archive jobs share the
+maintenance lock and retain independent failure/missed-run notification channels.
+Systemd schedules and a protected observability template are prepared, not installed.
+Twenty-one focused Linux tests, Django checks and shipped shell syntax pass.
+The placeholder-only local notification file is
+`C:\Users\rajes\.config\jsk-database-backups\database-observability.env`;
+real external heartbeat URLs are not configured or exercised yet.
+
+Synthetic run **jsk-capacity-three-8c8346a527** passed using the same reviewed local
+images and 384/256/48 MiB limits. A new write archived automatically to R2 in
+**45.196s** without a manual WAL switch and was retrieved. The monitor detected
+deliberately stopped synthetic archival and returned healthy after recovery.
+The complete clean-volume PITR/financial-hash/role/restart sequence passed again,
+with **54.356s** for restore/checks. It served 325 HTTPS responses during the
+186.117s load phase without failures. Peak web memory was 238.2 MiB; PostgreSQL
+and Caddy reached their caps with cache-reclaim events (972/84), no observed
+OOM/kill/swap. These are bounded lab observations, not whole-host capacity/RPO/RTO.
+R2 trial objects, Docker resources and copied provider configuration were removed;
+the canonical key/config and protected report remain intact.
+
+Actual external failure/missed-run/recovery receipt, Ubuntu unit/resource checks,
+source compatibility, accepted recovery objectives and release/cutover approval
+remain. No customer messages, production changes, hosted CI or GitHub push ran;
+the managed database remains authoritative. See TESTING.md and the candidate
+monitoring section of PRODUCTION_DEPLOYMENT.md.
+
+**16 November 2026 - owner backup privacy and key-custody confirmations received.**
+The owner confirmed that **jsk-postgres-backups** has its Public Development URL
+disabled and no Custom Domains, and that an independent protected copy of
+`repo1-cipher-pass` is saved. These are owner attestations; no secret value was
+requested or recorded. The private-access/key-custody checklist item is complete.
+Automatic archival timing, exercised backup/failure/WAL/disk alerts, recovery
+objectives, source compatibility and approved release/cutover remain outstanding.
+Production remains on managed PostgreSQL; no production change or hosted CI ran.
+
+**15 November 2026 - encrypted R2 independent recovery passed, synthetic scope.**
+The owner filled the protected configuration. Its endpoint was normalized from an
+HTTPS URL to pgBackRest's bare hostname without changing the keys. Authenticated
+R2 access succeeded after adding the missing standard public CA bundle to the
+candidate PostgreSQL image; TLS verification stayed enabled. The corrected image
+is `sha256:74e247094bd5bcf722bbee395c4fca4f6e78919f9722a09e65056dff3be98bae`.
+The existing application and managed production database were not changed.
+
+Accepted synthetic run `jsk-capacity-three-6c9b065ea8` used bucket
+**jsk-postgres-backups**, a unique child of the evaluation-only repository,
+AES-256-CBC, one backup worker and small-file bundles. It served 326 successful
+HTTPS responses over 180.907s while running the CMS upload, integrity jobs and
+encrypted R2 backup. The source data volume was deleted before restoring from R2
+to a new empty volume. Archived WAL retrieval, named PITR (later committed marker
+excluded), financial row hashes, integrity checks, both role journeys and restart
+persistence passed. Restore/application checks took 58.169s, not a whole-host RTO.
+
+The 384/256/48 MiB service limits held with no swap/OOM. Web/Caddy peaks were
+234.8/21.1 MiB. Source PostgreSQL reached its 256 MiB cap, with 357 max events during
+load and up to 541 before removal; cache/working-set details are in TESTING.md.
+A separate observer measured the clean restore worker at 71.8 MiB and restored
+server at 150.9 MiB, no OOM/swap/max events. A wrong-key read was rejected. Read-only
+access checks gave backup bucket 200 and media bucket 403; anonymous S3 HEAD was
+400, which is not proof of public-domain settings. Owner confirmation of disabled
+public access and independent key custody was pending at this test checkpoint;
+both were subsequently received on 16 November, as recorded above.
+
+Both the passed run and earlier readiness-failed attempt had their own synthetic
+R2 stanzas removed and prefixes verified empty. Local test containers/volumes and
+per-run provider-config copies were removed; the canonical protected config/key
+and non-secret reports remain. Nine guard tests pass. Monitoring/automatic-archive
+acceptance, real-source compatibility, reviewed artifacts and an approved cutover
+remain under FW-PROD-010. No real customer records, payments, messages, production
+settings, GitHub push, hosted CI or managed-database deletion occurred.
+
+**15 November 2026 - protected R2 configuration prepared; provider credentials pending.**
+The owner reports bucket name **jsk-postgres-backups**. Its Cloudflare privacy,
+storage settings and token scope have not been independently verified. The earlier
+path was a suggested destination, not a pre-existing file; this was clarified.
+Created the actual configuration outside Git at
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf`, restricting its
+directory to the current owner, SYSTEM and administrators. It contains a newly
+generated high-entropy backup-encryption key and a unique synthetic evaluation
+repository prefix. No key value was printed or placed in repository files.
+The account ID, R2 Access Key ID and Secret Access Key remain placeholders; owner
+must fill them locally and retain an independent recovery-key copy. The R2
+upload/WAL/independent-restore rehearsal remains pending. No cloud API call,
+production change, customer message or financial write occurred.
+
+**15 November 2026 - separate-container local acceptance; private R2 setup pending.**
+The `agent/lean-single-host` candidate passed sustained synthetic HTTPS at the
+actual 384/256/48 MiB web/DB/Caddy limits, no swap: 331 responses over 181.780s,
+p95 0.2349s, no failures, authentication redirects, restarts or OOM. The existing
+CSRF-protected CMS form uploaded a 12 MP JPEG and generated a rendition while
+traffic continued. Integrity jobs/reminders and encrypted local backup completed;
+retained financial row hashes are unchanged. Web peak was 247.8 MiB, Caddy 21.1 MiB.
+PostgreSQL reached its 256 MiB memory budget and recorded 455 limit/max events,
+with no OOM/swap; that pressure needs observation on the actual R2 path, not an
+automatic VM upgrade. The sampled sum of current service memory peaked at 430.6 MiB.
+
+This uses three separate serving containers plus an external synthetic client on
+internal networks, no host ports, and one CPU split across serving components.
+It does not include whole-host Docker/kernel overhead or prove arbitrary upload/
+burst capacity. The test found and fixed the candidate Caddy file-capability issue:
+retain only NET_BIND_SERVICE in addition to dropping other added capabilities.
+Seven guard tests pass; synthetic resources were removed, unrelated workloads kept.
+Full methodology and failed setup attempts are retained in TESTING.md.
+
+At this checkpoint the owner confirmed the separate backup bucket was not yet
+created; the later preparation note above supersedes that setup state.
+The production guide now gives precise bucket/token/protected-file preparation.
+Private-R2 independent recovery, off-host key custody, alerts, accepted RPO/RTO,
+source compatibility and separately approved migration remain. Production still
+uses managed PostgreSQL; no deployment, real customer/payment/email mutation,
+cloud provisioning, GitHub push or hosted CI occurred.
+
+**15 November 2026 - lean single-host PostgreSQL candidate, local evaluation.**
+Active branch `agent/lean-single-host` is based on the separate resize-evidence
+branch. The owner wants to remove the remaining managed database charge while
+retaining the 1 GB Nanode if capacity permits. Read-only measurements found about
+24 MB of database data, web working set 276.6 MiB, Caddy 22.86 MiB and 384 MiB host
+available RAM. Web cgroup peak since 31 October was about 547 MiB including charged
+cache, with zero recorded container OOM kills. The earlier outage was during an
+on-host build/preflight sequence; it is not proof that ordinary service needs 2 GB.
+
+Prepared a separate, inactive Compose candidate (one worker/two threads; bounded
+web/DB/Caddy containers; verified DB TLS; least-privileged app role; external data
+volume), a custom PostgreSQL/pgBackRest image, serialized maintenance helper and
+configuration guards. [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md)
+and **FW-PROD-010** in MVP_PLAN/FUTURE_WORK track the decision and remaining gates.
+Production Compose, Django financial services/models and schema are unchanged.
+
+The corrected one-worker synthetic lab passed under a shared **768 MiB/no swap/
+one CPU** limit, peaking at **615.1 MiB**, zero limit hits/OOM events. It passed five
+established financial tests (including 20 family/denomination/channel journeys,
+concurrency and migration guards), HTTP reads, integrity jobs, a 12 MP rendition,
+encrypted backup, named PITR with later committed data excluded, financial row-hash
+comparisons and restored-server restart. The separate PostgreSQL wrapper smoke
+passed at 256 MiB with read-only root, verified TLS/least privilege, encrypted
+backup and container-replacement data persistence. Comparison details are in TESTING.
+The two-worker workload peaked at **728.1 MiB**, zero swap/OOM; its five financial
+tests, HTTP bursts, image and backup passed. Its first restore assertion ran while
+PostgreSQL was still replaying WAL in read-only mode. The readiness probe now waits
+for promotion; a fresh constrained recovery-only continuation passed the named
+target, row hashes, integrity checks and restart. The original failed harness report
+is retained separately, not rewritten as a green full run. Five local guard tests,
+final Compose preflight and Bash/Python syntax checks pass. Synthetic containers
+and volumes were removed after retaining evidence; unrelated Docker workloads remain.
+
+This is a Docker-cgroup feasibility result, not whole-host/production acceptance.
+At that initial checkpoint, actual three-container bounds with sustained traffic,
+private-R2 recovery, alerts,
+off-host key custody, approved RPO/RTO and a reviewed cutover remain. No production
+write/config change, managed-cluster deletion, paid provisioning, hosted CI or
+GitHub push occurred. PR #83's Actions-spend deferral is unchanged. Last verified
+production remains `a41e727`; global payment pause was true at the resize checkpoint,
+and no later reopening has been independently confirmed.
+
+**15 November 2026 - owner-reported single-node database resize; application verification passed.**
+The owner confirmed resizing `postgres-jsk` (513047), Chennai, from three Nanode
+1 GB PostgreSQL nodes to one after enabling the global payment pause. The recovery
+point is owner-reported as **15 November 2026, 4:00 PM IST**; no new backup restore
+drill or independent provider backup verification is claimed. Public Linode plan
+prices were checked: USD 37/month for three nodes and USD 16/month for one, an
+expected USD 21/month saving before taxes. The final provider bill/node inventory
+has not been independently inspected.
+
+Production remains on `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`, same healthy
+web/Caddy containers. Public HTTPS liveness and database readiness return 200;
+PostgreSQL 18.6 connectivity and TLS pass. All 14 read-only financial, payment,
+contract, instalment, grade, cash, INR, closure, benefit and email-integrity checks
+pass. Pending Razorpay payments and all financial-exception counters are zero.
+Both scheduled services report success/exit 0 and their timers have future runs.
+The final timer inspection was **4:31 PM IST**. Global payment pause remains true;
+the owner can reopen it, followed by a fresh operations check. Reopening is not
+yet claimed. No application deployment, schema migration, financial write or
+customer message was performed by this verification.
+
+Read-only post-resize summary: 15 customers, 14 agreements, 33 contributions;
+outstanding GOLD_22K_916 **3.833892 g**, GOLD_24K_9999 **0.329272 g**, SILVER_999
+**0.000000 g**; legacy cash principal/earned bonus and INR purchase-credit
+principal are **INR 0.00**. This is current invariant verification, not a complete
+pre/post row-hash comparison. Single-node service loses standby failover; managed
+recovery and maintenance-window monitoring remain operational requirements.
+
+**31 October 2026 - CI cost controls and measured constraint-validation candidate.**
+Owner prioritised spending protection before the remaining merges/releases.
+The existing account-level Actions budget was inspected: hard-stop enforcement
+is already enabled and remains unchanged. No full hosted run was triggered by
+this investigation; a draft runs only lightweight scope/gate jobs. Separate
+branch `agent/ci-cost-controls` starts from current
+main `8f451e6`, preserving the SES source reconciliation and green PRs #80/#81.
+
+PR #81's retained evidence covers 1,528 tests exactly once. Its test suites consumed
+133.086 aggregate execution minutes before setup/build overhead; the slowest
+single case took 1,013.316s. A local isolated profile of that same case passed in
+283.700s with 59,890 SELECTs and 25,544 savepoint pairs. Repeated configuration
+`full_clean()` CHECK queries dominate. The candidate combines the same configuration
+CHECK predicates into one SQL query per validation, preserves uniqueness/field/
+policy checks and exact invalid-input fallback, and caches no validation authority.
+No schema or financial rule changes. Constraint/error/NULL/uniqueness parity and
+policy regressions passed 25 tests. The same profiled case then passed in 222.892s
+(21.4% lower local elapsed time), with 38,638 SELECTs (35.5% fewer) and 4,292
+savepoint pairs (83.2% fewer). INSERT/UPDATE/DELETE counts match. With the final
+SQL-error fallback guard, 23 focused normal/invalid/concurrent and CI-infrastructure
+tests passed. Complete discovery retains 1,517 cases on this main-based branch;
+PR #81's different feature head includes unmerged application work. No existing
+test was removed. Broader financial/policy/migration/concurrency regression passed
+134 tests in 1,633.997s. That run loaded the batching candidate before the final
+SQL-error guard; the 23-case final run verifies that guard and fresh validation.
+This is not a production or whole-hosted-suite claim.
+
+Workflow candidate: explicit verified prose-only scope; the served handbook/assets,
+application/build/deployment/CI files and unknown changes still require every test.
+Draft runtime PRs defer heavy work but required gates refuse approval until ready.
+Manual dispatch always runs the full suite. Docker builds reuse bounded-time GHA
+layer caches; critical scanning and full inventory verification remain. Prose-only
+main merges do not publish a release image. Owner chose to keep the cost-control
+PR in draft and run complete hosted CI later; validation/merge/deployment remain
+pending. Do not start another full hosted run as part of this preparation.
+
 **31 October 2026 - SES source reconciliation and observation checkpoint.**
 The owner authorised publication of the deployed SES changes through the normal
 GitHub PR/CI process. This branch preserves the runtime patch from deployed local

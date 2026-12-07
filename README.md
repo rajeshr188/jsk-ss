@@ -1,6 +1,20 @@
 # Jai Sri Krishna Jewellery Savings Scheme
 
-A single-business Django application for managing customer cash, 24K gold, and silver savings schemes. It reuses the [Lithium](https://github.com/wsvincent/lithium) Django foundation and now includes owner-managed enrolment, verified contributions, versioned cash bonus, immutable metal allocations, eligibility, an owner exception queue, and append-oriented audit/reversal records.
+A single-business Django application for customer onboarding, configured jewellery
+savings agreements, verified online/in-store contributions and owner-managed final
+settlement. It supports exact-grade metal and approved INR purchase-credit workflows,
+with retained agreements, allocations, audit history and corrections. It reuses the
+[Lithium](https://github.com/wsvincent/lithium) Django foundation.
+
+## Project references
+
+Start with [current status](docs/STATUS.md) and the
+[working guide](CONTRIBUTING.md). Execution order is in [MVP_PLAN](docs/MVP_PLAN.md),
+deferred work in [FUTURE_WORK](docs/FUTURE_WORK.md), and financial rules in
+[DOMAIN_RULES](docs/DOMAIN_RULES.md). Use the
+[illustrated owner manual](docs/guides/plan-configuration/index.html) for plan setup.
+The [deployment guide](docs/PRODUCTION_DEPLOYMENT.md) identifies the active
+single-host PostgreSQL profile; older managed-database commands are historical.
 
 ## Technology
 

@@ -1,3 +1,6 @@
 # Architecture Decision Records
 
 ADRs record significant, hard-to-reverse architectural decisions. They are not a log of routine implementation choices. Use sequential names and document context, decision, and consequences.
+
+- [ADR-0018: Small single-host PostgreSQL candidate](ADR-0018-small-single-host-postgresql.md)
+  records the owner-authorized cost/capacity evaluation and the separate production cutover boundary.

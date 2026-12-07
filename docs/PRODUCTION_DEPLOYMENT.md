@@ -7,6 +7,958 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Standard low-footprint release workflow — reviewed 17 November 2026
+
+This is the default workflow for the existing **1 GB serving host**, not a staging
+provisioning requirement. The consolidated CI/release-checker changes are local
+candidates until review/required validation and an approved operations update.
+Do not assume that a new helper flag is already installed on production.
+
+**Local development → one reviewed PR → exact validated image → approved short
+maintenance window → serialized verification → operational observation.** Keep
+application releases separate from PostgreSQL/TLS/backup/profile upgrades.
+
+| Stage | Required action | Spending / host-footprint boundary |
+| --- | --- | --- |
+| Develop | Use one task worktree, isolated PostgreSQL and synthetic email/payment settings; run affected tests and checks locally | No tests, dependency installation or build on the serving host |
+| Review | Commit named files; retain financial, migration and concurrency checks | Keep runtime PRs draft while iterating; do not mark ready until a full run is budgeted |
+| CI | Prose-only changes get verified lightweight checks; runtime, deployment, served handbook, workflows and unknown paths require the complete inventory/shards and container checks | Preserve required `django`/`container` names. Four shards reduce elapsed time, not necessarily total billed minutes. Cancel superseded PR runs; never cancel an active main publication |
+| Artifact | Promote the exact successful main revision and immutable image digest; inspect its revision label | Prose-only main merges do not create an image. Never assume current main has a deployable image. Manual dispatch forces full validation; publication requires its explicit main-only input |
+| Prepare | Snapshot the active interpolation file; stage candidate image/release only; check disk, image provenance and protected configuration comparison | Pull once; no build, package install, collectstatic or extra application generation on-host |
+| Apply | Quiesce intake/jobs, acquire the shared lock, stop web, take a fresh encrypted recovery backup, run sequential candidate checks/migrations, replace web and then Caddy | PostgreSQL stays running; never `up` the entire stack for an app-only release |
+| Accept | Confirm image/release, health, affected financial checks and resumed automation; retain release evidence | No automatic database downgrade/restore or blind cleanup |
+
+Budget **both** the final ready-PR run and the main validation/publication run;
+the present safety gates intentionally verify the merged revision again. They are
+not one total run. Reusing prior test results by content attestation is future work,
+not a reason to bypass main's checks now.
+
+**Current cost correction (17 November):** GitHub reports this repository public
+and all reviewed jobs use standard `ubuntu-latest`, whose compute is free for public
+repositories. Count both validation runs operationally; do not multiply their minutes
+by a private-repository rate and present it as this repo's current bill. Larger
+runners and a later visibility change have different terms. Artifacts/cache/package
+storage and account-wide usage still need separate review. Current repo totals are
+zero caches and about 2.3 MB of unexpired artifacts; the personal billing API is not
+available with the current CLI scopes. No account budget/visibility setting changed.
+[GitHub billing policy](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+is authoritative; neither prior runner timing nor this inspection explains historical
+invoices. Preserve existing hard stops and do not install a self-hosted runner on the
+serving Nanode to avoid a compute charge that does not apply to these public jobs.
+
+The reviewed CI candidate avoids duplicate feature-push runs, defers heavy draft
+runtime validation, retains one Docker cache scope with `mode=max` and two-minute
+cache-transfer timeouts, disables build-record uploads, and retains tiny test reports
+for seven days. Intermediate builder layers can be reused; cache storage remains
+off-host and must be measured against GitHub's account quota. Cache reuse is an
+optimization, not guaranteed savings or a storage cap. Hosted billing and account
+hard stops still require review. A deferred runtime
+suite is not a green release gate. The separate PostgreSQL image needs its own
+off-host build/scan/recovery review when changed; the app-image publisher does not
+publish or approve it. Do not add a runner/build service to the Nanode.
+
+For a routine app release, **do not git-pull or switch the server checkout**.
+Application code/static files arrive in the immutable image. Live systemd/helper
+sources and `/opt/jsk/single-host` configuration are a separate operations release;
+updating arbitrary checkout files could change jobs before their release is approved.
+Keep one web generation, one PostgreSQL and one Caddy container, with the existing
+384/256/48 MiB limits and one Gunicorn worker/two threads. Additional Django commands
+must be sequential while web is stopped during memory-heavy preflight/migration.
+
+#### Prepare an app-only candidate
+
+The following is an **operator recipe for a separately approved release**, not an
+instruction to deploy this review branch. Run in a root shell on the JSK host after
+installing the reviewed `deploy/single_host.py` checker in the operations directory.
+Keep its files private: rendered Compose JSON contains application/provider secrets.
+
+```bash
+revision=REPLACE_WITH_APPROVED_40_CHARACTER_SOURCE_REVISION
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || exit 1
+profile=/opt/jsk/single-host/compose.single-host.yml
+selection=/opt/jsk/single-host/single-host.env
+release_dir=/opt/jsk/releases/$revision
+umask 077
+install -d -m 0700 "$release_dir"
+install -m 0600 "$selection" "$release_dir/rollback.env"
+install -m 0600 "$selection" "$release_dir/candidate.env"
+```
+
+Edit **only APP_IMAGE and APP_RELEASE** in `candidate.env`, using the approved
+CI digest/revision pair. `single-host.env` selects them; old duplicate fields in
+`.env.production` do not select the running image. Application/provider settings
+stay in `.env.production`. Render and compare without printing the protected JSON:
+
+```bash
+docker compose --env-file "$selection" -f "$profile" config --format json > "$release_dir/current.json"
+docker inspect jsk-savings-web-1 > "$release_dir/current-web.json"
+docker compose --env-file "$release_dir/candidate.env" -f "$profile" config --format json > "$release_dir/candidate.json"
+python3 /opt/jsk/single-host/deploy/single_host.py \
+  --rendered-config "$release_dir/current.json" \
+  --running-web "$release_dir/current-web.json" \
+  --compare-app-release "$release_dir/candidate.json" --expected-release "$revision"
+docker compose --env-file "$release_dir/candidate.env" -f "$profile" pull web
+```
+
+Before pulling, require at least 2 GiB and 15% free disk, enough room for the new
+image while retaining the current recovery image, and healthy backup monitoring.
+Check the selected app image's `org.opencontainers.image.revision` label equals
+`revision`; a successful configuration comparison is not image provenance proof.
+An exceptional private image archive needs its separately reviewed checksum/source
+evidence. The checker first requires the current on-disk application environment,
+image, command, release label and memory limits to match the running JSK web container;
+staged settings cannot silently ride along with a code update. It accepts full
+immutable digests/ImageIDs, refuses tags and
+drift in PostgreSQL/Caddy images, volume/network/secret paths, limits or application
+settings, and never prints a credential diff. It cannot detect an in-place edit to
+a referenced secret/configuration file; those belong to a separate reviewed update.
+
+#### Execute and verify the approved window
+
+Proceed one phase at a time; stop on failures. Record the previous release/image,
+originally active timers, current financial/grade totals, pending/unresolved payment
+state and the exact fresh recovery backup label. Use the existing owner payment
+controls and documented pending-order handling; do not mark captured/uncertain
+payments failed merely to make a deployment baseline look clean.
+
+1. Pause the six reminder/checkout/full/diff/archive/monitor timers, preserving
+   which were active. Let in-progress jobs finish. Acquire
+   `/run/jsk-maintenance/jobs.lock` with a bounded wait **before stopping web**.
+   If it is busy, abort before downtime and restore the original timer state;
+   do not kill a backup to deploy. Keep the lock for the complete window.
+2. Stop only web using the **current** profile. With no other Django generation,
+   run candidate `check --deploy --fail-level ERROR` and `migrate --plan` sequentially
+   using `docker compose ... run --rm --no-deps --pull never web ...`. Review the
+   plan, rather than automatically assuming every migration is reversible.
+3. While writers are frozen, take a fresh differential directly with
+   `docker exec --user postgres jsk-savings-postgres-1 pgbackrest --stanza=jsk --type=diff backup`,
+   then `pgbackrest --stanza=jsk check` and inspect `info`. Do **not** call the shared-lock
+   wrapper from inside a window that already holds that lock. Require actual successful
+   backup/archive evidence for the current system ID, not merely an old recovery point.
+4. Apply approved migrations with the candidate one-off container. Install
+   `candidate.env` over `selection` with mode 0600, preserving `rollback.env`.
+   Start only web with the active profile:
+   `up -d --force-recreate --no-deps --no-build --pull never web`.
+   Wait for healthy and verify its exact image/release before continuing.
+5. Validate Caddy, then recreate **only Caddy** with the same profile and
+   `--no-deps --no-build --pull never`. Verify apex/www live/ready and the affected
+   public/private journeys. If edge bot filtering blocks a CLI probe, use a
+   certificate-validated origin probe plus a normal public-browser check; do not
+   disable TLS/WAF or call an HTML error body a successful health response.
+6. Execute `check_financial_exceptions` and the affected integrity checks via
+   `docker exec`, one at a time (for example `check_graded_metal_rates` and
+   `check_in_store_cash_contributions`). Compare liabilities in their own INR/grade
+   denominations and account for legitimate post-reopening transactions.
+7. Release the lock, restore **only previously active** timers, run/inspect the
+   monitor and confirm job results/future schedules. Record duration, checks,
+   migration outcomes and any exceptions in the protected release record and
+   canonical documentation. Never send a fake heartbeat to hide maintenance.
+
+Rollback is an application-image rollback **only when explicitly tested compatible
+with the resulting schema/data**. Otherwise keep the current database and perform
+forward recovery. A database restore is a separate incident decision with intake
+frozen and reconciliation for newer provider payments; it is not an automatic
+response to a failed web start. Never reconnect the stale managed database.
+
+#### Footprint and retention budget
+
+Retain the running and one tested compatible previous app image, current PostgreSQL
+image plus any required tested recovery image, and current Caddy image. Inventory
+explicit image IDs before removing a reviewed unused image; no broad image/volume
+prune. Remove duplicate uploaded image archives only after verifying the installed
+digest and off-host recovery custody. No on-host tests/build cache are needed.
+The 17 November read-only inventory reports 29 images / 10.53 GB, three active;
+Docker estimates 7.976 GB reclaimable. Three active volumes total 130.9 MB and build
+cache is zero. The estimate is not blanket deletion approval or a guaranteed saving:
+protect the exact current/recovery image IDs and review the remaining list first.
+Docker's current local logs are bounded to 10 MiB × 3 files per service (about
+90 MiB across three services). A proposed journald cap is 100 MiB persistent,
+25 MiB runtime and seven days; review/apply separately and preserve needed incident
+evidence first. Do not shorten required security/incident retention before the
+FW-PROD-007 preservation review. Database audit/history is the financial record,
+not container logs.
+
+### Backup and recovery policy review — 17 November 2026
+
+Read-only inspection confirms the ordinary differential completed **17 November
+02:00:32 IST**, after the earlier one-time acceptance run. Monitor/job results pass.
+Database size is 22,861,503 bytes, local WAL about 83.9 MB, disk free about 6.58 GB.
+The private repository currently has **8,810,768 bytes / 2,323 backup objects** and
+**5,112,112 bytes / 24 archive objects**. These are point-in-time measurements,
+including metadata, not a guarantee of later cost. Historic archive failure count
+is cumulative; the current monitor tests recovery/backlog, rather than treating
+every old failure or an idle database's old archive timestamp as a new incident.
+
+| Layer | Active / verified | Recommended standard; not a live change |
+| --- | --- | --- |
+| Full backups | Weekly Sunday 02:00 IST; retain **two successful fulls by count** | Retain by **time, minimum 14 days** after history accumulates; allow space for roughly 3–4 weekly full sets during expiry |
+| Differentials | Monday–Saturday 02:00 IST; retention count 7 **includes full backups** | Keep dependent differentials with their full chains; omit an independent diff count for simpler policy |
+| WAL/PITR | Verified archival, 60-second timeout, AES256CBC, private R2; default archive retention follows fulls | Keep that coupling. No separate R2 age-delete rule or aggressive independent WAL expiry |
+| Recovery proof | Actual off-host restore of the frozen full passed; whole-host RTO not proven | Monthly restore initially and after significant DB/backup changes; quarterly once stable, recording exact history/liabilities/TLS and elapsed stages |
+| Keys/configuration | Cipher key independently held; protected production repository copy verified | Separately approve custody of the complete app/provider environment and recovery artifacts; DB backup does not include SMTP/Razorpay/Google/TLS secrets or public media blobs |
+| Detection | Two-minute local monitor; owner checks 09:00/21:00 IST; financial alerts preserved | Reassess 23 November; external backup alerts remain optional follow-up until accepted, not silently marked complete |
+
+Two weekly fulls normally provide roughly **7–14 days**, not a guaranteed 14-day
+minimum. In the proposed time policy, `repo1-retention-full-type=time` and
+`repo1-retention-full=14` keep an older full until another retained full is at least
+14 days old. New history cannot manufacture recovery points before migration.
+`deploy/postgres/pgbackrest.conf.example` shows this proposed standard; the active
+protected host and off-host configurations still use count=2/diff=7. Adoption needs
+a reviewed protected-file update and fresh backup/restore/expiry evidence; no live
+retention or repository objects were changed during this review.
+
+Use pgBackRest's chain-aware expiry, never bucket lifecycle deletion of live backup
+or WAL objects. Review incomplete multipart uploads separately before adding an
+abort rule. The repository is operational recovery, **not** a policy for deleting
+customer financial/audit records. Privacy recovery must reapply later access/deletion
+decisions before reopening; backups must not resurrect erased login access unnoticed.
+Do not retain extra plaintext production exports indefinitely: review the protected
+migration copies after the 23 November observation/retirement decision, without
+deleting recovery keys or the accepted backup chain as generic cleanup.
+
+At the measured size, longer DB retention is likely inexpensive, but budget against
+**actual compressed data/WAL and object requests**, not the 16 MiB raw WAL segment
+size multiplied by every idle minute. The timeout switches after activity; compressed
+archive usage can be much smaller. R2 Standard currently includes 10 GB-month,
+1 million Class A and 10 million Class B operations per month; allowances are shared
+with other account usage such as media. Above that: $0.015/GB-month, $4.50/million A,
+$0.36/million B; internet egress is free. Infrequent Access has no Standard free tier
+and adds retrieval/minimum-duration costs, so keep this small active repository on
+Standard. Two-minute repository probes also consume requests; monitor actual billing.
+Encryption does not prevent a compromised write/delete credential from destroying
+the repository. An independent encrypted offline copy is optional added protection,
+requiring separate custody/export approval; no second service is being provisioned.
+
+Sources: [pgBackRest retention semantics](https://pgbackrest.org/configuration.html#section-repository),
+[PostgreSQL archive timeout](https://www.postgresql.org/docs/18/runtime-config-wal.html#GUC-ARCHIVE-TIMEOUT),
+[R2 pricing](https://developers.cloudflare.com/r2/pricing/),
+[GitHub workflow triggers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+Cache-mode reference: [Docker GHA cache](https://docs.docker.com/build/cache/backends/gha/).
+
+### Active single-host production profile — 16 November 2026
+
+FW-PROD-010 cutover is complete on `ubuntu-in-maa-jsk` (`172.235.9.77`).
+PostgreSQL 18.6 on this host is now authoritative. The old managed cluster
+`postgres-jsk` (513047) is a stale retained source, **Suspended** by separate owner
+approval. Review permanent deletion on **23 November 2026**; it is not authorized
+yet. Never switch back to that old database after new production writes.
+The application remains release `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc`.
+Exact artifact identities and recovery evidence are in TESTING.md.
+
+The installed deployment files are **separate from the app checkout**:
+
+| Purpose | Active path |
+| --- | --- |
+| Compose profile | `/opt/jsk/single-host/compose.single-host.yml` |
+| Protected Compose interpolation and image/release selection | `/opt/jsk/single-host/single-host.env` |
+| Application/provider settings | `/opt/jsk/app/.env.production` |
+| Persistent database volume | `jsk-postgres18-production` |
+| Database/TLS/backup secrets | `/opt/jsk/secrets/` |
+| Protected cutover evidence | `/opt/jsk/single-host/migration/` |
+
+Both database URLs in the active interpolation/application settings select local
+`postgres:5432/jsk_savings`, role `jsk_app`, and verified TLS using
+`/run/secrets/single_host_ca`. Preserve their agreement. Never print either file,
+rendered Compose JSON or a full container environment into a ticket/chat/log.
+The former `compose.production.yml` commands below are historical managed-profile
+instructions, **not commands for the current deployment**.
+
+Read-only application/health inspection on the migrated host:
+
+```bash
+sudo docker compose \
+  --env-file /opt/jsk/single-host/single-host.env \
+  -f /opt/jsk/single-host/compose.single-host.yml ps
+sudo docker exec jsk-savings-web-1 python manage.py check_financial_exceptions
+curl --fail --silent --show-error https://jaishrikrishnajewellery.com/health/live/
+curl --fail --silent --show-error https://jaishrikrishnajewellery.com/health/ready/
+```
+
+For future releases, build/scan off-host and transfer/pull an approved immutable
+artifact. Update the active image/release selection, not only the app environment.
+Use this active profile and the shared `/run/jsk-maintenance/jobs.lock` while
+serializing migrations, backup jobs and extra Django processes. Reuse the earlier
+candidate-review/financial-baseline/health procedure with these paths; do not run
+an old deployment script unchanged or overlap two web generations on this 1 GB host.
+Never use `down -v`, volume pruning or production `stanza-delete` as cleanup.
+
+Encrypted backups/WAL use private R2 bucket `jsk-postgres-backups`, repository
+`/jsk-postgres`; retain its cipher key independently. Production full/differential
+and archive/monitor timers are enabled. The accepted operating mode is manual
+backup-alert review at **09:00 and 21:00 IST for seven days from 16 November**;
+reassess on **23 November 2026**. Use the manual-check commands later in this guide.
+Automated backups/WAL and original financial alerting remain active. No unattended
+backup-alert delivery or whole-host recovery SLA is claimed.
+
+The first encrypted full backup and a real timer-triggered differential passed,
+as did an isolated recovery of the full backup and all frozen history/liabilities.
+Recovery must target the correct system identifier and backup set, keep the
+workstation copy archive-off, and preserve production repository objects.
+The protected workstation recovery material is outside Git under
+`C:\Users\rajes\.config\jsk-database-backups\migration-rehearsals\20261116-single-host`.
+Custody of a complete off-host application/provider environment is a separate
+follow-up; this database export approval did not authorize exporting those secrets.
+
+The owner chose suspension now and deletion review on 23 November; Cloud Manager
+confirms Suspended, and post-suspension application/financial/monitor checks pass.
+Akamai documents
+[suspension without cluster billing](https://techdocs.akamai.com/cloud-computing/docs/aiven-manage-database)
+and a 180-day resume window, after which automatic deletion applies. Already accrued
+charges remain payable. Suspension defers the original deletion objective; do not
+wait for the provider's automatic-deletion deadline instead of the agreed review.
+Preserve the new local database and R2 backups. Permanent deletion needs separate
+approval at that review; no deletion was performed during this rollout.
+
+The owner separately approved cleanup of the two disposable production-recovery
+folders' credential/configuration copies (eleven files removed). Reports, source
+exports, private image archives, CA/recovery keys and real R2 backups remain intact.
+Independent production repository configuration is stored as
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-production.conf`;
+the original `pgbackrest-r2.conf` remains the evaluation configuration. Do not use
+the evaluation stanza-cleanup helper against the production repository.
+
+### Historical preparation — FW-PROD-010 (15 November 2026)
+
+**Pre-cutover history, superseded by the active profile above.** The owner wanted
+to eliminate its remaining fee, using the existing 1 GB Nanode if measured capacity
+permits. See [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md), the
+current MVP checklist and TESTING.md. The earlier OOM occurred during on-host image
+build/preflight overlap. It does not prove normal web/database traffic needs a
+larger instance. Continue building/scanning off-host and pulling exact artifacts.
+
+The separate `compose.single-host.yml` is a candidate, not an overlay to append to
+the managed-DB production file. It has no build directives, publishes only Caddy's
+80/443, and limits web/PostgreSQL/Caddy to **384/256/48 MiB** respectively (688 total).
+One Gunicorn worker uses two threads. Container swap is disabled for an explicit
+budget; existing host swap is not removed. PostgreSQL uses 64 MiB shared buffers,
+2 MiB work memory, 20 connections and one backup process. These are measured
+starting points, not a guarantee for larger uploads or arbitrary traffic bursts.
+
+PostgreSQL 18 mounts its parent `/var/lib/postgresql` in a separately created,
+named **external** volume. Container replacement preserves that data; deleting the
+volume or losing the host does not. The database joins an internal app network
+and a separate outbound network for R2 HTTPS. Never publish port 5432. The app
+authenticates as `jsk_app`, with no superuser/role/database-creation rights, over
+`sslmode=verify-full`; issue a certificate whose SAN includes **postgres**. The
+entrypoint makes postgres-owned copies of the mounted key/config in tmpfs because
+Compose file-secret UID/mode overrides are not portable. It does not chmod the
+host originals. Retain admin credentials separately; URL-encode the app password
+and make it match its secret file. Preserve the current public HTTPS/CSRF boundary.
+
+Prepare a protected, **separate** `.env.single-host` from
+`deploy/single-host.env.example`; do not overwrite `.env.production` or copy its
+contents into a shell/output. The latter remains the app's env file, with only
+the candidate's local database URL deliberately overriding its managed URL. New
+database secrets and the pgBackRest configuration belong outside Git under
+`/opt/jsk/secrets`. Pin both app and custom PostgreSQL image to approved digests;
+build `deploy/postgres/Dockerfile` on the workstation/CI using a reviewed exact
+PostgreSQL 18 base. Publishing/scanning that custom image remains a release task.
+No production build or full test suite is allowed on the serving host.
+
+Once real candidate files are prepared, **read-only** structural validation is:
+
+```bash
+umask 077
+docker compose --env-file .env.single-host -f compose.single-host.yml config --quiet
+docker compose --env-file .env.single-host -f compose.single-host.yml \
+  config --format json > /opt/jsk/secrets/single-host-rendered.json
+python3 deploy/single_host.py \
+  --rendered-config /opt/jsk/secrets/single-host-rendered.json \
+  --repository /opt/jsk/secrets/pgbackrest.conf \
+  --media-bucket YOUR_EXISTING_MEDIA_BUCKET
+```
+
+Rendered Compose contains the application environment and credentials: never paste,
+upload or commit it. A pass checks structure, memory, local-role TLS, immutable
+image references and a separately named encrypted backup repository. It does not
+verify secret equality, certificate validity, image approval, bucket privacy,
+provider access or backup age. Placeholders intentionally cannot pass a real setup.
+
+**Maintenance and deployment:** `deploy/single-host-job.sh` supplies one shared
+`flock` for reminder dispatch, checkout reconciliation, backups and archive checks.
+It is not installed by this change. At rollout, create a persistent runtime lock
+directory with systemd-tmpfiles (`d /run/jsk-maintenance 0700 deploy deploy -`), add
+`ReadWritePaths=/run/jsk-maintenance` to both hardened systemd services and replace
+their ExecStart with `/usr/bin/bash /opt/jsk/app/deploy/single-host-job.sh reminders`
+or `checkout` using an explicit cleared `ExecStart=` first. Preserve each service's
+existing user, Docker config, observability environment and security settings.
+Allow the three-minute lock wait **plus** command duration (start with ten-minute
+service timeout); exercise timeout/failure alerting. A lock timeout is failure,
+not a successful skipped reconciliation. Do not enable the older standalone
+financial-exceptions timer alongside checkout reconciliation's existing check.
+
+Use that same lock for prospective backup services (`backup-full`, `backup-diff`,
+`archive-check`), manual maintenance and release preflights. Stop timers and serving
+web during memory-heavy migration/restore/preflight work so only one Django app
+generation runs. Resume timers and verify future runs and alert delivery afterward.
+No synthetic rehearsal on the serving host. The new helper retains the existing
+financial-check/reconciliation commands and their provider bounds/heartbeat.
+
+**Recovery requirements before migration:** create a separate **private** R2 backup
+bucket without a custom public domain. Restrict its API credentials to that bucket;
+use `deploy/postgres/pgbackrest.conf.example` with a random encryption secret kept
+independently of the host. Keep recovery instructions, CA, registry access and
+credentials recoverable after total VM loss. Weekly full and nightly differential
+backups, two full chains/seven differentials, continuous WAL archival and a daily
+archive check are the initial proposed schedule; measure actual compressed storage
+and API cost. R2's free allowance is not a guarantee that this is free.
+
+Run `stanza-create`, archive checks, encrypted backup and a **fresh independent R2
+restore**, verifying historical row hashes, separate INR/grade liabilities and the
+original-method refund/audit evidence. Confirm the CMS-media bucket remains public
+only as intended and is not the backup bucket. Proposed objectives for owner review:
+**RPO <=5 minutes and RTO <=2 hours**, including replacement-host recovery; neither
+is accepted/proven merely by `archive_timeout=60s`. Alert externally on archive
+failure/staleness, backup age, disk/WAL growth, OOM and unhealthy services. A failed
+archive can grow WAL beyond `max_wal_size`; that setting is not a hard disk cap.
+Include database-certificate expiry and an exercised renewal procedure.
+Retention and alerts must be working before removing managed recovery.
+
+**Cutover remains separate:** confirm the source version/extensions/roles and exact
+destination image/volume, pause intake and settle/reconcile pending provider work,
+hold background writes and capture final protected backups/hashes/liabilities.
+Rehearse dump/restore to the local least-privileged database, compare sequences,
+schema and rows, then switch authority under an approved maintenance window.
+Preserve existing payment modes/idempotency and signed webhook retry semantics.
+Before accepting new writes a failed cutover can return to the frozen managed
+source. **After new writes the old database is stale**: preserve/reconcile those
+writes or restore the new authority; never silently repoint and lose them. Capture
+a new off-host backup, observe real workload and perform a replacement restore.
+Deleting the managed cluster requires a later, explicit approval.
+
+#### Owner-prioritized migration sequence (16 November)
+
+New external backup-heartbeat setup is **deferred**, not a prerequisite for database
+compatibility inventory or cutover review. Do not require a Better Stack upgrade
+or another monitoring account to begin that work. Existing financial/website
+monitoring remains in place. The following keeps the work focused on retiring
+the managed-database charge, without an application-feature release or a new host:
+
+1. **Actual source compatibility inventory — complete.** Read-only inspection on
+   `172.235.9.77` found PostgreSQL 18.6, UTF8/en_US.UTF-8, 24,762,047 bytes,
+   verified TLS, only standard plpgsql, jsk_app ownership and ordinary permanent
+   public tables/sequences/indexes. No public unvalidated constraints, RLS or
+   custom tablespaces were found. Web is healthy and existing timers are active.
+   This inventory does not establish a complete financial baseline or restore success.
+2. **Protected real-source rehearsal — next.** Use an 18.x dump/restore client;
+   the app contains none and the host has 16.15, which cannot dump this newer
+   server. The already-built candidate supplies 18.6 clients. Rehearse a logical
+   dump into a clean isolated target, retaining schemas, sequences, rows, history
+   and separate-denomination liabilities through the existing canonical checks.
+   Source libc collation 2.42 differs from target 2.36; en_US.utf8 is available.
+   Rebuild indexes by logical restore and verify constraints/data, rather than
+   copy files or just refresh a collation version. Reconcile the exact live app
+   image (52ff796c8f54..., not currently in the local lab) and disable all external
+   customer/payment/mail writes in rehearsal. Keep exports/private images protected
+   and outside public Git/GHCR. See [dump/client compatibility](https://www.postgresql.org/docs/18/app-pgdump.html)
+   and [collation/index implications](https://www.postgresql.org/docs/18/sql-altercollation.html).
+3. **Concrete deployment/operating review.** Retain the currently deployed app
+   revision; prepare the destination image, verified TLS, role/password files,
+   external volume and serialized backup jobs. Build off-host, with no paid CI
+   triggered merely by this review. Review the latest managed recovery point,
+   owner-approved maintenance window and two rollback cases below. If external
+   alerts remain deferred, explicitly wire/test local-only backup status and name
+   the owner who will check backup age, WAL/disk and job failures during the initial
+   period. The current helper requires heartbeat delivery by default: do not ignore
+   failed units or silently substitute success. Manual checks leave failures
+   undetected between reviews and cannot establish unattended RPO/alert acceptance.
+   That temporary operating risk needs separate owner acceptance before cutover.
+4. **Approved short cutover.** Pause new financial intake, reconcile pending
+   provider work, freeze application/background writes, take the final consistent
+   export, restore to local PostgreSQL and compare the final financial/history
+   baseline. Recreate only the reviewed serving stack; resume signed callbacks,
+   background jobs and intake after health, connection/role/TLS and integrity pass.
+   Preserve the managed source. Before accepting new writes, a failed migration
+   can return to that frozen source; afterward it is stale and rollback must
+   preserve/reconcile the new writes or restore the new authority.
+5. **Prove the new recovery, then stop the managed charge.** Take a fresh encrypted
+   R2 full backup/WAL chain from the new authority, test independent recovery and
+   verify at least one scheduled backup cycle and normal operation. Then seek the
+   separate, explicit approval to delete the old managed cluster. Avoid leaving
+   both databases running indefinitely, and never delete the source merely because
+   the web container is healthy.
+
+Steps 1 and 2 are now complete: the owner explicitly approved the protected real
+export and isolated restore, and TESTING.md records acceptance. No production pause,
+service recreation, authority switch or deletion is implied.
+The external-provider setup can be revisited after the core migration work; it is
+not marked completed or waived by a healthy local check.
+
+#### Concrete cutover review — prepared 16 November, not authorized
+
+The protected actual-source rehearsal now passes; see TESTING.md. The owner reported
+managed recovery point **16 November 2026 02:00 AM IST**. It is not independently
+provider-verified. Re-check the running release and financial baseline immediately
+before maintenance; a rehearsal snapshot must not replace the final frozen export.
+
+Recovery images may use a full `repository@sha256:…` reference **or a full local
+`sha256:…` ImageID**, after the private archive/configuration/layer checks. Docker's
+image stores can assign different manifest/config representations on archive load.
+Never substitute a mutable tag or truncated ID. Keep verified private archives and
+identity reports outside this host; load, inspect and reconcile their content before
+selecting recovered immutable IDs. Preflight rejects tags and abbreviated IDs.
+
+| Item | Reviewed boundary |
+| --- | --- |
+| Serving host | Existing `deploy@172.235.9.77`; no replacement VM or paid resource |
+| App | Preserve `a41e7277ac125e86f5a3aae258b26dc52a7d3bfc` and existing production environment/flags; no feature rollout or migration |
+| Image refs | Existing `jsk-savings@sha256:52ff796c8f54ff9d24d5a406b91cb7d4f0f57de0ef17d7bbc8a280aad3a325c9`; corrected prebuilt `jsk-postgres@sha256:d71a683674690a040ffdd1cddd01add1f56d504534d3cc688ab26e40b822599a`; artifact-specific security assessment in TESTING.md |
+| Destination | PostgreSQL 18.6, private port 5432, TLS hostname `postgres`, least-privileged `jsk_app`, explicit external `jsk-postgres18-production` volume |
+| Config install | Versioned/checksummed overlay under `/opt/jsk/single-host`; protected DB/server-key/R2 files under `/opt/jsk/secrets`; preserve the app checkout and a separate protected managed-connection environment for rollback |
+| HTTPS/monitoring | Existing Caddy volumes and Caddyfile preserved; financial checkout script hash matches the candidate and its required heartbeat is unchanged |
+| Backup destination | Private `jsk-postgres-backups`, encrypted `/jsk-postgres` repository; continuous WAL, two full chains/seven differentials; no public domain or media-bucket reuse |
+| Temporary operations | Owner-accepted 09:00/21:00 IST checks for seven days after migration, then reassessment; no unattended backup-alert receipt claimed |
+| Deletion | Managed cluster stays intact until separate explicit deletion approval after recovery/scheduled-cycle acceptance |
+
+Preparation generated new DB passwords and a `postgres` SAN server certificate in
+the protected local directory. The signing CA key stays off-host. Only the server
+key/certificate and CA certificate are intended for the Linode. Never transfer the
+CA private key, reuse managed DB passwords or print URLs/keys. The original R2
+encryption key is preserved; its independent recovery copy remains required.
+
+The controlled maintenance sequence is:
+
+1. Verify image identities, off-host security review, available RAM/disk and current
+   health. Re-read pending/held payment counts; read-only preparation found none.
+   If a new unresolved order appears, inspect/reconcile it safely before proceeding;
+   do not abandon, refund or edit financial records to force a clean count.
+2. During an explicitly approved brief outage, stop intake/proxy, allow active requests
+   to finish and stop the web generation and both reminder/checkout timers/services.
+   Preserve prior unit/config states. Freeze every app writer, not just payment UI.
+   A helper may use the old connection to take a final read-only consistent export.
+3. Capture final schema/table hashes, exact sequence values and canonical separate
+   liabilities. Retain the final export protected on the host and approved workstation.
+   Start only the candidate DB and one bounded helper at a time. Restore logically
+   with matching client, retain ownership, rebuild indexes and verify all final data.
+   Never copy the managed PGDATA or refresh away a collation mismatch.
+4. Initialize encrypted production R2 protection and obtain a successful full backup
+   plus archive check. Save the original production environment to the protected
+   rollback location, then update its database URL to the verified local connection;
+   preserve every other application flag/credential. Never leave the active environment
+   pointing to the old source while relying only on a Compose override: a later
+   ordinary deployment could silently return to the stale managed database.
+   Verify the frozen database through one bounded helper at a time, including
+   TLS/least privilege, financial/grade/contract integrity and canonical totals.
+   Keep public ingress and background writers stopped until the independent recovery
+   proof below passes; starting Caddy early would allow the baseline to change.
+5. After that recovery proof, recreate web/Caddy using the existing app artifact and
+   flags, verify health/media, and resume the preserved payment controls and
+   financial/reminder automation through the shared maintenance lock. Install
+   backup/monitor units and explicit manual mode. Verify an actual systemd-scheduled
+   backup cycle. A temporary scheduled acceptance run must be labelled as such; it
+   does not prove a later nightly run happened. Keep the managed source until review.
+
+**Rollback:** before new writes, stop the candidate generation and return to the
+preserved managed environment/profile, then verify health/timers and financial
+baseline. After accepting new writes, the managed copy is stale: stop writes, retain
+both sides and reconcile/restore the new authority. Never simply repoint the app to
+the old source. Keep TLS keys, database secrets, pgBackRest configuration, image
+archives and restore instructions recoverable independently of this host.
+
+After cutover all releases/maintenance must use the reviewed single-host profile
+and its protected interpolation file. The old managed profile is rollback material,
+not a routine deployment command. Update the rollout's active-profile record before
+handoff. Retaining an old source connection does not make it safe to use after new
+writes; remove its obsolete credentials only after separately approved retirement.
+
+#### Independent production recovery acceptance
+
+The successful synthetic evaluation is not permission to run its cleanup helper
+against `/jsk-postgres`. That helper deletes its own evaluation stanza. **Never use
+its `stanza-delete`, `expire`, source-volume removal or repository cleanup steps on
+the production repository.** The real recovery check must be a separate read/restore
+operation with only uniquely labelled workstation containers and volumes eligible
+for cleanup. Keep the original source and production backups intact.
+
+For the first production recovery proof:
+
+1. While application/background writers are still frozen, take the final row/schema,
+   exact sequence and canonical separate-liability baseline, restore it on Linode,
+   and obtain a successful encrypted full backup and archive check. Record the
+   **exact backup label and current database system identifier** from that run.
+2. On the isolated workstation copy, select that exact backup set with
+   `--set=<recorded-label> --type=immediate --target-action=promote`. Do not use an
+   unpinned "latest" restore: later archived transactions can legitimately differ
+   from the frozen baseline. This validates the first backup's consistent state;
+   it does not claim that later writes were already present at that point.
+3. The restored PostgreSQL may fetch WAL from private R2, but must start with
+   **`archive_mode=off`** and read-only default transactions. It must not archive a
+   promoted workstation timeline into the production repository. App helpers have
+   internal networking, no serving ports and no customer/provider credentials;
+   email/payment processing remains disabled. R2 credentials go only to the
+   recovery PostgreSQL process needed for backup/WAL reads.
+4. Verify the backup-set identity, successful target promotion, TLS/least privilege,
+   every table/schema hash, **exact** sequence state and separate INR/grade totals,
+   plus retained-history integrity checks. Keep reports protected. Confirm cleanup
+   removes only the labelled workstation resources and copied secrets, with no
+   deletion of production repository objects or source volumes.
+
+Resume production intake only after the frozen-baseline recovery proof and live
+health/integrity checks pass. Subsequently verify a real systemd-scheduled backup
+cycle against the **new cluster's** identifier and successful completion timestamp,
+as well as archive health. A one-time scheduled acceptance run is permitted, but
+record it as one-time and retain the normal nightly/weekly timers; a direct manual
+`systemctl start` is not evidence that a timer fired. Preserve timer/service result
+and repository evidence, then seek separate managed-cluster deletion approval.
+
+#### Accepted temporary manual backup operation
+
+For this rollout the owner explicitly accepted **09:00 and 21:00 IST review for the
+first seven days after migration**, followed by reassessment. This supersedes any
+earlier requirement to finish a new external monitoring-provider signup first.
+No paid upgrade or new account is required. It does **not** claim unattended alert
+delivery, guaranteed RPO/RTO or remove existing financial monitoring.
+
+Set only in the protected backup observability file:
+
+```dotenv
+DATABASE_BACKUP_ALERT_MODE=manual
+```
+
+External mode remains the default and requires configured heartbeat URLs. Invalid
+modes fail. Manual mode logs actual results with `unattended_alerts=false`; failures
+remain nonzero. Never ignore failed units or silently replace them with success.
+Automatic encrypted backups and continuous WAL still run. Operational recovery
+targets remain best-effort: archival freshness under five minutes while healthy,
+and restoration within two hours after incident response starts; delayed manual
+detection and full replacement-host recovery have not been proven within an SLA.
+
+At each accepted review time on the migrated host:
+
+```bash
+sudo systemctl start jsk-database-monitor.service
+sudo systemctl show jsk-database-monitor.service \
+  jsk-database-backup@backup-full.service \
+  jsk-database-backup@backup-diff.service \
+  jsk-database-backup@archive-check.service \
+  --property=Id,Result,ExecMainStatus,ExecMainExitTimestamp
+sudo systemctl list-timers 'jsk-database-*' --no-pager
+sudo journalctl -u jsk-database-monitor.service --since '13 hours ago' --no-pager
+df -h / /var/lib/docker
+```
+
+Require monitor success and current successful backup/archive evidence. A never-run
+differential unit on the full-backup day is not itself failure; the monitor checks
+current-cluster encrypted full/differential backup age independently. Investigate any
+nonzero result, missed job, archive backlog, WAL/disk growth, OOM or certificate
+warning immediately. Inspect backup-job logs privately; never paste secrets/raw
+repository errors. Failed WAL archival can exhaust disk despite `max_wal_size`.
+Record both checks and the seven-day reassessment date in rollout evidence. If this
+routine is missed or unsustainable, revisit free external alerts or managed hosting.
+
+Ubuntu validation caught that a wrapping `Sun..Fri` range is invalid. The candidate
+now lists `Sun,Mon,Tue,Wed,Thu,Fri` explicitly; all four calendar expressions and
+database units validate on the actual Ubuntu host. No units were installed during
+that check. Reminder/checkout drop-ins preserve existing base environment/heartbeat
+requirements and only serialize execution through the shared maintenance lock.
+
+#### Private R2 backup bucket setup (evaluation complete)
+
+Preparation update, 15 November: **jsk-postgres-backups** now has verified S3 access
+and a successful synthetic encrypted backup/independent restore, recorded in
+TESTING.md. On 16 November the owner confirmed Public Development URL disabled,
+Custom Domains empty and an independent protected copy of the encryption key saved.
+These owner attestations complete the privacy/key-custody preparation item;
+monitoring and production cutover acceptance remain outstanding.
+The protected local file
+`C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf` has been created
+with owner/SYSTEM/administrator access, a random encryption key and a unique
+evaluation prefix. The owner filled its three provider fields; only the endpoint's
+`https://` prefix was removed to match pgBackRest syntax. Backup access returned
+200 and the adjacent media-bucket permission probe returned 403. That does not
+establish all token/bucket settings; the actual public URL/domain state and
+independent recovery-key copy are covered by the owner confirmations above.
+Do not recreate this file or regenerate its key while finishing setup. The general
+steps below are for a new setup; existing R2 media settings are not backup acceptance.
+
+1. In the business Cloudflare account, open **R2 Object Storage > Create bucket**.
+   Use a separate name such as **jsk-postgres-backups** and **Standard** storage.
+   Keep the existing media bucket unchanged. Buckets start private; confirm both
+   **Public Development URL** is disabled and **Custom Domains** has no entries.
+   No DNS, CORS or public/cache-rule setup is needed for server-side backups.
+   See [bucket creation](https://developers.cloudflare.com/r2/buckets/create-buckets/)
+   and [public-access controls](https://developers.cloudflare.com/r2/buckets/public-buckets/).
+2. In **R2 > Manage R2 API tokens**, create a dedicated token named
+   `jsk-postgres-backups`, with **Object Read & Write**, applying to **this bucket
+   only**. Do not select Admin/all buckets or replace/revoke the media token.
+   Save its **Access Key ID**, **Secret Access Key** and account S3 endpoint directly
+   into protected local configuration/password-manager storage. The secret is
+   shown only once. The S3 keys, rather than a Cloudflare Bearer token, are used
+   by pgBackRest. See [R2 credentials](https://developers.cloudflare.com/r2/get-started/cli/).
+3. Outside Git, use a protected file such as
+   `C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf`.
+   Copy `deploy/postgres/pgbackrest.conf.example` there and replace the account ID,
+   bucket, S3 access key/secret and encryption-key placeholders using a local editor.
+   Restrict folder/file access to the owner and required administrators; do not
+   save it under the repository, public media or a shared/unprotected directory.
+   For rehearsal set `repo1-path=/jsk-evaluation-UNIQUE_SUFFIX`; the production
+   `/jsk-postgres` repository will be initialized separately during approved cutover.
+4. Generate a high-entropy encryption secret (at least 32 random bytes) with the
+   password manager; put it in `repo1-cipher-pass` and retain a verified independent
+   recovery copy outside the serving host. This is distinct from the R2 API secret.
+   Preserve it for as long as any backup chain depends on it: do not regenerate it
+   to retry a failed check. Keep `repo1-storage-verify-tls=y`,
+   `repo1-s3-region=auto`, path-style S3 and `process-max=1`.
+   R2 uses region `auto`; see [S3 compatibility](https://developers.cloudflare.com/r2/api/s3/api/)
+   and [pgBackRest configuration](https://pgbackrest.org/configuration.html).
+   For the current prepared file this key has already been generated: copy its
+   `repo1-cipher-pass` value into protected independent recovery storage instead
+   of generating a replacement.
+5. Leave provider lifecycle expiry rules off initially; pgBackRest must retain the
+   complete base/WAL chains. Record bucket settings and token scope. A failed
+   unauthenticated S3 request alone does not prove that no separate public custom
+   domain exists. Record actual encrypted upload, archived-WAL retrieval, a fresh
+   independent restore without the source data volume, row/grade reconciliation,
+   timing and cleanup before accepting recovery.
+
+Reply with **bucket name and protected configuration path only**, never keys or
+the file contents. No production `.env`, database endpoint or media token changes
+are needed for these preparation steps. The initial rehearsal uses synthetic data.
+Cloudflare's Standard free allowance is 10 GB-month storage, one million Class A
+and ten million Class B operations per month; account usage, including existing
+media and actual WAL/backup volume, must be reviewed. It is not a per-bucket free
+database service or a guarantee of a zero bill. See [current R2 pricing](https://developers.cloudflare.com/r2/pricing/).
+
+For the current prepared file, fill only these three provider values locally:
+
+| Configuration field | Value from Cloudflare |
+| --- | --- |
+| `repo1-s3-endpoint` | S3 endpoint hostname, such as `ACCOUNT_ID.r2.cloudflarestorage.com`; omit `https://` |
+| `repo1-s3-key` | Access Key ID from the dedicated bucket-scoped R2 token |
+| `repo1-s3-key-secret` | Secret Access Key from the same token |
+
+`repo1-cipher-pass` is the separately generated **backup encryption** secret, not
+a Cloudflare key. R2 credentials authorize storage access; the encryption secret
+protects backup contents before upload. Neither replaces PostgreSQL login
+credentials or the Django secret. Keep all secret values out of chat and Git.
+
+#### Reproduce the synthetic R2 recovery rehearsal
+
+The corrected PostgreSQL candidate image explicitly installs `ca-certificates`.
+The original image could reach R2 but had no public CA trust bundle; never work
+around that with disabled TLS verification. Rebuild/test off the serving host.
+The pgBackRest image/actual approved artifact still needs normal publication and
+security/release review before production.
+
+Run this only on the development workstation with the reviewed local images:
+
+```powershell
+python deploy/capacity/three_container.py --synthetic-local `
+  --output-dir "C:\Users\rajes\.config\jsk-database-backups\rehearsals" `
+  --r2-config "C:\Users\rajes\.config\jsk-database-backups\pgbackrest-r2.conf" `
+  --r2-bucket jsk-postgres-backups --seconds 180 --monitoring
+```
+
+Real rehearsal material must stay outside the Git workspace. The helper requires
+the exact approved backup bucket and an evaluation prefix; `/jsk-postgres` and
+other production roots are refused. Each run uses a new child prefix, encrypted
+backup/WAL and one worker. It bundles small files into 4 MiB targets (1 MiB file
+limit) to reduce object-store requests; this is a tested trial setting, not a
+measurement of future monthly storage/operations cost. See
+[pgBackRest bundles](https://pgbackrest.org/configuration.html#section-repository/option-repo-bundle).
+
+Only the serving PostgreSQL container has backup egress/credentials; web/Caddy
+stay internal with dummy payments and locmem email. The helper verifies archive
+retrieval, stops the source, deletes its labelled data volume, restores from R2
+to a new empty volume, waits for target promotion, compares financial rows, checks
+both role journeys and restart. It then stops pgBackRest and removes only that
+run's synthetic stanza, verifies the prefix is empty and deletes temporary local
+credential copies. The canonical protected configuration/key is preserved. Reports
+and logs stay in the protected rehearsal directory; do not commit/export secrets.
+
+This is a synthetic database recovery test, not a restore of production customer
+data, a replacement-host provisioning drill, tested automatic RPO or production
+cutover approval. Manual WAL switching was used to make the named target available.
+On-host archival delay, backup freshness/failure/WAL/disk alerts and accepted
+RPO/RTO remain operational acceptance. Owner private-access/key-custody confirmations
+were received on 16 November; an S3 anonymous non-200 response alone cannot verify
+the absence of a public R2 custom domain. Recheck settings if access configuration
+changes before production use.
+
+The optional `--monitoring` extension passed on 16 November: automatic archive in
+45.196s with subsequent R2 retrieval, actual isolated archive-failure detection/recovery, then
+fresh-volume PITR/checks in 54.356s. It temporarily stops **only the synthetic
+stanza**, never production archival. Its disk observations cover the workstation
+Docker data filesystem, not the serving host. This local evidence closes the
+engineering automatic-archive step; actual external delivery, Ubuntu operations
+and agreed recovery objectives remain before cutover. The production configuration
+example now includes the tested 4 MiB/1 MiB small-file bundling settings.
+
+#### Candidate backup monitoring and schedules (not installed)
+
+**Budget update, 16 November:** the owner cannot fund a Better Stack upgrade.
+Its new-heartbeat form displayed a Billable/upgrade indicator; no new checks,
+subscriptions or account changes were submitted. Browser automation then stopped
+because it could not verify Chrome's URL. Preserve existing Better Stack website
+and financial-exception monitoring; do not reuse the financial heartbeat for backup
+success, which could mask a financial failure.
+
+The proposed no-additional-subscription route is **hosted Healthchecks.io** for
+these four new checks. Its current Hobbyist plan offers 20 checks at $0/month,
+with no card required at signup. The commercial-use FAQ tolerates company use but
+expects eventual upgrading; record that limitation rather than promise a permanent
+commercial entitlement. Owner account/provider acceptance and actual notification
+tests remain pending. Do not deploy a monitoring service on the serving Nanode or
+purchase another host. Sources: [pricing](https://healthchecks.io/pricing/),
+[signup](https://healthchecks.io/),
+[commercial-use FAQ](https://healthchecks.io/docs/faq/#is-commercial-use-of-the-free-hobbyist-plan-permitted).
+
+Suggested Healthchecks project: **JSK database recovery**. Use the existing four
+variables in the protected observability file; configure an email integration and
+keep the checks private. Send empty-body HTTPS POSTs to UUID ping URLs. The monitor
+requires the literal `OK` acknowledgement on `hc-ping.com`/`hchk.io`: the provider
+can return HTTP 200 with `OK (not found)` or `OK (rate limited)`, which must be a
+delivery failure. See [ping response semantics](https://healthchecks.io/docs/http_api/).
+
+| Check / variable | Expected execution | Grace |
+| --- | --- | --- |
+| Recovery monitor / `DATABASE_BACKUPS_HEARTBEAT_URL` | Simple period: 2 minutes | 6 minutes |
+| Weekly full / `DATABASE_BACKUP_FULL_HEARTBEAT_URL` | Cron `0 2 * * SUN`, timezone `Asia/Kolkata` | 30 minutes |
+| Daily backup / `DATABASE_BACKUP_DAILY_HEARTBEAT_URL` | Cron `0 2 * * *`, timezone `Asia/Kolkata` | 30 minutes |
+| Archive check / `DATABASE_ARCHIVE_CHECK_HEARTBEAT_URL` | Cron `0 3 * * *`, timezone `Asia/Kolkata` | 30 minutes |
+
+Full jobs report both weekly and daily results; differential jobs report daily
+only. This fits Sunday's full-backup substitution and preserves independent weekly
+failure. Cron-based expectations match the UTC systemd schedules below; see
+[cron/timezone documentation](https://healthchecks.io/docs/cron/). Interval settings
+below remain a fallback for services without cron scheduling. Do not activate
+unattended expectations before the candidate jobs are deployed; controlled alert
+tests must finish in a recorded paused/new state until rollout. Verify actual
+failure, missed-run and recovery receipt, not just successful HTTP status. The free
+plan's 100 log entries/check are short operational history, not durable security or
+financial-log retention. No external account, ping or customer message has been
+created/sent by this preparation.
+
+`deploy/check_database_backups.py` is a stdlib-only host monitor: it does not
+start Django, take a backup, switch WAL, restart containers, delete data or change
+payment controls. Its database queries are read-only and bounded. Every probe
+fails independently, so an inaccessible repository cannot hide disk/WAL pressure.
+Only fixed issue codes reach stdout/heartbeats; raw provider responses, repository
+paths, SQL, customer identifiers and secret URLs are not logged.
+
+| Evidence | Initial failure threshold |
+| --- | --- |
+| Repository | Missing/unreadable/non-encrypted stanza, wrong current database system identifier, no completed full backup, or invalid/future completion time |
+| Newest completed backup | Older than 30 hours |
+| Newest completed full backup | Older than 8 days; a new differential cannot hide this |
+| Archive configuration/failure | Recovery mode, disabled/changed archive command, timeout outside 1-60 seconds, or most recent failure not followed by archive success |
+| Archive backlog | Oldest `.ready` file older than 180 seconds; an idle DB with no pending files is healthy even if its last archive is old |
+| Local WAL | At least 1 GiB; this is an alert, not an enforced disk cap or automatic deletion |
+| Host and database filesystems | Less than 2 GiB free **or** less than 15% free; less than 10% free inodes |
+| Serving containers | Missing/not running/unhealthy or a recorded cgroup OOM/OOM kill; normal file-cache `max` events alone are not classified as OOM |
+| Database certificate | Expiry within seven days, unreadable or invalid |
+
+The archive checks follow [PostgreSQL's archiver statistics](https://www.postgresql.org/docs/18/monitoring-stats.html#PG-STAT-ARCHIVER-VIEW)
+and [archive timeout behaviour](https://www.postgresql.org/docs/18/runtime-config-wal.html#GUC-ARCHIVE-TIMEOUT).
+The monitor does not infer continuous recovery protection from one old successful
+archive or a backup belonging to a different/recreated cluster. A daily active
+`pgbackrest check` supplements the read-only monitor. Thresholds are reviewed
+starting points; they do not establish an accepted RPO/RTO or guarantee response.
+
+Candidate units under `deploy/systemd` use these explicit UTC schedules:
+
+| Timer | Action | Business time |
+| --- | --- | --- |
+| `jsk-database-monitor.timer` | Read-only monitor every two minutes | All day; external grace initially six minutes |
+| `jsk-database-full.timer` | `backup-full` Saturday 20:30 UTC | Sunday 02:00 IST |
+| `jsk-database-diff.timer` | `backup-diff` Sunday-Friday 20:30 UTC | Monday-Saturday 02:00 IST |
+| `jsk-database-archive.timer` | `archive-check` daily 21:30 UTC | Daily 03:00 IST |
+
+A placeholder-only local copy was prepared on 16 November at
+`C:\Users\rajes\.config\jsk-database-backups\database-observability.env`, in the
+existing protected backup directory. Fill it locally with the four separate
+monitoring-service success URLs only after reviewing quota/schedules. The monitor
+and job URLs are credentials and must stay outside chat/Git. This local file does
+not configure the serving host or establish delivered-alert acceptance.
+
+Full/diff/archive jobs use `single-host-job.sh` and the same shared maintenance
+lock as the existing reminder/checkout jobs. Lock timeout, command failure and
+notification failure return nonzero. The lightweight read-only monitor runs
+independently of that lock so a long backup cannot hide a growing archive queue.
+It has a five-minute systemd timeout and 64 MiB process-group cap; actual Ubuntu
+resource/timeout behaviour remains host acceptance. Existing application queries,
+signed webhooks and financial reconciliation semantics are unchanged.
+
+At the **separately approved rollout**, prepare these items; do not install/start
+the units against the current managed-DB production profile:
+
+1. Reuse the existing external monitoring service if suitable. Configure **four
+   separate** HTTPS heartbeat checks supporting empty POST success and `/fail`.
+   Use `deploy/database-observability.env.example` to prepare protected
+   `/opt/jsk/secrets/database-observability.env`. Never paste URLs into chat, a
+   command line, logs or Git. A healthy monitor/diff must not clear a failed full
+   backup. Better Stack documents intervals, not arbitrary cron expressions for
+   heartbeats: use **7 days + 30 minutes** for full, **24 hours + 30 minutes** for
+   daily backup, **24 hours + 30 minutes** for archive check, and **2 minutes +
+   6 minutes** for the monitor. Both full and differential jobs send the daily
+   backup signal; only full sends the separate weekly signal. Thus Sunday full
+   success satisfies daily protection without allowing Monday's differential to
+   conceal a failed full backup. Intervals are measured from the last received
+   success, not anchored to 02:00; manual/initial runs can shift the first deadline.
+   Confirm provider semantics and budget
+   before adding checks; no paid service is authorized by these templates.
+   See [documented heartbeat parameters](https://betterstack.com/docs/uptime/api/create-a-hearbeat/).
+2. Install `jsk-maintenance.conf` under `/etc/tmpfiles.d/` and run
+   `systemd-tmpfiles --create /etc/tmpfiles.d/jsk-maintenance.conf`. Review the
+   existing reminder/checkout unit overrides described above. Install the new
+   service/timer files, run `systemd-analyze verify` and `systemd-analyze calendar`
+   for the UTC expressions, then reload systemd. Verify the host's Docker data
+   root; adjust `--disk-path` if it differs from `/var/lib/docker`.
+3. Complete an initial encrypted full backup before accepting a healthy monitor.
+   Test individual full/diff/archive jobs, lock contention and a safely isolated
+   failure. Do not disable production archives to test failure. Probe stdout is
+   redacted by design; if deeper diagnostics are needed, capture them to a
+   protected local file under `umask 077` and review locally, never public logs.
+4. Verify actual operator receipt/acknowledgement of failure, missed-run and
+   recovery notifications, including blocked heartbeat delivery and host loss.
+   Only then enable the timers and verify future runs. A systemd success message
+   or local HTTPS receiver is not external delivery acceptance. Hard-killed jobs
+   may never send `/fail`; the independent missed-run deadline is essential.
+   A timed-out Docker client may leave its exec process running inside PostgreSQL.
+   Inspect/resolve the active backup before retrying or resuming maintenance;
+   do not assume timeout released the database work or force-stop WAL archiving.
+5. Keep provider access, encryption key, CA and recovery instructions independently
+   recoverable. Rehearse certificate renewal and replacement-host recovery. An
+   OOM alert remains raised for the current container's recorded counters until
+   investigated; never automate restarts or counter resets simply to clear it.
+
+An explicit `python3 deploy/check_database_backups.py --local-only` performs no
+external delivery and cannot satisfy the production notification requirement.
+Normal mode fails if the heartbeat is missing/rejected/unreachable; HTTPS is
+required and redirects are refused. No emails/customer messages are sent.
+
+### Single-node PostgreSQL resize - 15 November 2026
+
+The owner reported completing the reduction of `postgres-jsk` (513047), Chennai,
+from three Nanode 1 GB PostgreSQL nodes to one. The owner supplied a recovery-point
+timestamp of **15 November 2026, 4:00 PM IST** and enabled the global payment pause
+before the resize. The publicly listed plan prices are USD 37/month versus USD
+16/month; expected recurring saving is USD 21/month (USD 252/year), before taxes
+and any overlap. This is not independent invoice or provider node-count acceptance.
+
+Post-resize, the existing app release `a41e727` and healthy web/Caddy containers
+remain. Both public HTTPS health endpoints return 200, PostgreSQL 18.6 is reachable
+over TLS and 14 read-only integrity commands pass: payment operations, financial
+exceptions, Razorpay Live readiness, graded rates, in-store cash, configurations,
+agreements, instalment schedules/payments, INR principal, closures, benefit awards/
+reapplications and auth email integrity. No pending Razorpay payments or financial
+exceptions were found. Reminder and checkout-reconciliation services report
+success/exit 0 with future timer runs, inspected at **4:31 PM IST**.
+
+The global payment pause remains enabled at this checkpoint. Reopen through the
+existing owner control after these checks, then verify `check_payment_operations`
+reports the intended grade availability. Do not override a separate schedule,
+kill switch or grade pause to force OPEN. No database URL/certificate edit,
+application deployment, migration or financial mutation was required by the
+verification. Current aggregate liabilities are recorded in STATUS.md; no complete
+pre/post row-hash baseline was captured for this resize.
+
+One node has no standby failover. Continue managed backup/recovery checks and plan
+for maintenance interruptions. Confirm the actual one-node configuration and new
+charge in Cloud Manager; elapsed time or a green app check alone does not verify
+the final provider configuration. Sources: [public database plans](https://api.linode.com/v4/databases/types)
+and [Akamai managed database operations](https://techdocs.akamai.com/cloud-computing/docs/aiven-manage-database).
+
 ### First configured enrolment acceptance - 29 October 2026
 
 After the owner completed the customer journey, read-only checks verified agreement
@@ -1878,13 +2830,31 @@ request body with the webhook signature.
 
 ## Build and release artifacts
 
-CI is the release gate. It uses PostgreSQL 16 to apply migrations, checks migration
+CI is the release gate. It uses PostgreSQL 18.6 to apply migrations, checks migration
 drift, runs Django checks and the full regression suite, runs deploy checks, collects
-static files, and builds the production image. Pull requests and non-`main` pushes
+static files, and builds the production image. Ready runtime pull requests
 build and scan a local CI image without registry credentials. After an approved
 change reaches protected `main`, a separate least-privilege job builds the merged
 commit once, pushes only its full-commit tag to GHCR, scans the published digest, and
 records the immutable deploy reference in the GitHub Actions job summary.
+
+**CI cost-control candidate (31 October):** exact prose-only changes under `docs/`
+(excluding all served handbook/source/assets under `docs/guides/`), `README.md` and
+`AGENTS.md` use UTF-8/path/diff checks with explicit `django` and `container`
+documentation-only outcomes. They do not claim application-suite coverage or
+publish a new image. Unknown, mixed, runtime, deployment, build and CI changes
+require the full inventory. Draft runtime PRs perform only cheap scope/gate work;
+their required gates fail clearly until marked ready, when the complete run starts.
+Do not use workflow-level path/commit skipping to evade required checks.
+
+Manual dispatch always runs the full suite. On `main`, select `publish_image=true`
+only when an exact-revision image is needed; publication still waits for complete
+validation and retains the digest/security gate. A prose-only main commit cannot
+be deployed by pairing its SHA with an older image: use the last validated runtime
+release, or explicitly validate/publish the exact new revision. Docker GHA caches
+reuse layers with a two-minute transfer bound; failed cache export cannot waive
+the actual build/scan. No paid cache-storage allowance is increased. Keep production
+builds on CI/a separate builder, never the serving 1 GB Linode.
 
 For a release candidate:
 

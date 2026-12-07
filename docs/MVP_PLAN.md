@@ -1,5 +1,154 @@
 # MVP Plan
 
+## Consolidated release workflow review — 17 November 2026
+
+Local review branch `agent/lean-release-workflow` combines the retained
+`agent/lean-single-host` history with `agent/ci-cost-controls`. This is source
+consolidation, not a new production deployment, protected-main merge or CI run.
+
+- [x] Preserve both histories and resolve only the overlapping status/testing prose.
+- [x] Review draft/prose/full CI scope, unchanged required gates and complete inventory.
+  New source discovers 1,550 tests across 388/388/387/387-case shards; discovery
+  is not full execution. Runtime/deployment/unknown changes still require the suite.
+- [x] Add read-only app-release comparison; refuse database/volume/secret/flag/resource
+  drift, require consistent full revision metadata and immutable image references.
+- [x] Document one-generation, shared-lock app releases, explicit infrastructure
+  releases, backup/rollback decisions and artifact/log cleanup bounds.
+- [x] Inspect actual backup policy and repository read-only: ordinary nightly diff
+  passes; time-based 14-day minimum proposed in the example, not applied live.
+- [x] Complete the consolidated focused regression and record exact evidence.
+  Initial run: 93/94 passed, one shell fixture blocked by the local harness's
+  noexec scratch mount. Corrected infrastructure rerun: all 31 pass; final
+  running-baseline guards bring this to 33;
+  financial/migration/concurrency cases already passed. Twelve scope/release guards,
+  nine inventory guards, Django checks and actionlint also pass (TESTING.md).
+- [ ] Obtain a budgeted complete hosted validation before main merge/release.
+- [ ] Separately approve an operations rollout and any retention/custody changes.
+  Production remains on the accepted 16 November artifacts and count-based retention.
+
+## Active cost-reduction evaluation - 15 November 2026
+
+**16 November production update:** approved cutover is complete on the existing 1 GB
+host, preserving app `a41e727`. Frozen history/liabilities/exact sequences, native
+restart, actual encrypted R2 recovery and a real one-time scheduled differential
+backup pass. Normal timers and financial monitoring are restored. See STATUS.md and
+TESTING.md. The owner explicitly chose suspension of old cluster 513047; Cloud
+Manager confirms **Suspended**, stopping cluster billing. Post-suspension health,
+financial checks and timers pass. Permanent deletion is deferred for owner review
+on **23 November 2026**. The original goal's deletion step is not marked complete.
+
+The following preparation narrative is historical. Its earlier approval/authority
+status is superseded by the live update above; the execution checklist records
+completed steps and the deferred deletion review.
+
+Owner priority is to eliminate the managed PostgreSQL charge if the existing
+1 GB application host can safely run both workloads. The single-node managed
+resize is verified at application level; it is not the self-hosting cutover.
+Track this bounded deployment change as **FW-PROD-010**, under
+[ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
+
+**16 November progress:** owner approved the protected real-source rehearsal; run
+4fc2e10b21 passes exact app-image reconciliation, 133 table hashes, 117 sequence
+floors, schema, separate liabilities, eleven checks and restart. See TESTING.md.
+Explicit manual review at 09:00/21:00 IST for seven days after migration is accepted
+and implemented without hiding failures (26 focused Linux tests). External backup
+alert receipt is deferred, not passed. Next: concrete host/unit/cutover review and
+separate migration approval; no authority switch or deletion is authorized yet.
+
+Final review follow-up: corrected-image real-source restore and fresh synthetic
+R2 recovery pass again; 27 focused Linux guards and actual Ubuntu unit/calendars
+pass. Existing app security scan is clean; corrected gosu has zero affected symbols,
+with the raw version finding explicitly assessed in TESTING.md. Protected cutover
+configuration/TLS and the maintenance/rollback plan are prepared. Next is the
+owner's concrete cutover approval, not another external-provider signup.
+
+**16 November owner priority:** defer new external backup-heartbeat account setup
+and proceed with real-source compatibility and cutover review. It does not block
+those read-only steps. Keep encrypted automated backups/WAL/recovery verification;
+a reduced local-check/manual-review operating mode requires explicit acceptance of
+its missed-failure risk before actual cutover. Existing financial alerts remain.
+
+- [x] Audit actual RAM, database size, worker/job overlap and the historical OOM.
+  On-host build/preflight overlap explains the earlier incident; normal-traffic
+  incapacity has not been demonstrated. Continue off-host builds.
+- [x] Prepare a separate candidate profile: private PostgreSQL 18, verified TLS,
+  least-privileged app role, protected persistent volume, bounded resources,
+  encrypted backup configuration and serialized maintenance helper.
+- [x] Finish bounded baseline/candidate capacity rehearsal, financial/concurrency
+  assertions, image processing, encrypted backup/PITR and restart evidence.
+  One-worker peak 615.1 MiB; two-worker peak 728.1 MiB, both without swap/OOM.
+  The baseline recovery-readiness race was fixed and recovery alone rechecked;
+  see TESTING.md for the separate run and the remaining scope limits.
+- [x] Test actual three-container limits under sustained synthetic HTTPS, serialized
+  integrity jobs, real CMS multipart upload/rendition and encrypted local backup.
+  331 responses; no failures/OOM/swap; financial hashes unchanged. PG max events
+  at the 256 MiB cap are recorded for cache/working-set follow-up with R2. This is a
+  bounded local test, not whole-VM capacity or off-host recovery acceptance.
+- [x] Prepare the protected local R2 configuration with a unique evaluation prefix
+  and generated encryption key. Owner reports bucket **jsk-postgres-backups**.
+- [x] Validate filled credentials and perform encrypted R2 backup, archived-WAL
+  retrieval and clean-volume PITR after deleting the synthetic source volume.
+  Financial hashes, role access and restart pass; restore/checks 58.169s.
+  Real CA bundle installed, TLS retained; nine guard tests pass. Synthetic remote
+  objects and temporary credential copies cleaned; production remains managed.
+- [x] Confirm Cloudflare private/public-domain settings and independent key custody.
+  Backup access 200/media denial 403 are verified; anonymous S3 400 alone does not
+  prove public-domain absence. On 16 November the owner confirmed Public Development
+  URL disabled, Custom Domains empty and an independent protected encryption-key
+  copy saved. These are owner attestations; no keys in Git/chat.
+- [x] Implement the lightweight read-only backup/archive/disk/OOM/certificate
+  monitor, separate per-job failure signals, shared-lock backup wrapper and
+  candidate UTC/IST schedules. Twenty-one focused tests pass under isolated Linux;
+  Django checks and exact shell syntax pass. No units are installed in production.
+- [x] Exercise automatic R2 archival and injected archive failure/recovery locally:
+  `8c8346a527` archived a new write without manual switching in 45.196s, retrieved
+  it from R2, detected failure and recovered healthy. Repeated empty-volume restore/checks
+  passed in 54.356s; financial hashes/access/restart and cleanup pass.
+- [ ] Deferred follow-up: external failure/missed-run/recovery delivery acceptance.
+  The owner accepted the explicit temporary manual alternative above. Unit/loopback
+  notification tests do not prove actual operator receipt or replacement-host RTO.
+  Provider-neutral delivery uses independent weekly-full and daily-backup signals;
+  full jobs also satisfy daily backup, while differential jobs cannot clear weekly
+  failure. No Sunday maintenance blind spot or cron-only provider feature is assumed.
+  Owner budget excludes a Better Stack upgrade. Proposed alternative: four hosted
+  Healthchecks.io checks within its current free quota; account/provider acceptance
+  and actual alert delivery remain pending. Existing financial alerts are unchanged.
+  Daily/weekly and false-200 acknowledgement handling pass 23 focused Linux tests.
+- [x] Read-only actual-source inventory: PostgreSQL 18.6, 24.8 MB, verified TLS,
+  standard plpgsql only, existing jsk_app ownership, no public unlogged/RLS or
+  unvalidated constraints; both existing timers remain active. See STATUS/TESTING.
+- [x] Protected real-source logical dump/restore rehearsal with 18.x client,
+  exact live app image, rebuilt target collation indexes, schema/sequences/rows,
+  canonical separate-denomination liabilities and least-privileged role checks.
+  Source host clients are 16.15; source/target libc versions differ (2.42/2.36).
+- [x] Review the concrete source/destination, extension/role compatibility,
+  exact-row and denomination baselines, maintenance window and forward-safe
+  rollback; obtain separate production cutover approval.
+- [x] Perform controlled migration, compare history/liabilities, verify payments,
+  timers, media and a fresh off-host recovery. Observe before separately approving
+  managed-cluster deletion. The local database is authoritative after cutover;
+  the retained managed copy is stale and must not receive new application traffic.
+
+  Update: the local database became authoritative on 16 November after all frozen
+  checks and independent recovery passed. The managed copy is now stale, even if
+  retained/suspended. A real scheduled differential cycle passed at 04:12:30 IST.
+- [x] Obtain and execute the separate owner decision to suspend managed cluster
+  513047. Cloud Manager confirms Suspended; post-action checks pass.
+- [ ] Review permanent deletion on 23 November 2026, with separate owner approval.
+  The owner chose to retain the suspended source during initial observation.
+
+**Next execution order:** real-source rehearsal -> minimal operating controls and
+approved maintenance/rollback plan -> controlled cutover -> fresh R2 recovery plus
+one scheduled backup cycle -> separately approved managed-cluster deletion.
+New external backup-alert setup is deferred follow-up, not a new-subscription gate.
+Do not silently disable the current helper's required heartbeat delivery or label a
+local-only check as external acceptance; any temporary manual mode must be wired,
+tested and explicitly approved before its use. Readiness is not cutover approval.
+
+This work neither activates PR #83's full hosted CI nor provisions paid resources.
+Existing financial/product work is unchanged. The current lab is synthetic and
+cannot prove full-host capacity, production R2 durability or migration acceptance.
+
 ## Owner builder v1 release contract (approved 24 October 2026)
 
 **Current engineering item - 29 October 2026:** owner authorized `FW-UX-006` while
@@ -56,6 +205,17 @@ were restored and verified active with future runs scheduled.
 Three pre-existing overdue deletion reviews need owner follow-up; both old/new images
 report them with no structural deletion errors. Detailed evidence is in TESTING.md
 and PRODUCTION_DEPLOYMENT.md.
+
+### CI spending priority — 31 October 2026
+
+Before additional application/evidence merges, owner authorised CI cost controls:
+verify budget enforcement, avoid full suites for pure prose/draft work, profile the
+actual slow tests, and cache Docker layers. Keep all application/financial/migration/
+concurrency tests for ready runtime changes, unchanged `django`/`container` required
+gate names, and full merged-code validation before image publication. Drafts with
+deferred full validation must not receive release approval. See FW-CI-002 and
+TESTING.md; no new paid full run has been initiated by this work. Existing SES
+observation, applicant decisions and privacy obligations remain separate work.
 
 ### Current execution priority — 29 October 2026
 

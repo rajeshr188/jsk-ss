@@ -1,0 +1,31 @@
+# Protected file on the host, never source control. Bucket must be PRIVATE,
+# separate from CMS media. Retain the encryption key outside the serving host.
+[global]
+repo1-type=s3
+repo1-path=/jsk-postgres
+repo1-s3-endpoint=REPLACE_ACCOUNT_ID.r2.cloudflarestorage.com
+repo1-s3-bucket=REPLACE_PRIVATE_BACKUP_BUCKET
+repo1-s3-region=auto
+repo1-s3-uri-style=path
+repo1-s3-key=REPLACE_BUCKET_SCOPED_ACCESS_KEY
+repo1-s3-key-secret=REPLACE_BUCKET_SCOPED_SECRET
+repo1-storage-verify-tls=y
+repo1-cipher-type=aes-256-cbc
+repo1-cipher-pass=REPLACE_WITH_RANDOM_OFF_HOST_RECOVERY_KEY
+# Proposed standard for NEW/explicitly reviewed configurations. Existing production
+# still uses count=2 until the owner approves a protected configuration update.
+# Minimum 14-day history after it has accumulated, with weekly full backups.
+repo1-retention-full-type=time
+repo1-retention-full=14
+# Keep dependent differentials and WAL with the retained full chains. Do not add
+# an independent R2 age-deletion rule to this repository.
+# Match the small-object R2 rehearsal; keep one backup worker on the 1 GB host.
+repo1-bundle=y
+repo1-bundle-size=4MiB
+repo1-bundle-limit=1MiB
+process-max=1
+log-level-console=warn
+log-level-file=off
+[jsk]
+pg1-path=/var/lib/postgresql/18/docker
+pg1-socket-path=/var/run/postgresql

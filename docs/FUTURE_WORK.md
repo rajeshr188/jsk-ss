@@ -1,5 +1,143 @@
 # Future Work Register
 
+17 November billing correction: current GitHub metadata is public and all reviewed
+jobs use standard Ubuntu runners, so current JSK compute is free under GitHub's
+public-repo policy. Keep runtime/caching efficiency work, but measure actual billing
+before attributing historical account charges to it. Repo storage is currently
+zero caches/about 2.3 MB of unexpired artifacts. No visibility, account budget or
+token scope changed; broader personal billing totals remain unverified. PR #83 is
+still draft and should be deliberately reused for consolidation, avoiding duplicate
+full-validation PRs. See STATUS.md and the deployment guide for the current review.
+
+### Release workflow and recovery follow-up — 17 November 2026
+
+- **FW-CI-002:** local consolidation is on `agent/lean-release-workflow`; lightweight
+  prose/draft rules and the batched fresh constraint checks are retained. Docker
+  cache export retains `mode=max` in one scope for builder-layer reuse, with bounded transfers/build-record
+  uploads disabled. Main merge/full hosted validation and measured invoice savings
+  remain pending; no Actions run was launched by this review.
+- **FW-PROD-010:** ordinary nightly differential passed on 17 November at 02:00:32
+  IST. Current live retention is two full backups by count/diff count seven. Review
+  the proposed time-based 14-day floor (new example), retaining dependent WAL/diffs,
+  before updating protected files; no expiration/lifecycle change is authorized here.
+- Complete off-host application/provider-environment and media recovery custody
+  through a specifically authorized protected process. Database recovery proof alone
+  is not full-host recovery. Retain the existing key custody and regular restore drills.
+- Install the reviewed read-only release checker only in an approved operations
+  update. Ordinary app deployments should use immutable images without switching
+  the serving checkout or replacing PostgreSQL/profile/TLS/jobs accidentally.
+- Review exact unused image/archive IDs and journald preservation before applying
+  footprint cleanup. No volume pruning, broad image removal or shorter security-log
+  retention is included in the local review. Review PostgreSQL minor updates in a
+  separate DB-image/recovery release; do not silently change the deployed 18.6 pin.
+  The actual image inventory is 29 / 10.53 GB, with an estimated 7.976 GB reclaimable;
+  three active volumes use 130.9 MB and there is no serving-host build cache.
+
+### Repository consolidation after local cleanup — 17 November 2026
+
+- Review pending `agent/ci-cost-controls` before authorizing another full hosted CI
+  run. Cleanup did not change workflow costs, PR state or required checks.
+- Reconcile unpublished `agent/lean-single-host` infrastructure and deployment
+  evidence with main through the normal review process. The running database profile
+  is already deployed; source publication must not be confused with another cutover.
+- Review unmerged offer/owner/registration and checkout evidence branches by content
+  and dependencies before consolidating. Retain the superseded SES preparation
+  until its unique commit is deliberately assessed. No automatic merge is authorized.
+- Review the seven original-checkout edits independently. Cleanup preserved their
+  content and index exactly; do not discard or mix them into infrastructure work.
+
+### Post-cutover operational follow-ups — 16 November 2026
+
+- Perform accepted backup/WAL/disk/failed-job reviews at 09:00/21:00 IST for seven
+  days; reassess 23 November. External backup alerts remain deferred; financial
+  monitoring stays active. Observe ordinary nightly/weekly cycles as they occur.
+- Preserve independent recovery keys/artifacts and review whole-host recovery,
+  including separate authorized custody of the complete application/provider
+  environment. The proven database restore time is not a replacement-host SLA.
+- Correct public R2 rendition MIME metadata after a separate review. One sampled
+  WebP fully decodes but returns `application/octet-stream`; no media objects were
+  changed during the database migration and earlier MIME metadata was not measured.
+- **23 November:** review permanent deletion of managed cluster 513047 with the
+  owner. Approved suspension is complete and verified; cluster billing stops while
+  suspended. Deletion remains deferred and needs separate approval. Never repoint
+  the application to the stale managed database after new local writes.
+
+## Cost-reduction execution priority - 15 November 2026
+
+**16 November live state:** FW-PROD-010 migration, real encrypted R2 recovery and
+scheduled-cycle acceptance are complete. Production uses local PostgreSQL on the
+existing host, with the same app image and restored financial/reminder automation.
+The owner-approved suspension of managed cluster 513047 is complete and verified;
+cluster billing stops. The goal's permanent-deletion step is deferred for owner
+review on 23 November, with separate approval still required.
+Perform accepted 09:00/21:00 IST manual reviews and reassess on 23 November.
+External backup alerts remain deferred, not passed; existing financial alerts stay.
+
+The preparation entries below are historical; the live state above supersedes
+their earlier cutover/authority/approval status.
+
+16 November update: approved real-source restore passes (TESTING.md). The owner
+accepted explicit manual checks at 09:00/21:00 IST for seven days after migration,
+then reassessment. Preserve nonzero failures, automated encrypted R2 backup/WAL and
+existing financial alerts. External backup alert delivery remains deferred. Next is
+the concrete maintenance/rollback review and separate cutover approval, followed by
+fresh production recovery and a scheduled backup cycle before separate deletion
+approval. No paid hosted CI or additional subscription is required by this sequence.
+
+**FW-PROD-010 — Small single-host PostgreSQL:** active engineering evaluation,
+not deployed. The owner wants to remove the managed database charge while keeping
+the existing 1 GB host if measured capacity permits. The earlier on-host build/
+preflight OOM does not establish that ordinary traffic needs a larger VM.
+Candidate boundaries and remaining acceptance are tracked at the start of
+[MVP_PLAN.md](MVP_PLAN.md#active-cost-reduction-evaluation---15-november-2026)
+and in [ADR-0018](decisions/ADR-0018-small-single-host-postgresql.md).
+
+**16 November execution override:** new external backup-heartbeat setup is deferred
+at owner request. Proceed with actual database compatibility and cutover review;
+no new monitoring subscription/account is required for that review. Metadata-only
+source inventory and the approved real-source restore rehearsal pass; next is
+the concrete maintenance/rollback review and separate cutover approval.
+Keep automatic encrypted backups/WAL and recovery checks. A temporary manual
+operating mode has explicit owner acceptance above; do not claim
+delivered-alert acceptance or reuse the existing financial heartbeat for backup health.
+
+- Candidate configuration, nine current guard tests, isolated PostgreSQL wrapper smoke and
+  bounded capacity/recovery evaluation are complete locally. One-worker peak
+  615.1 MiB versus two-worker 728.1 MiB, with no swap/OOM. The baseline restore
+  readiness race was corrected and recovery rechecked separately; TESTING.md
+  preserves that distinction and the short-burst/full-host limits.
+- Separate-container synthetic acceptance passed: 331 sustained HTTPS responses,
+  actual CMS upload/rendition, serialized jobs/local encrypted backup, no OOM/swap
+  and unchanged financial hashes. The R2 follow-up below now records cache and
+  anonymous-memory observations; ongoing pressure monitoring remains operational work.
+- Encrypted off-host R2 **synthetic** recovery passed after source-volume deletion:
+  WAL/PITR, financial hashes, role journeys and restart verified, with 58.169s for
+  restore/checks. The candidate's public CA dependency was corrected without a TLS
+  downgrade; R2 trial objects/config copies were cleaned. This is not a production
+  backup or whole-host RTO/RPO acceptance.
+- Owner confirmed disabled Public Development URL, empty Custom Domains and an
+  independent protected encryption-key copy on 16 November. No keys were recorded.
+- Lightweight monitoring, independent job failure signals and candidate schedules
+  are implemented locally; 23 focused Linux tests pass, including actual loopback
+  HTTPS, lock timeout and delivery/command failure. No production units installed.
+- Owner cannot fund a Better Stack upgrade. Retain its existing monitoring; the
+  proposed four backup checks use Healthchecks.io's current free hosted quota.
+  Account/provider acceptance and real alert delivery remain open. Commercial use
+  is tolerated with an expectation of eventual upgrading, not guaranteed free
+  business service indefinitely. See the runbook for sources and current limits.
+- Automatic R2 archival passed in 45.196s without manual switching; injected
+  archive failure/recovery was detected and the empty-volume restore repeated
+  successfully (54.356s). The new run still shows PostgreSQL/Caddy cache-pressure
+  events without OOM/swap; see TESTING.md, not a whole-host guarantee.
+- External failure/missed-run/recovery delivery, approved RPO/RTO, source compatibility and a reviewed
+  maintenance/forward-recovery procedure remain before production cutover.
+- Managed PostgreSQL remains authoritative. No deletion, paid provisioning,
+  production configuration change, or full hosted CI is implied. Keep PR #83 draft
+  until the owner resumes the deferred Actions spend.
+
+Older dated priorities below remain product history. This overrides their delivery
+order without marking unrelated acceptance or external operations complete.
+
 This is the actionable backlog for known limitations that remain unresolved, with
 completed foundations distinguished from outstanding acceptance. It does not relax
 the financial invariants in [Domain rules](DOMAIN_RULES.md).
@@ -509,6 +647,34 @@ every historic backlog item as a new prerequisite for this already-deployed buil
    native API, duplicated financial presentation, or cross-platform framework.
 
 ## Production operations
+
+- **FW-CI-002 - Reduce billed CI work without weakening the release gate:** Owner
+  prioritised this on 31 October 2026 after inspecting PR #81's 1,528-test run.
+  Four suite execution times totalled 133.086 runner-minutes, excluding setup/build.
+  - [x] Inspect existing spending controls: account-level Actions hard stop is already
+    enabled; do not raise the budget or change repository visibility for this work.
+  - [x] Prepare conservative prose-only validation, cheap blocked draft checks,
+    bounded job/cache durations and Docker layer reuse. Runtime handbook/assets,
+    application, deployment, build and CI changes still require the complete suite.
+  - [x] Profile the actual slowest benefit-review case locally with unchanged
+    financial assertions and normal hashing; identify repeated configuration CHECK
+    queries, not intentional sleeps or four duplicate copies of the suite.
+  - [x] Complete equivalent batched-CHECK regression and same-host before/after
+    measurement, retaining every field/unique/policy/DB check and no cross-call cache.
+    The broad run passed 134 tests in 1,633.997s; 23 final focused tests verify the
+    final SQL-error guard and concurrent settlement replacements. One profiled
+    local case improved 21.4%; this is not a hosted or invoice savings claim.
+  - [ ] Validate the workflow locally and obtain one final hosted complete run before
+    merge/release. Local lint/scope checks pass; owner explicitly chose a draft and
+    deferred the full hosted run to conserve budget. Do not launch repeated paid
+    full runs during implementation or mark this draft ready without that decision.
+  - [ ] Measure the first real cached build/full run before claiming hosted cost
+    savings. Rebalance whole classes using measured durations only if needed;
+    more parallel runners alone do not reduce aggregate compute minutes.
+  Prose-only merges intentionally have no new release image. Manual dispatch on
+  main with `publish_image=true` is an explicit complete-validation/image path if
+  an image for that exact documentation revision is necessary. Budget reports are
+  aggregate estimates; workflow wall time is not an invoice or exact billed usage.
 
 - **FW-CI-001 - Profile and safely parallelize the full test suite:** Owner
   prioritized implementation on 29 October 2026 before rerunning release CI.
