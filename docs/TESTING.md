@@ -1,5 +1,21 @@
 # Testing
 
+## Exact remote cleanup acceptance — 7 December 2026
+
+Owner explicitly approved the 29-branch manifest after automatic approval review
+had refused the earlier nonspecific deletion scope. No rejected action was bypassed.
+Fresh fetch/remote-tip checks, main ancestry and exact bundle coverage passed for
+all 29 before a single atomic push with expected-tip leases. A second remote listing
+confirms all 29 absent, main and the four open-PR heads still present (five total).
+Ignored before/result manifests and both verified Git bundles remain under root
+`.uv-cache`; no app deployment or production-resource deletion was involved.
+
+The exact housekeeping source `5ff640b` was separately exercised in native host
+dry-run: zero eligible images, valid 2 GiB scratch reserve plus free-space floor,
+systemd unit/calendar verification exit zero with no warnings. Backup settings
+still report time/14 retention, one worker and file logging off. No helper/unit
+installation, schedule enablement or image removal occurred during that preview.
+
 ## December continuation and disk safeguards — 7 December 2026
 
 Source integration retains #80/#81 ancestry and the main #83 infrastructure/SES

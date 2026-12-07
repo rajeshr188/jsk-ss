@@ -2,6 +2,20 @@
 
 ## Current milestone
 
+**7 December 2026 — exact remote cleanup approved and complete.**
+After separate explicit owner approval, exactly 29 merged remote branches in the
+prepared manifest were deleted atomically with expected-tip leases. Every tip was
+rechecked against fresh main ancestry and the verified Git bundle; changed tips
+would have refused the whole batch. Main and all four open-PR heads are preserved;
+five remote branches remain. Root main and the active worktree are clean before
+this evidence update. No production/application/customer changes occurred.
+Ignored manifest/result: root `.uv-cache/remote-merged-cleanup{-result}-20261207.json`.
+
+PR #84 at `5ff640b` is running full CI 47754207964: scope/application checks/image
+scan and one shard pass, three shards pending at this check. Main #83 run
+47752086997 has three shards passed and one pending. Do not push this prose evidence
+into the running runtime PR and repeat its full validation unnecessarily.
+
 **7 December 2026 — approved continuation and legacy retirement.**
 Owner approved merging #83; it merged as `6e08a86` at the exact tested `afd070d`
 head. Main CI 47752086997 is running; no application deployment has occurred.
