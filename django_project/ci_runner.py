@@ -64,7 +64,8 @@ class CiRunner(DiscoverRunner):
         transactions = {f"{type(test).__module__}.{type(test).__qualname__}" for test in cases
                         if isinstance(test, TransactionTestCase) and not isinstance(test, TestCase)}
         self.plan = make_plan([test.id() for test in cases], shards=shards, revision=self.revision,
-                              transaction_classes=transactions)
+                              transaction_classes=transactions,
+                              class_seconds=self._timings() if self.ci_plan_only or self.ci_shard is not None else None)
         if self.ci_plan_only:
             self._write("plan.json", self.plan)
             self.log(f"Planned {len(cases)} tests across {shards} isolated serial shards: "
@@ -74,6 +75,12 @@ class CiRunner(DiscoverRunner):
         selected = set(self.selected)
         # Filter the standard ordered suite; never reorder methods or split fixtures.
         return self.test_suite(test for test in cases if test.id() in selected)
+
+    def _timings(self):
+        profile = json.loads(Path(__file__).with_name('ci_timings.json').read_text(encoding='utf-8'))
+        if profile['schema'] != 1:
+            raise ValueError('Unknown checked-in CI timing profile.')
+        return profile['class_seconds']
 
     def _write(self, filename, data):
         self.report_dir.mkdir(parents=True, exist_ok=True)

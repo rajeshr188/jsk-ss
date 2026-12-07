@@ -43,6 +43,19 @@ Use PostgreSQL for tests and keep SMTP/payment calls isolated from real customer
 
 ## Verify and save changes
 
+The CI-efficiency candidate in ADR-0019 is local until reviewed and merged. For
+minimum churn, keep related edits local, run affected tests, then use a draft PR
+while work is incomplete. Mark it ready only for the final reviewed head. Before
+another substantial revision, return it to draft; do not repeatedly push evidence
+updates into a ready runtime PR. A draft intentionally cannot satisfy release gates.
+Prose-only evidence belongs in a separate lightweight PR; the served HTML handbook
+and its assets remain runtime changes. Never use `[skip ci]` to bypass required checks.
+
+Once ADR-0019 is activated, an unchanged two-parent merge may reuse a fresh complete
+PR proof and still builds/scans a new main image. A different tree or unavailable
+proof runs full CI. Manual dispatch always forces full validation. Do not assume
+that an old PR pass or a similar-looking source snapshot is reusable evidence.
+
 1. Put financial mutations in explicit services and non-trivial reads in selectors.
    Preserve Decimal precision, database invariants and separate liabilities.
 2. Run affected tests and Django checks, then broader checks appropriate to the risk.
@@ -64,8 +77,10 @@ validated main image/digest, then an approved serialized release window. An ordi
 app release does not switch the server checkout or upgrade PostgreSQL. Use the
 read-only app-release comparison and the active runbook; proposed retention examples
 do not change protected production configuration by themselves.
-Budget the subsequent main validation/publication run too: the current workflow
-checks the merged revision again, so a release normally has two full hosted runs.
+Budget the subsequent main validation/publication run too. Until ADR-0019 is
+accepted and verified, the current workflow repeats full validation on main.
+After activation, only a proof-backed identical tree avoids the duplicate suite;
+main image build/scan and all deployment checks still apply.
 
 ## Keep the workspace tidy
 

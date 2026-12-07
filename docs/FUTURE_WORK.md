@@ -1,5 +1,65 @@
 # Future Work Register
 
+7 December latest: combined #84 run 47764461114 timed out again on shard 3; no
+merge occurred. Local diagnosis found repeated JIT cost in closure-history joins.
+CI-only JIT-off/safety checks and verbose case output are prepared; complete fresh
+local execution and qualified media-harness reruns accompany one corrected hosted
+head. Targeted checks pass; full hosted acceptance still gates merging. Earlier projected
+shard balance is not measured acceptance. Keep production history-query cost and
+any database tuning as a separate measured review; no production setting changes
+or financial-cache shortcuts are authorized by this CI correction.
+
+7 December continuation: original #84 hit the confirmed 60-minute shard timeout.
+The owner-approved single final validation will use the combined existing #84
+source plus CI efficiency, not a competing PR or an incomplete merge. Full coverage,
+financial/migration/concurrency checks and normal timeouts remain required. Earlier
+separate-candidate/release-order notes below are superseded by this recovery order.
+Combined local acceptance passes: 114 affected cases, 19 direct policy/Git cases,
+checks/drift/lint and all 1,601 discovered identities. Hosted execution and first
+proof-backed main promotion remain pending; local discovery is not a release pass.
+
+7 December **FW-CI-002** follow-up is implemented locally on `agent/ci-efficiency`:
+ADR-0019 whole-tree validation reuse/fallback, measured whole-class placement,
+failed-revision cancellation, post-test builds, bounded reports and main-only
+Docker cache exports. No authentication/financial tests were removed or weakened;
+fresh DB migrations remain. Complete local checks and then one explicitly approved
+hosted acceptance after #84 is reconciled. Profile regeneration must use verified
+complete successful artifacts; timing hints never authorize narrowing coverage.
+Current public standard-runner compute is free; account charges remain unverified.
+7 December continuation supersedes the earlier blocked-goal checkpoint: #83 is
+merged; owner reports managed-cluster permanent deletion and FW-PROD-010 is complete.
+Legacy offers are retired from intake, preserving existing agreements and pending
+reviews. #80/#81 are integrated locally, not deployed. **FW-PROD-011** now tracks
+bounded, pinned app-image cleanup and deployment headroom: local helper/tests/units
+are prepared; full combined CI and host acceptance remain. Keep backup chains/WAL,
+volumes, media, secrets and security-log custody outside automatic cleanup.
+Root is clean main with one active worktree; prior unique work is archived/preserved.
+After this bounded release, review the three customer/owner workflows through actual
+observed friction; do not launch another builder variant or publish drafts implicitly.
+
+7 December restart checkpoint: production health, encrypted backup repository,
+scheduled jobs and financial-exception checks pass; full evidence is in STATUS.md.
+PR #83 remains unmerged with complete CI passed, followed by pending #80/#81 product
+work. No CI run is running or queued. Four additional configured offers already
+exist as unpublished drafts; the two legacy offers remain public. Review existing
+work before starting another feature. The FW-PROD-010 goal remains blocked on its
+separately approved managed-cluster deletion step; the 23 November review and
+temporary manual-monitoring reassessment need follow-up, not automatic completion.
+The historical capability/phase descriptions below are dated evidence, not fresh
+claims that previously accepted builder workflows must be implemented again.
+
+17 November acceptance update: PR #83 is published/ready and full run 44034765632
+passed on `afd070d`: all 1,550 tests, four shards, exact inventory and required
+checks pass. Main merge and application release remain separately pending.
+Owner-approved selective removal of 24 unused production images is complete
+(five retained, disk free 14.7 GB). Approved time-based minimum 14-day retention
+is adopted in host/runtime/off-host production copies; fresh differential/archive/
+monitor and public/financial checks pass. Before-copies and earlier backup sets
+are preserved. This supersedes the earlier proposal/pending-adoption notes below.
+No app deployment or managed-cluster deletion occurred. Continue 09:00/21:00 manual
+checks; assess real retention/restore history as it matures and review deletion on
+23 November. Complete app/provider-secret and media recovery custody separately.
+
 17 November billing correction: current GitHub metadata is public and all reviewed
 jobs use standard Ubuntu runners, so current JSK compute is free under GitHub's
 public-repo policy. Keep runtime/caching efficiency work, but measure actual billing
@@ -465,15 +525,33 @@ scope: ADR-0017. These approved design items are not implemented by migration 00
     desktop/mobile, keyboard and light/dark review. The fresh native Chrome review
     passed after correcting grade wording, action alignment, detail-summary facts,
     dark button colours and a 320px header overlap. No production changes.
-  - [ ] Obtain owner commercial-copy/CMS acceptance through `FW-UX-002`. Measure
-    actual outcomes through `FW-UX-001`, without treating visual polish, browser
-    emulation or synthetic tests as physical-device proof or conversion uplift.
-  - [ ] Obtain hosted CI and reviewed deployment acceptance; no production changes
-    or INR-offer launch are part of the local implementation evidence.
+  - [x] Owner accepted the deployed Savings Plans presentation on 30 October
+    ("reviewed looks great"). This covers the reviewed presentation, not new
+    commercial offers or every independently authored CMS page. Measure actual
+    outcomes through `FW-UX-001`; no conversion uplift or device matrix is inferred.
+  - [x] Hosted PR/main CI, exact-image rehearsal and controlled deployment accepted
+    on 29 October: `b20241a`, digest `c8f60b76ef601889b9ee10d440b00721556451a6194acc21a9f98a8f7f3cd86b`.
+    Health/public routes, 14 integrity commands, timer checks and 50 unchanged
+    scheme-model snapshots pass. No additional INR offer was launched; owner
+    commercial-copy/CMS follow-up remains separate. See PRODUCTION_DEPLOYMENT.md.
   Keep existing Bootstrap/Django/services/selectors. Do not add product reservations,
   new benefit formulas (`FW-PLAN-009`), unrestricted signup or customer policy authoring.
 
 ## Browser workflow audit — 22 October 2026
+
+- **FW-UX-007 — Owner plan details and usage:** Requested 30 October. Local
+  implementation on `agent/owner-plan-details`; no model, migration or new framework.
+  - [x] Link each current or retired plan row to a private read-only workspace.
+  - [x] Separate plan terms/publication from accepted agreement names and rules;
+    show actual public/enrolment availability and the existing controlled actions.
+  - [x] Add scoped, paginated agreements, distinct enrolled customers, both intake
+    sources and revision history. Keep applicant counts separate from enrolments.
+  - [x] Owner/superuser authorization, GET-only/no-store, retained-history/no-write
+    and bounded query regression coverage; verification recorded in TESTING.md.
+  - [ ] Accept owner visual review, hosted CI and the exact-image deployment.
+  Approved names were applied via existing services. Legacy retirement remains an
+  explicit owner cutover after replacement review/publication; no automatic closure,
+  migration of agreements or deletion is part of this item.
 
 The owner requested a fresh customer/owner browser review and an HTMX assessment.
 This audits the committed local candidate, not the deployed production experience.
@@ -950,6 +1028,25 @@ every historic backlog item as a new prerequisite for this already-deployed buil
   notes.
 
 ## Privacy and identity lifecycle
+
+- **FW-AUTH-006 — Audited expiry for stale unverified registrations:** Identified
+  30 October during the production attention-queue audit: three standalone
+  unverified September applications have expired links but remain pending. Existing
+  owner UI offers resend; rejection requires verified identity. Existing automatic
+  expiry only runs when a new submission matches a stale pending identity.
+  - [x] Implement a validated owner expiry decision with retained actor/reason/time,
+    confirmation and supported lifecycle constraints; no raw status edits or deletion.
+  - [x] Keep verified awaiting-approval requests on their approve/reject workflow;
+    expiry of an already-used email token does not expire verified identity.
+  - [x] Recheck pending/verified state, linked plan journey and concurrent verification
+    under lock; preserve all user/agreement/payment records and allow legitimate
+    fresh applications through existing identity safeguards.
+  - [x] Test permission/CSRF, stale/racing decisions, retained evidence, no messages
+    or financial changes and correct Needs attention/Recorded decisions counts.
+  - [ ] Pass hosted CI and deploy `accounts.0010` with a verified recovery point;
+    review and expire the three eligible requests individually. Obtain a genuine
+    applicant versus obsolete/test decision for the separate verified request.
+  This is not completed cleanup, applicant-data erasure or a retention-period policy.
 
 - **FW-PRIV-001B — Complete verified customer account deletion:** ADR-0015 is accepted,
   and `FW-PRIV-001A` supplies a disabled public/authenticated request, one-time

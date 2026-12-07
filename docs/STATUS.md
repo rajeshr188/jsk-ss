@@ -2,6 +2,216 @@
 
 ## Current milestone
 
+**7 December 2026 — second timeout diagnosed; complete local verification first.**
+Combined PR #84 head `feed242`, run 47764461114, passed checks and shards 0/1/2
+but shard 3 again reached the explicit one-hour limit. Required `django` refused
+the partial run; no image or merge followed. Successful suite times were about
+79/823/1,466s, so the earlier timing projection is not acceptance of balanced load.
+
+Local diagnostics isolated repeated PostgreSQL JIT work in a 14-join retained
+closure-history query: sampled slow statements took about 1.25–1.7s; an empty-result
+EXPLAIN comparison measured execution 33.638ms with JIT versus 0.491ms without it.
+These are diagnostic samples, not production latency or a whole-suite forecast.
+The representative case's profile used 0.798s for password hashing: it is retained.
+The initial local reproduction was deliberately stopped (exit 137), not passed.
+
+The narrow correction sets `PGOPTIONS=-c jit=off` only on disposable checks/test
+job connections, verifies normal trigger/durability settings and exact numeric
+parity, and prints individual test names for future diagnostics. Production
+settings, financial/authentication code, all 1,601 cases and normal timeouts stay
+unchanged. A fresh complete local run is in progress. Its targeted checks and
+14-case writable-media qualification pass; remaining local execution can overlap
+one corrected hosted revision. Require a complete hosted pass before merging.
+The local test image includes Git; synthetic databases have no external network.
+The merge-proof scope job explicitly has read-only contents/actions/pull-request
+permissions for GitHub's commit-to-PR lookup. Other jobs retain contents-read only
+apart from the existing main publisher's packages-write scope; no personal token
+or repository protection is expanded.
+
+**7 December 2026 — one combined PR #84 validation after a confirmed timeout.**
+Owner approved proceeding with the single final hosted validation. The original
+#84 run 47754207964 failed: shard 3 exceeded GitHub's 1h job limit (05:09:48–06:10:04
+UTC); the other three shards, checks and image scan passed. Required `django`
+correctly refused incomplete execution. No failed/partial head was merged.
+
+To avoid a second competing PR/release cycle, `agent/ci-efficiency` now retains the
+complete #84 owner-workflow/disk-safeguard/history source and the tested CI efficiency
+changes. The same existing PR will receive this combined head once final local
+checks pass. Normal 60-minute limits remain; no financial, migration or concurrency
+test is removed. Duration-based whole-class placement addresses the observed
+imbalance, while identical-tree main reuse remains conditional on complete fresh
+evidence. Prior local-preparation notes below describe earlier checkpoints.
+Production remains on `a41e727`; no app or host-unit deployment is performed here.
+
+Final combined local verification: 114 affected PostgreSQL/Linux tests pass in
+14.333s (one real-Git case skipped in the minimal image, separately verified on
+Windows); all 19 direct Git/policy/profile tests pass in 1.746s. Django checks,
+migration drift, actionlint 1.7.12 and whole-diff whitespace checks pass. Complete
+discovery is **1,601 cases**, assigned as 2/513/511/575 using measured whole-class
+durations. The two-case shard contains the measured heaviest class; unequal case
+counts are intentional. Discovery is not full-suite execution. Disposable local
+containers/networks were removed. Publish this combined head once to existing
+PR #84 and require its complete hosted pass before merging.
+
+**Earlier preparation — CI efficiency candidate before #84 timeout recovery.**
+On separate local branch `agent/ci-efficiency`, the owner-requested optimization
+adds guarded reuse of fresh complete PR validation for an identical two-parent
+main merge (ADR-0019), with full fallback and main image build/scan preserved.
+Measured whole-class duration placement, fail-fast failed revisions, post-test PR
+image builds, main-only Docker cache export, three-day reports/seven-day receipts
+and removal of redundant shard default-DB migration reduce unnecessary work.
+All tests and fresh test-DB migrations remain; production hashing/authentication,
+financial code and protected branch settings are unchanged.
+
+Audit: repository is public; standard Ubuntu compute is free under current policy.
+All 39 cache entries total 918,271,734 bytes; unexpired artifacts total 1,610,331
+bytes at inspection. These are repository storage measurements, not account invoices
+or proof of the user's historical charge source. No billing scope/budget changed.
+Green main run 47752086997 verified all 1,550 tests and published its candidate.
+Its suites total 7,392.649s (123.2 runner-minutes); shards 1,132.90 / 605.10 /
+2,184.40 / 3,470.25s. Verified timing hints project whole-class loads of about
+31.22 / 30.41 / 30.41 / 30.41 minutes; not a measured new run or compute reduction.
+
+The current #84 workflow/source is not modified or restarted. Finish its accepted
+release work, then reconcile this local candidate onto the resulting main and
+approve one final hosted validation. Do not create a competing ready CI PR or
+claim main reuse accepted before the first real proof/promotion exercise.
+Local checks pass: 19 direct tests, 24 isolated runner tests with one separately
+verified real-Git case, and actionlint. The candidate remains local/unpublished;
+main/protected workflow and deployment behavior have not been changed by this work.
+**7 December 2026 — exact remote cleanup approved and complete.**
+After separate explicit owner approval, exactly 29 merged remote branches in the
+prepared manifest were deleted atomically with expected-tip leases. Every tip was
+rechecked against fresh main ancestry and the verified Git bundle; changed tips
+would have refused the whole batch. Main and all four open-PR heads are preserved;
+five remote branches remain. Root main and the active worktree are clean before
+this evidence update. No production/application/customer changes occurred.
+Ignored manifest/result: root `.uv-cache/remote-merged-cleanup{-result}-20261207.json`.
+
+PR #84 at `5ff640b` is running full CI 47754207964: scope/application checks/image
+scan and one shard pass, three shards pending at this check. Main #83 run
+47752086997 has three shards passed and one pending. Do not push this prose evidence
+into the running runtime PR and repeat its full validation unnecessarily.
+
+**7 December 2026 — approved continuation and legacy retirement.**
+Owner approved merging #83; it merged as `6e08a86` at the exact tested `afd070d`
+head. Main CI 47752086997 is running; no application deployment has occurred.
+The owner reports permanently deleting the old managed cluster 513047. Record this
+as owner-attested deletion, not an independently observed Cloud Manager receipt.
+FW-PROD-010 is complete: migration/integrity/recovery and scheduled-cycle evidence
+already passed; the owner has now completed its final retirement step. The tracked
+goal is marked complete, with no background goal left running.
+
+Existing audited catalogue services retired legacy plan 1 (`fsp`) and plan 2
+(`FMS-001`), closure records 1/2, attributed to the approving operator's existing
+admin identity. Both are inactive/unlisted and absent from public/enrollable reads.
+Their 10 and 4 agreements continue; transactional fingerprints of the other 49
+scheme/history models match. Pending intake is retained for separate review. Plan 3
+remains the only public configured offer. No customer account, agreement snapshot,
+contribution, allocation, benefit or settlement was changed by retirement.
+
+Fresh `agent/disk-safe-operations` integrates #80 owner plan detail and dependent
+#81 standalone registration expiry, preserving both source histories and newer SES/
+infrastructure evidence. These interfaces and migration 0010 are **not deployed**.
+The new image-retention/pull-space helper and daily unit are local candidates;
+automatic cleanup is not yet installed or claimed accepted. Affected verification:
+80 Linux tests pass in 14.801s; six real-Git scope tests pass on Windows in 0.666s;
+Django checks and migration drift pass. The initial 86-case harness retained one
+missing-Git error and one noexec fixture failure; corrected environment checks do
+not replace required hosted validation of the integrated head.
+
+Workspace: root is clean main `6e08a86`; seven original edits are preserved in
+`archive/root-wip-20261207` (`17d716a`) plus exact patches/verified Git bundles.
+Three obsolete worktrees were removed only after archiving environments, media,
+logs and `.uv-cache` evidence under root `.uv-cache/worktree-archives-20261207/`.
+Five already-merged local branches were removed; unique/unmerged branches retained.
+Only root main and the fresh active worktree remain. Remote consolidation and
+combined PR/CI, host-operations acceptance and an approved app release remain next.
+
+**7 December 2026 — return-to-project checkpoint (read-only production review).**
+Production still runs `a41e727` on the single-host app/PostgreSQL/Caddy profile.
+All three containers are running, web/PostgreSQL healthy, with unchanged November
+start times and no container OOM flag. Apex/www live/ready pass after normal redirects;
+all six financial-exception counters are zero. Root disk is 40% used (about 14 GiB
+available); available RAM is 421 MiB. No restart, deployment, customer mutation,
+backup trigger, provider message or payment call was performed for this review.
+
+Encrypted R2 repository status is healthy: 16 retained sets, oldest completed
+22 November 02:00:50 IST, latest differential **7 December 02:00:41 IST**, latest
+full **6 December 02:00:47 IST**. Latest full/diff/archive/monitor/reminder/checkout
+services report success; all six timers have future runs. These are current
+backup/job observations, not a new restore drill or proof of external alert receipt.
+The temporary manual-review reassessment and managed-cluster review dates from
+23 November have passed. Current managed-cluster status/deletion was not inspected.
+
+GitHub main remains `8f451e6`; PR #83 remains open at `afd070d`, with the complete
+1,550-test CI successful. No Actions run is in progress or queued. PRs #79 (offer
+evidence), #80 (owner plan details) and #81 (audited stale-registration expiry)
+also remain open. Review/reconcile #83 first, then #80 and dependent #81; preserve
+current source/evidence and revalidate the resulting integration rather than
+assuming old green runs validate a new combined head. Merge approval is pending;
+no new hosted run was launched by this checkpoint.
+
+Actual production offers: the configured **Monthly Gold Savings (22K)** is active
+and publicly listed. **Flexible Gold Savings (22K)**, **Monthly Gold Savings (22K)
+- Choose Your Amount**, **Jewellery Purchase Savings** and **Flexible Silver Savings**
+remain inactive/unlisted drafts. The two legacy offers are still active/listed;
+their retirement was not performed. There are 15 agreements. Public registration,
+enrolment requests, configured plans, PWA and Android asset links are enabled.
+Aggregate registration states: one awaiting owner approval, three pending email
+verification, ten approved. Aggregate deletion states: one contained, one awaiting
+settlement, one completed with retention; none is automatically closed or erased.
+
+The tracked FW-PROD-010 goal is **blocked**, with the permanent managed-cluster
+deletion step still outstanding; it is not a running background task. Migration,
+recovery and the accepted cleanup/retention work remain completed. Local root is
+still the old `agent/plan-agreement-governance` checkout with seven preserved edits;
+current evidence lives in the separate `docs/single-host-operations-20261117`
+worktree. Do not build new product work on that stale dirty root.
+
+**17 November 2026 — full CI passed; production cleanup and retention accepted.**
+Owner approved public publication of `afd070d` and its required source/evidence
+history, updating existing PR #83 and marking it ready. The push fast-forwarded
+`agent/ci-cost-controls`; no force or main merge. Full
+[CI run 44034765632](https://github.com/rajeshr188/jsk-ss/actions/runs/44034765632)
+completed successfully on `afd070d`. All four isolated shards passed; the final
+gate verified **1,550 tests with no omissions or duplicates** at 13:04:43 IST.
+Scope, migration/deployment checks and critical app-image scan pass. Container
+publication was correctly skipped for a PR. The brief preceding draft-sync run was blocked
+by the deliberate draft gates, not a failed full-suite attempt. Main merge and app
+deployment are not included in this approval. This evidence stays on a separate
+local docs branch so it does not restart the source validation.
+
+Separate owner approval covered the exact 24-image cleanup and 14-day retention
+plan. All **24 unused image IDs removed**, no skips or force; five images retained:
+the three active images and two recent app snapshots. The latter remain provisional
+retention, not certified rollback compatibility. Containers/volumes/recovery files
+unchanged. Docker images **29 / 10.53 GB → 5 / 2.422 GB**; free disk
+**6,583,152,640 → 14,695,964,672 bytes** (about 8.1 GB reclaimed). Build cache zero;
+three active volumes remain 130.9 MB. No broad prune or archive/file removal.
+
+Backup retention is now **time-based minimum 14 days**, with differentials/WAL
+retained with the full chains. Protected host/runtime and both off-host production
+recovery configurations are synchronized; before-copies retained. Credentials,
+cipher, repository, WAL timeout and one backup worker remain unchanged. The original
+evaluation config was not modified. Existing full/differential sets are preserved;
+expiry preview passes and future expiry remains pgBackRest chain-aware. Actual
+history still begins on 16 November and will accumulate toward the configured floor.
+
+Fresh encrypted differential **`20261115-222404F_20261117-070309D`** completed
+**12:33:13 IST**. Differential/archive/monitor services pass, all six timers active,
+apex/www live/ready pass at unchanged release `a41e727`, six financial exception
+counters zero. Web/PG/Caddy start timestamps remain from the 16 November cutover;
+no app/DB restart, deployment or customer-record mutation was performed. One web
+probe was mistakenly run inside the network-isolated admin helper; native host
+probes corrected that verification context without repeating the successful backup.
+Protected acceptance record is under `/opt/jsk/single-host/migration/`; local
+manifests/results are ignored `.uv-cache/production-{image,retention}-*.json` files.
+
+Continue accepted 09:00/21:00 IST manual reviews and the separate **23 November**
+managed-cluster deletion review. Off-host app/provider-secret and media recovery
+custody remains follow-up, not proved by this retention-only acceptance.
+
 **17 November 2026 — release publication/budget preflight.**
 GitHub's live repository metadata reports **public** visibility. Every job in the
 reviewed workflow uses standard `ubuntu-latest`; GitHub documents that compute as
@@ -582,6 +792,187 @@ check was temporarily blocked by a minimized window and user-input detection;
 fresh restored-window observation subsequently allowed both checks to pass. No
 browser protection was bypassed. Production SES and reminder dispatch are
 healthy/enabled; no rollout phase or dispatcher hold is pending.
+**30 October 2026 - FW-AUTH-006 owner expiry candidate; cleanup not yet executed.**
+PR #80's required checks passed at head `106f7b9`; it remains open and mergeable.
+Separate branch `agent/registration-expiry-review` adds a narrow, confirmed owner
+decision for standalone unverified registrations whose verification deadline passed.
+Existing review fields retain owner, reason and time. Row locking and a current-state
+digest refuse stale forms, replaced links, verified identities and coordinated plan
+journeys. Exact retries preserve the original decision; no email, account, agreement,
+financial change or deletion is produced. Migration `accounts.0010` preserves existing
+automatic-expiry rows and extends the lifecycle constraint for reviewed expiry.
+Its reverse guard refuses to discard reviewed-expiry evidence.
+
+Local registration/application/deletion regression passed 123 tests; 36 final
+expiry/inbox/workspace checks also pass. Hosted CI/release remain pending. No production application has
+been expired, rejected or approved. The verified September application still needs
+the owner's genuine-applicant versus obsolete/test decision. Deletion work follows
+the completed-with-retention review first, then the two contained/open legacy cases;
+actual external provider/log/backup/offline-obligation findings and recent owner
+authentication are required before recording a disposition. Do not invent completed
+checks, erase history or mark zero-balance legacy agreements redeemed.
+
+**30 October 2026 - read-only production application/deletion backlog audit.**
+The Applications inbox has four attention records, all standalone registrations:
+one email-verified request awaiting an owner decision, and three unverified requests
+from September with expired verification links. None is linked to an approved login
+or a plan journey/agreement. Fourteen other intake records have recorded decisions.
+The current owner UI can approve/reject the verified request or resend verification;
+it lacks an explicit audited expiry action for the three stale unverified requests.
+Rejection is deliberately restricted to verified applications. Do not invent new
+applications, send unnecessary email, delete rows or directly relabel statuses to
+clear the badge. Follow-up is tracked as FW-AUTH-006.
+
+Three deletion reviews are overdue: one AWAITING_SETTLEMENT with two open legacy
+agreements/one contribution record; one CONTAINED with one open legacy agreement
+and no contributions; one COMPLETED_WITH_RETENTION with no agreements/contributions
+and an already-minimized login. Recorded balances are zero; no pending provider
+payments, financial/allocation exceptions, unresolved webhooks, pending enrolments
+or ambiguous email-matched registrations were found. Logins remain disabled.
+The completed case needs retained-record review, not another deletion. The two
+open cases need a real category/external-obligation review, then justified hold or
+completion with necessary financial/contact retention. Open agreements require
+showroom name/email retention with a stated purpose; privacy minimization does not
+require pretending those agreements were redeemed. The unused-cancellation service
+supports configured agreements only; these legacy agreements must not be forced
+through it or rewritten. No request, deadline, identity or financial record changed.
+
+**30 October 2026 - requested four-offer range is prepared, all unpublished.**
+Owner requested generating the recommended range for independent review/publication.
+Reused plan **4 / Flexible Gold Savings (22K)** and configuration **2/v1** unchanged.
+Existing validated services created three new configurations and three drafts:
+
+| Review draft | Code / configuration | Proposed rules |
+| --- | --- | --- |
+| **5 — Monthly Gold Savings (22K) - Choose Your Amount** | MC22K-CHOICE-12M / 3/v1 | Customer-selected fixed amount, 22K grams, 12 calendar months AND 12 qualifying monthly payments, three replacement periods then review, no bonus. |
+| **6 — Jewellery Purchase Savings** | INR-MONTHLY-12M / 4/v1 | Customer-selected fixed monthly amount; INR principal, not grams; same 12-month/12-count schedule; proposed 5% purchase-only bonus capped at INR 3,000 after required-schedule qualification. Completion within allowed replacements preserves qualification; early discontinuation does not qualify. |
+| **7 — Flexible Silver Savings** | SILVER-FLEX-ANYTIME / 5/v1 | Optional variable payments, SILVER_999 grams, anytime full settlement with positive verified entitlement, no bonus. |
+
+All four use proposed INR **150-100,000 per contribution**, without an additional
+step, copied from the existing flexible draft. Gold/silver flexible offers permit
+continued contributions before closure; monthly offers stop at qualification.
+All use one final full showroom settlement. INR unused principal uses the agreed
+original-source return process; its benefit is purchase-only and never cashable.
+Amounts, the new monthly variants and especially the 5%/INR 3,000 benefit remain
+review proposals, not new public promises or implied legal/accounting approvals.
+
+All four are inactive/unlisted, with null publication revision and zero linked
+agreements. Existing public offers 1/2/3 and all existing rows across 53 scheme
+models match; only 3 configurations/plans/revisions/audits and 6 offering rows
+were appended. Liabilities and 14 agreements are unchanged; INR principal is zero.
+Exact preparation/repeat/cap/amount-bound rehearsal passed locally; production
+configuration/agreement/financial/INR checks pass. See TESTING.md and runbook.
+No code deployment, publication, retirement, customer message or payment ran.
+Owner can review/publish each draft through existing forms without waiting for
+the new owner workspace in PR #80. Review withdrawing the fixed-INR-5,000 offer
+when adopting its customer-choice replacement; do not silently migrate agreements.
+Evidence is retained privately on the host; local documentation is kept on
+`agent/offer-range-drafts-evidence` to avoid interrupting PR #80's CI.
+
+**30 October 2026 - approved clearer names applied; owner plan workspace prepared.**
+Owner explicitly selected **Flexible Gold Savings (22K)** and **Monthly Gold
+Savings (22K)**. On production `b20241a`, existing validated services renamed
+draft plan 4 (still inactive/unlisted) and transactionally withdrew/renamed/
+republished plan 3. Monthly publication revision is now **5 / ID 7**. No economic
+term or final visibility state changed; all other 49 scheme-model snapshots,
+including existing agreement name/term snapshots, match. No pending monthly
+applications existed. Configuration/agreement checks pass. Host-only evidence:
+`/home/deploy/jsk-rollouts/20261030-plan-names/renamed.json` (700 directory/600 file).
+
+Legacy plan 1 has 10 agreements / 9 customers; legacy plan 2 has 3 agreements /
+3 customers. Both currently have zero pending requests/in-progress applications.
+Neither was retired: recommended cutover is review/publish the replacement
+flexible offer, then explicitly retire superseded offers. Retirement stops new
+intake, not payments or settlement under existing agreement terms.
+
+Local feature `agent/owner-plan-details` adds an owner-only GET workspace linked
+from each plan row. Overview shows recorded rules, configuration and actual public/
+enrolment availability. Paginated sections show separate agreements, distinct
+enrolled customers with plan-scoped counts, both application sources and immutable
+revision history. Archived/retired plans remain accessible. Names in agreement
+rows come from accepted snapshots; stored status is not presented as effective
+eligibility. Private responses are non-cacheable; GET appends no audit/revision
+or financial record. Existing mutation/retirement services are unchanged. Regression
+passed 51 tests; final workspace/manual checks passed 20 tests. Native Chrome
+reviewed desktop light/dark and 390x844 light-mode synthetic layouts; the temporary
+server/tab and database were cleaned up. See TESTING.md. Owner acceptance and
+hosted CI/deployment remain; the new page is not deployed yet.
+The branch includes the documentation-only parent changes from open PR #79.
+
+**30 October 2026 - Flexible 22K offer prepared for owner review, unpublished.**
+Owner authorized the next recommendation. Used the existing explicit services on
+the deployed `b20241a` application to create configuration **2/v1** and plan **4**,
+**FLEX22K-ANYTIME / Flexible 22K Jewellery Savings**. The audit records delegated
+operator preparation, not an owner-interface submission or publication approval.
+Proposed bounds copy existing legacy offer `fsp`: **INR 150-100,000 per contribution**,
+no additional increment. These remain review choices, not approved new public terms.
+
+Rules: variable optional contributions, **GOLD_22K_916 only**, no compulsory
+instalments/duration/qualifying count, no bonus, flexible payment timing, and
+positive verified entitlement permits requesting one final full showroom jewellery
+settlement. Review, customer authorization, reconciliation and actual fulfilment
+remain required; no voluntary metal-to-cash conversion. Further contributions may
+continue before closure under the normal payment guards. Existing agreements are
+not converted. Plan is inactive/unlisted, has no publication revision or agreement.
+
+All existing rows across 53 scheme models match before/after. Only one configuration,
+plan, revision and audit plus offering rows were appended; only the 22K offering is
+active. Existing public offer IDs 3/2/1 and liabilities are unchanged. Configuration,
+agreement and financial checks pass; public plan-detail access returns 404.
+Host evidence: `/home/deploy/jsk-rollouts/20261030-flex22k-draft/prepared.json`
+(directory 700/file 600). Next: owner reviews the actual draft, especially bounds
+and anytime full-only eligibility, before separately authorizing publication.
+
+**30 October 2026 - owner accepted the deployed Savings Plans presentation.**
+After the requested production review, the owner reported "reviewed looks great".
+The reviewed deployed presentation under FW-UX-006 is accepted; do not infer a
+specific device/browser matrix, conversion improvement or approval of a new offer.
+Next recommended product step is preparing one differentiated supported offer,
+preferably flexible 22K, for review of its actual amount limits, eligibility and
+full-only settlement terms before publication. This requires no new builder or
+VA-waiver formula. Existing first-offer observation continues; its suggested
+5 November review date is not a technical gate. Rollout evidence remains local
+on `agent/denomination-offers-rollout-evidence` until pushed through review.
+
+**29 October 2026 - FW-UX-006 presentation deployed and verified.**
+Main CI `40884955268` passed and published release
+`b20241ab961b24a6d7ca98e94cbf1c6ed1e67c3e`, digest
+`c8f60b76ef601889b9ee10d440b00721556451a6194acc21a9f98a8f7f3cd86b`.
+The exact image passed an isolated PostgreSQL 18.6 rehearsal covering synthetic
+metal/INR offers, public pages, GET examples, POST refusal and unchanged scheme
+records after illustration requests. The isolated containers and volume were removed.
+
+Deployed to the authorized `172.235.9.77` host by pulling the digest, preserving
+the compatible prior image and changing only APP_IMAGE/APP_RELEASE. No build,
+migration, flag change, offer publication, enrolment, payment or refund occurred.
+The first immediate Caddy probe encountered connection refusal and the safeguard
+restored the prior release. Confirmed healthy rollback; bounded connection-refused
+retries resolved the probe startup race and the second rollout passed.
+
+Web is healthy; certificate-validated origin/public live/ready and all six public
+page probes pass, including the existing plan 3 detail/example. All 14 financial,
+contract, instalment, benefit and closure integrity commands pass. Fifty compared
+scheme-model snapshots, 15 customers, 14 agreements and separate liabilities match;
+pending orders remain zero. Both reminder/reconciliation timers are active and their
+services report success. Final available RAM is 369 MiB; disk has 7.8 GB free (67%).
+Private host evidence and the environment backup are retained in
+`/home/deploy/jsk-rollouts/20261029-b20241a-presentation` (directory 700, files 600).
+Engineering rollout is accepted. Owner commercial-copy/CMS follow-up and operating
+observation remain distinct; this does not approve additional INR/benefit offers.
+
+**29 October 2026 - FW-UX-006 PR #78 merged after successful full CI.**
+Run `40875176430` passed on `216ba565b2a5bba0e9c6b6e665d861ef6919f33d`:
+all four test shards, checks, required Django inventory gate and container job.
+Final review found no blocking issue or unresolved review thread. The automated
+security review completed on application-code commit `25f0b3b`; the later delta
+was the reproduced governance-test correction and validation documentation.
+Owner authorized proceeding; merged as `b20241ab961b24a6d7ca98e94cbf1c6ed1e67c3e`.
+Fetched main and verified its complete tree matches the tested PR head.
+
+Main run `40884955268` is in progress. Wait for its required checks and successful
+digest publication before preparing an exact-image production rollout. No image
+digest, production change, new offer launch or owner commercial-copy/CMS acceptance
+is inferred from this merge. Production remains on the previously accepted release.
 
 **29 October 2026 - PR #78 CI policy-copy regression identified and corrected.**
 Hosted run `40865018323` on `25f0b3b` failed one of the 376 tests in shard 3:
