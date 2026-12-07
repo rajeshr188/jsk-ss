@@ -11,7 +11,7 @@ from django.shortcuts import redirect
 
 class AccountAdapter(DefaultAccountAdapter):
     def is_open_for_signup(self, request):
-        # Customer credentials are created through the owner workflow.
+        # Customer credentials use the controlled invitation or registration flows.
         return False
 
     def render_mail(self, template_prefix, email, context, headers=None):
@@ -30,7 +30,7 @@ class AccountAdapter(DefaultAccountAdapter):
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
-    """Restrict Google to an explicit credential link for approved customers."""
+    """Keep Google sign-in and first-time registration on explicit paths."""
 
     login_denied_message = (
         "Google sign-in is available only after it has been connected from an "
@@ -38,7 +38,7 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
     )
 
     def is_open_for_signup(self, request, sociallogin):
-        # Social providers are credentials only; they never create local users.
+        # New Google users must complete the dedicated registration flow.
         return False
 
     def pre_social_login(self, request, sociallogin):
@@ -53,6 +53,11 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
             self._validate_connection(request, sociallogin, process)
             return
 
+        state_data = sociallogin.state.get("data") or {}
+        if process == AuthProcess.LOGIN and not sociallogin.is_existing and state_data.get("jsk_self_service") is True:
+            from .self_service_views import finish_google_callback
+
+            finish_google_callback(request, sociallogin, state_data)
         if process != AuthProcess.LOGIN or not sociallogin.is_existing:
             self._deny(request, process)
 

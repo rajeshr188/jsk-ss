@@ -405,6 +405,40 @@ class PlanApplicationConfirmation(models.Model):
         raise ValidationError("Application confirmations must be retained.")
 
 
+class SelfServiceRegistration(models.Model):
+    """An expiring signup attempt that retains policy consent after completion."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    email = models.EmailField(blank=True)
+    google_subject = models.CharField(max_length=191, blank=True)
+    plan_id = models.PositiveBigIntegerField(null=True, blank=True)
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField(db_index=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    customer_user = models.OneToOneField(
+        CustomUser, null=True, blank=True, on_delete=models.PROTECT,
+        related_name="self_service_registration",
+    )
+    terms_version = models.CharField(max_length=40, blank=True)
+    privacy_version = models.CharField(max_length=40, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    mobile_verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(customer_user__isnull=True, completed_at__isnull=True, terms_version="", privacy_version="")
+                    & ~models.Q(email="")
+                ) | (
+                    models.Q(customer_user__isnull=False, completed_at__isnull=False, verified_at__isnull=False, email="", google_subject="")
+                    & ~models.Q(terms_version="") & ~models.Q(privacy_version="")
+                ),
+                name="self_service_registration_lifecycle_valid",
+            ),
+        ]
+
+
 class CustomerRegistrationAttempt(models.Model):
     class Outcome(models.TextChoices):
         CREATED = "CREATED", "Application created"

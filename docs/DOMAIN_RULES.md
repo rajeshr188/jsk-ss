@@ -33,13 +33,20 @@ This is the canonical source for stable business rules.
 - **AUTH-009:** Public registration responses do not disclose existing email, mobile, application, or throttle state. Per-source and per-identity database-backed limits and a honeypot provide the baseline abuse boundary; retained attempt identifiers are one-way digests.
 - **AUTH-010:** Legacy access-only approval creates identity/profile and invitation only. A linked `PlanApplication` must use coordinated approval: lock registration, application, plan and offering; recheck identity conflicts, verified email, completed address, unexpired application, exact grade and latest customer-confirmed terms/start date; atomically create identity, invitation and one separate `SchemeAccount` through existing services. Retries/concurrent approval return the same agreement. Identity decision fields and immutable financial audit/snapshots remain separate. Invitation delivery runs after commit, with recorded failure and existing owner resend recovery. Login activation still creates no financial records.
 - **AUTH-011:** Public email-verification paths are direct and untracked, excluded from edge access logs, redacted from application logs, non-cacheable, and mutated only by a CSRF-protected confirmation POST.
-- **AUTH-012:** Google is an optional credential for an already-approved customer. It never creates or approves a user, customer profile, scheme agreement, payment permission, or financial entitlement.
+- **AUTH-012:** Google remains an optional sign-in credential for existing customers. When self-service signup is enabled, a new customer may also start signup with Google. A Google callback alone creates neither a login nor an agreement. Registration requires a verified mailbox, customer-chosen recovery password and current policy consent.
 - **AUTH-013:** Only an active, non-privileged customer with a usable password and verified local email may explicitly connect Google after local authentication. The provider must assert the same verified email at connection time.
-- **AUTH-014:** An unconnected provider identity is never authenticated or automatically linked by email. Subsequent Google login uses only the explicitly bound provider subject and still requires an active eligible customer.
+- **AUTH-014:** Email matching never authenticates or links an unconnected provider identity to an existing login. Subsequent Google login uses only the explicitly bound provider subject and still requires an active eligible customer. A new Google signup may trust a provider-verified Gmail or managed Workspace address. Other Google addresses require app-issued verification in the same browser that completed OAuth.
   When Google is enabled, signed-in customers eligible to connect it see an optional
   dashboard prompt while they have an open agreement. The owner can record contact
   from Login setup recovery. The entry returns after 14 days if it still qualifies.
   Recording a follow-up sends no message and grants no credential.
+- **Self-service signup:** With the dedicated flag enabled, verified email or Google
+  can establish a customer login and profile. Existing login, invitation and pending
+  application identities stay in their existing workflows. Before the showroom
+  confirms a self-service customer's number on their first enrolment, that number
+  does not reserve another person's identity. An active owner confirms the contact
+  and customer-confirmed terms before creating an agreement. Signup and a submitted
+  plan request grant no payment access, contribution, rate lock or entitlement.
 - **AUTH-015:** Password login and reset remain available, provider tokens are not stored, and the fail-closed Google switch may disable social login independently. OAuth callback responses are non-cacheable and omitted from edge access logs.
 - **AUTH-016:** Customer self-service unlink is unavailable until an append-oriented, authorized correction workflow is defined. A suspected compromise requires customer deactivation or the global Google kill switch while the binding is reviewed.
 - **AUTH-017:** Account deletion is a feature-gated verified request, not `CustomUser`

@@ -1,10 +1,21 @@
 from django.urls import path
 
 from . import views
-from . import application_views
+from . import application_views, self_service_views
 
 
 urlpatterns = [
+    path("create-login/", self_service_views.registration_start, name="self_service_start"),
+    path("create-login/plan/<int:plan_id>/", self_service_views.registration_start, name="self_service_plan"),
+    path("create-login/google/", self_service_views.registration_google, name="self_service_google"),
+    path("create-login/plan/<int:plan_id>/google/", self_service_views.registration_google, name="self_service_google_plan"),
+    path("create-login/submitted/", self_service_views.registration_submitted, name="self_service_submitted"),
+    path("create-login/complete/", self_service_views.registration_complete, name="self_service_complete"),
+    path(
+        "registrations/verify/self-service/<uuid:registration_id>/<str:token>/",
+        self_service_views.registration_verify,
+        name="self_service_verify",
+    ),
     path("activation/help/", views.customer_activation_help, name="customer_activation_help"),
     path("applications/<uuid:application_id>/progress/", application_views.application_progress_view, name="plan_application_progress"),
     path("applications/access/<uuid:application_id>/<str:token>/", application_views.application_access, name="plan_application_access"),

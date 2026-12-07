@@ -3538,6 +3538,20 @@ previously unused email and mobile number to prove:
 6. `check_public_customer_registrations` still reports `status=ok`, and neither Caddy
    nor application logs contain the verification token.
 
+For the separate self-service release, start with
+`CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED=False`, apply
+`accounts.0012_self_service_registration`, and verify the old registration,
+invitation and login paths. Update the deployed
+`PUBLIC_REGISTRATION_PRIVACY_VERSION` to `2026-12-08` for the revised notice.
+For a controlled activation, turn the self-service flag on and recreate web.
+Verify one real Google signup and one email signup from a listed offer on mobile.
+Confirm login creation without an agreement or payment, then confirm the mobile
+number and reviewed terms from the owner request and create one agreement.
+Only the usual payment flow can create a contribution. Verify that verification
+links stay direct and redacted in logs. To stop new self-service signups, turn
+its flag off and recreate web. Customers who already completed signup can still
+use their credentials, and pending legacy applications can still be reviewed.
+
 Do not test throttling by flooding production. Its database-backed per-source and
 per-identity boundary is covered by CI; Cloudflare rate limiting or a challenge can
 be added later as defence in depth. If behavior is unexpected, set

@@ -8,7 +8,7 @@
   <div class="card auth-card">
     <p class="page-eyebrow">Secure account access</p>
     <h1>Welcome back</h1>
-    <p class="text-secondary mb-4">Sign in with your approved customer email and password. If you are new, first set your password using the latest showroom setup email.</p>
+    <p class="text-secondary mb-4">Sign in with your customer email and password. If you received a showroom setup email, use its link to activate your login first.</p>
     <form method="post">
       {% csrf_token %}
       {{ form|crispy }}
@@ -31,9 +31,9 @@
           Continue with Google
         </button>
       </form>
-      <p class="small text-secondary mt-3 mb-0">Already connected Google? Use the same Google account. To connect it for the first time, activate your login, sign in with your password, then open Google sign-in from the Account menu. Its verified email must match your customer email. Google does not create or approve an account or plan.</p>
+      <p class="small text-secondary mt-3 mb-0">Already connected Google? Use the same Google account. To connect it to an existing login, sign in with your password, then open Google sign-in from the Account menu. Its verified email must match your customer email.</p>
     {% endif %}
   </div>
-  <p class="text-center small text-secondary mt-3 mb-0"><a href="{% url 'customer_activation_help' %}">Need login setup help?</a> {% if public_customer_registration_enabled %}<a href="{% url 'pricing' %}">Choose a plan to apply</a>.{% else %}New customer access is arranged through the showroom.{% endif %}</p>
+  <p class="text-center small text-secondary mt-3 mb-0"><a href="{% url 'customer_activation_help' %}">Need login setup help?</a> {% if customer_self_service_registration_enabled %}<a href="{% url 'self_service_start' %}">Create a login</a>.{% elif public_customer_registration_enabled %}<a href="{% url 'pricing' %}">Choose a plan to apply</a>.{% else %}New customer access is arranged through the showroom.{% endif %}</p>
 </div>
 {% endblock content %}

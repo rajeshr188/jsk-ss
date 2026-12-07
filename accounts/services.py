@@ -13,7 +13,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
@@ -28,6 +28,7 @@ from .models import (
     CustomerRegistration,
     CustomerRegistrationAttempt,
     GoogleSignInFollowUp,
+    SelfServiceRegistration,
 )
 
 
@@ -71,6 +72,13 @@ def _identity_digest(value):
     ).hexdigest()
 
 
+def lock_registration_identity(*keys):
+    # Serialize attempts for the same identity across the two public flows.
+    with connection.cursor() as cursor:
+        for key in sorted(keys):
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", [key])
+
+
 def normalize_indian_mobile(value):
     digits = "".join(character for character in value if character.isdigit())
     if len(digits) == 12 and digits.startswith("91"):
@@ -87,13 +95,40 @@ def normalize_indian_mobile(value):
 def _customer_mobile_exists(normalized_mobile):
     from schemes.models import Customer
 
-    for mobile_number in Customer.objects.values_list("mobile_number", flat=True):
+    customers = Customer.objects.filter(
+        Q(user__self_service_registration__isnull=True)
+        | Q(user__self_service_registration__mobile_verified_at__isnull=False)
+    )
+    for mobile_number in customers.values_list("mobile_number", flat=True):
         try:
             if normalize_indian_mobile(mobile_number) == normalized_mobile:
                 return True
         except ValidationError:
             continue
     return False
+
+
+def self_service_mobile_needs_review(customer):
+    return SelfServiceRegistration.objects.filter(
+        customer_user_id=customer.user_id, mobile_verified_at__isnull=True,
+    ).exists()
+
+
+def confirm_self_service_mobile(customer, *, confirmed, actor):
+    registration = SelfServiceRegistration.objects.select_for_update().filter(
+        customer_user_id=customer.user_id, mobile_verified_at__isnull=True,
+    ).first()
+    if registration is None:
+        return
+    _validate_registration_owner(actor)
+    if confirmed is not True:
+        raise ValidationError({"self_service_mobile_confirmed": "Verify this customer's mobile number before enrolment."})
+    mobile = normalize_indian_mobile(customer.mobile_number)
+    lock_registration_identity(f"mobile:{_identity_digest(mobile)}")
+    if _customer_mobile_exists(mobile):
+        raise ValidationError({"self_service_mobile_confirmed": "Another customer already uses this number. Review the contact details before enrolling."})
+    registration.mobile_verified_at = timezone.now()
+    registration.save(update_fields=["mobile_verified_at"])
 
 
 def _registration_token_matches(application, raw_token):
@@ -130,6 +165,9 @@ def submit_customer_registration(
     email_digest = _identity_digest(normalized_email)
     mobile_digest = _identity_digest(normalized_mobile)
     source_ip_digest = _identity_digest(normalized_source)
+    lock_registration_identity(
+        f"email:{email_digest}", f"mobile:{mobile_digest}", f"source:{source_ip_digest}",
+    )
     now = timezone.now()
     cutoff = now - timedelta(hours=1)
     attempt_limit = settings.PUBLIC_REGISTRATION_ATTEMPTS_PER_HOUR
@@ -350,6 +388,10 @@ def _approve_registration_identity(*, application, reviewed_by, reason):
     if not normalized_reason:
         raise ValidationError({"reason": "Enter a reason for this decision."})
 
+    lock_registration_identity(
+        f"email:{_identity_digest(application.email)}",
+        f"mobile:{_identity_digest(application.mobile_number)}",
+    )
     user_model = get_user_model()
     if user_model.objects.filter(email__iexact=application.email).exists():
         raise ValidationError(

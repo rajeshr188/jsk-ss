@@ -241,6 +241,9 @@ def plan_apply(request, plan_id):
             record_public_funnel_step(request, PublicFunnelDailyCount.Step.SELECTED)
             return redirect("schemes:scheme_enrolment_request_create", plan_id=plan.pk)
         return redirect("pricing")
+    if settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED and settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED:
+        record_public_funnel_step(request, PublicFunnelDailyCount.Step.SELECTED)
+        return redirect("self_service_plan", plan_id=plan.pk)
     if settings.PUBLIC_CUSTOMER_REGISTRATION_ENABLED:
         record_public_funnel_step(request, PublicFunnelDailyCount.Step.SELECTED)
         return redirect(f'{reverse("customer_registration")}?plan={plan.pk}')

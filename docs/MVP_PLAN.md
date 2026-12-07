@@ -298,8 +298,8 @@ history; CI/review/deployment are still required. Existing legacy plans remain
 active pending an explicit replacement/cutover decision; retirement will not migrate
 or close their agreements. This work adds no benefit formula or financial workflow.
 
-**Approved onboarding direction — Google-first self-service registration.** Public intake
-currently creates an application. A first-time plan applicant verifies their
+**Approved onboarding direction — Google-first self-service registration.** With
+the new flag disabled, public intake creates an application. A first-time plan applicant verifies their
 email and confirms details, then waits for coordinated owner approval and a
 password-setup invitation. The proposed separation gives the person a login after
 email verification. Return them to their chosen offer, where they can supply any

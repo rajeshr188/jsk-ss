@@ -10,7 +10,10 @@
   <p class="lead text-secondary">A clear guide to customer access, showroom-approved enrolment, recorded contributions, and in-person jewellery selection.</p>
   <div class="mobile-action-group d-flex flex-wrap justify-content-center gap-2 mt-4">
     <a class="btn btn-jsk" href="{% url 'pricing' %}">Choose a savings plan</a>
-    {% if not user.is_authenticated and public_customer_registration_enabled %}<a class="btn btn-outline-dark" href="{% url 'customer_registration' %}">Request customer access</a>{% endif %}
+    {% if not user.is_authenticated %}
+      {% if customer_self_service_registration_enabled %}<a class="btn btn-outline-dark" href="{% url 'self_service_start' %}">Create a customer login</a>
+      {% elif public_customer_registration_enabled %}<a class="btn btn-outline-dark" href="{% url 'customer_registration' %}">Request customer access</a>{% endif %}
+    {% endif %}
   </div>
 </header>
 
@@ -56,7 +59,7 @@
     </div>
   </div>
   <div class="row g-3 g-lg-4">
-    <div class="col-md-4"><article class="card feature-card"><div class="card-body p-4"><h3 class="h5">Customer access</h3><p class="mb-0 text-secondary">Verify your email and complete your details. A login alone is not an agreement. A plan-first application can coordinate access and enrolment after showroom approval.</p></div></article></div>
+    <div class="col-md-4"><article class="card feature-card"><div class="card-body p-4"><h3 class="h5">Customer access</h3><p class="mb-0 text-secondary">{% if customer_self_service_registration_enabled %}Create a login with Google or verified email, then submit and track your plan request.{% else %}Verify your email and complete your details. A plan-first application can coordinate access and enrolment after showroom approval.{% endif %} The showroom approves enrolment before an agreement opens.</p></div></article></div>
     <div class="col-md-4"><article class="card feature-card"><div class="card-body p-4"><h3 class="h5">Plan request</h3><p class="mb-0 text-secondary">Choose a displayed offer and, for metal plans, one offered grade. Existing customers can request another plan. Submission is non-binding and creates no payment access.</p></div></article></div>
     <div class="col-md-4"><article class="card feature-card"><div class="card-body p-4"><h3 class="h5">Showroom confirmation</h3><p class="mb-0 text-secondary">We contact you, review the current terms, and separately create the savings agreement only after confirmation.</p></div></article></div>
   </div>

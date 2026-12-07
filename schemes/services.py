@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured, ObjectDoesNotExist, Val
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from accounts.services import issue_customer_invitation
+from accounts.services import confirm_self_service_mobile, issue_customer_invitation
 
 from .bonuses import CASH_BONUS_POLICY_VERSION
 from .instalments import AGREEMENT_TIMEZONE, has_monthly_instalments
@@ -373,6 +373,7 @@ def enroll_customer(
     selected_amount_confirmed=False,
     expected_configuration_id=None,
     expected_plan_digest=None,
+    self_service_mobile_confirmed=False,
     performed_by=None,
     reason="Customer enrolled through service.",
 ):
@@ -455,6 +456,7 @@ def enroll_customer(
             plan=plan, actor=performed_by,
             reason='Current offer recorded at enrolment; individual agreement terms are snapshotted separately.',
         )
+    confirm_self_service_mobile(customer, confirmed=self_service_mobile_confirmed, actor=performed_by)
     account = SchemeAccount(
         scheme_number=_reference("JSK", SchemeAccount, "scheme_number"),
         customer=customer,
@@ -852,6 +854,7 @@ def enroll_customer_from_request(
     start_date,
     agreed_months,
     reason,
+    self_service_mobile_confirmed=False,
 ):
     _validate_owner(actor)
     enrolment_request = (
@@ -905,6 +908,7 @@ def enroll_customer_from_request(
         selected_amount_confirmed=current_terms_confirmed,
         expected_configuration_id=enrolment_request.configuration_snapshot_id,
         expected_plan_digest=plan_edit_digest(current_plan),
+        self_service_mobile_confirmed=self_service_mobile_confirmed,
         performed_by=actor,
         reason=reason,
     )

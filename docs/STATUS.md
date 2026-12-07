@@ -2,6 +2,17 @@
 
 ## Current milestone
 
+**8 December 2026 — self-service customer signup.** The registration branch adds
+Google-first signup with verified email as an alternative. Signup creates a
+customer login and profile only. The customer returns to their selected public
+plan to confirm terms and submit an enrolment request. An owner verifies the
+mobile number and reviews the request before creating an agreement. The existing
+login, invitation and pending application paths are preserved.
+`CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED` defaults to `False`.
+Migration `accounts.0012_self_service_registration` adds registration and consent
+records. Live Google OAuth, mail delivery and mobile activation require a
+controlled production walkthrough after the release.
+
 **8 December 2026 — owner rate ticker layout.** The desktop ticker now starts
 beside the fixed owner sidebar and aligns with the workspace content. Headless
 Chrome checks reproduced the overlap with the previous CSS and verified the fix

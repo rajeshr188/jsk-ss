@@ -297,8 +297,14 @@ class EnrolmentForm(forms.Form):
         help_text="Recorded with your identity and timestamp.",
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, customer=None, **kwargs):
         super().__init__(*args, **kwargs)
+        from accounts.services import self_service_mobile_needs_review
+
+        if customer is not None and self_service_mobile_needs_review(customer):
+            self.fields["self_service_mobile_confirmed"] = forms.BooleanField(
+                label="I verified this customer's mobile number with them.",
+            )
         from .selectors import get_enrollable_scheme_plans
         self.fields["plan"].queryset = get_enrollable_scheme_plans()
         self.fields["metal_grade"].queryset = MetalGrade.objects.filter(
@@ -539,7 +545,7 @@ class EnrolmentRequestConversionForm(EnrolmentForm):
         initial.setdefault("metal_grade", enrolment_request.metal_grade)
         initial.setdefault("start_date", timezone.localdate())
         initial.setdefault("agreed_months", enrolment_request.requested_months)
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, customer=enrolment_request.customer, **kwargs)
         self.fields["plan"].queryset = SchemePlan.objects.filter(
             pk=enrolment_request.plan_id
         )

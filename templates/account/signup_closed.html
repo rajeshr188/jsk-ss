@@ -9,7 +9,8 @@
     <h1>Sign Up Closed</h1>
     <p class="text-secondary">Direct signup is not available. Customer access is created only through a controlled approval and password-setup process.</p>
     <div class="d-grid gap-2 mt-4">
-      {% if public_customer_registration_enabled %}<a class="btn btn-jsk" href="{% url 'customer_registration' %}">Request customer access</a>{% endif %}
+      {% if customer_self_service_registration_enabled %}<a class="btn btn-jsk" href="{% url 'self_service_start' %}">Create a customer login</a>
+      {% elif public_customer_registration_enabled %}<a class="btn btn-jsk" href="{% url 'customer_registration' %}">Request customer access</a>{% endif %}
       <a class="btn btn-jsk" href="{% url 'contact' %}">Contact the showroom</a>
       <a class="btn btn-outline-dark" href="{% url 'account_login' %}">Existing customer login</a>
     </div>
