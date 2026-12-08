@@ -51,6 +51,9 @@ def closure_payment_review(account):
 
 
 def validate_closure_history(request):
+    if (not request.scheme_account.configuration_snapshot_id
+            and request.source not in ("OWNER_UNUSED", "OWNER_NO_MONEY")):
+        raise ValidationError("Legacy agreements support only direct unfunded cancellation.")
     # Load immutable event-source links together. Keep the state-machine and
     # source validators below unchanged, including detection of missing links.
     events = list(request.events.select_related(
@@ -148,7 +151,7 @@ def _has_settlement_or_instalment_history(account):
 
 
 def require_no_money_attempts(account, *, closed=False):
-    """Admit only attempts that could never have reached a provider."""
+    """Admit only local attempts or failed practice attempts with no provider identity."""
     attempts = list(account.contributions.select_related(
         "optional_order_request", "checkout_order_request", "metal_allocation",
         "inr_principal_receipt", "cash_receipt",
@@ -164,6 +167,11 @@ def require_no_money_attempts(account, *, closed=False):
                 or hasattr(attempt, "optional_order_request") or hasattr(attempt, "checkout_order_request")):
             raise ValidationError("Payment or provider history requires review. Checkout expiry does not cancel a provider order.")
         local_failure = attempt.payment_gateway == "mock" and attempt.payment_channel == "MOCK" and attempt.status == "FAILED"
+        practice_failure = (
+            not account.configuration_snapshot_id and attempt.payment_gateway == "razorpay"
+            and attempt.payment_channel == "RAZORPAY" and attempt.gateway_mode == "test"
+            and attempt.status == "FAILED" and not attempt.gateway_reference
+        )
         local_checkout = (
             account.agreement_schema_version == 2 and account.configuration_snapshot.instalment_policy == "NONE"
             and attempt.payment_gateway == "razorpay" and attempt.payment_channel == "RAZORPAY"
@@ -171,7 +179,7 @@ def require_no_money_attempts(account, *, closed=False):
             and attempt.status == ("ABANDONED" if closed else "PENDING")
             and attempt.checkout_expires_at and attempt.checkout_expires_at <= timezone.now()
         )
-        if not (local_failure or local_checkout):
+        if not (local_failure or practice_failure or local_checkout):
             raise ValidationError("This attempt cannot be proven to have stayed local. Review the payment first.")
     return attempts
 

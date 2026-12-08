@@ -1213,8 +1213,10 @@ capabilities, not a retroactive change to existing production/legacy agreements.
   evidence, status disagreement and financial/review history after cancellation.
 - B2 does not authorize personal-data erasure or change the separate privacy-retention
   workflow. That workflow remains conservative about agreement history; any future
-  relaxation needs its own disposition review. No new legacy cancellation right or
-  configured-plan activation is introduced by these local services.
+  relaxation needs its own disposition review. Legacy agreements can use direct
+  owner cancellation when unused or when their only attempts are failed practice
+  payments with no provider identity, credit or review history. Retain the same
+  typed closure evidence. Funded legacy refund settlement is a separate disposition.
 
 - **AUD-001:** Customer enrolment, scheme-plan change, Scheme Rate publication, redemption, redemption reversal, and owner-triggered allocation retry retain an actor label, timestamp, reason, target, and action details in an immutable audit event.
 - **AUD-002:** System-service actions may retain a stable system actor label when no authenticated user initiated them. Owner UI actions always reference the authenticated owner as actor.

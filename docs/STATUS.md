@@ -2,6 +2,12 @@
 
 ## Current milestone
 
+**8 December 2026 — Unfunded legacy closure candidate.** The owner workspace
+can cancel unused legacy agreements and those with only failed, unbound practice
+attempts while preserving the original terms and evidence. A database trigger
+requires the typed cancellation record. Funded refunds remain outside this path.
+This change awaits release.
+
 **8 December 2026 — Public signup entry points.** The homepage keeps plan
 selection first and links directly to account creation when self-service is
 enabled. Sign-in places Google first for connected accounts. Signup explains

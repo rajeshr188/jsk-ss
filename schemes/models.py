@@ -711,10 +711,6 @@ class SchemeAccount(models.Model):
                 metal_grade__isnull=True, cash_bonus_percentage_snapshot=0,
             )), name="account_inr_credit_contract"),
             models.CheckConstraint(
-                condition=~models.Q(status="CANCELLED") | models.Q(configuration_snapshot__isnull=False),
-                name="cancelled_account_configured",
-            ),
-            models.CheckConstraint(
                 condition=~models.Q(status="CLOSURE_PENDING") | models.Q(configuration_snapshot__isnull=False),
                 name="pending_closure_configured",
             ),

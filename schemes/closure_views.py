@@ -1,4 +1,4 @@
-"""Private, configured-agreement closure preparation. No settlement endpoint."""
+"""Private agreement closure preparation and unfunded cancellation."""
 import uuid
 
 from django import forms
@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
@@ -117,10 +118,13 @@ def closure_workspace(request, scheme_number):
     owner = request.user.is_superuser or request.user.role == "OWNER"
     if not request.user.is_active or (not owner and request.user.role != "CUSTOMER"):
         raise PermissionDenied
-    accounts = SchemeAccount.objects.filter(configuration_snapshot__isnull=False).select_related("customer__user", "metal_grade", "configuration_snapshot", "plan")
+    accounts = SchemeAccount.objects.select_related("customer__user", "metal_grade", "configuration_snapshot", "plan")
     if not owner:
-        accounts = accounts.filter(customer__user=request.user)
+        accounts = accounts.filter(customer__user=request.user).filter(
+            Q(configuration_snapshot__isnull=False) | Q(status=SchemeAccount.Status.CANCELLED),
+        )
     account = get_object_or_404(accounts, scheme_number=scheme_number)
+    configured = bool(account.configuration_snapshot_id)
     history = closure_requests().filter(scheme_account=account)
     target = history.filter(status__in=["PENDING", "ACCEPTED"]).first()
     # Replays/competing decisions must be checked against the original request,
@@ -141,7 +145,9 @@ def closure_workspace(request, scheme_number):
         raise PermissionDenied
     if operation and not owner:
         raise PermissionDenied
-    can_submit = account.status not in ("REDEEMED", "CANCELLED") and (target is None or target.status == "PENDING" or (owner and target.status == "ACCEPTED"))
+    if request.method == "POST" and not configured and (not direct_post or target is not None):
+        raise PermissionDenied
+    can_submit = configured and account.status not in ("REDEEMED", "CANCELLED") and (target is None or target.status == "PENDING" or (owner and target.status == "ACCEPTED"))
     form = ClosureForm(request.POST if request.method == "POST" and not operation else None, owner=owner, target=target)
     cancel_form = UnusedCancellationForm(request.POST if cancellation_post else None, auto_id="cancel_%s", initial={
         "request_id": target.pk if target else None,

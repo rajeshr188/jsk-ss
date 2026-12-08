@@ -92,7 +92,7 @@
     {% if account.savings_mode == 'CASH' and not cash_scheme_activity_enabled %}<div class="alert alert-secondary small mt-3 mb-0">Legacy record; new cash contributions are unavailable.</div>{% endif %}
     <div class="mt-3 d-flex flex-wrap gap-2">
       <a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:scheme_statement' account.scheme_number %}">View statement</a>
-      {% if section == 'plans' and account.configuration_snapshot_id %}<a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:closure_workspace' account.scheme_number %}">Manage agreement</a>{% endif %}
+      {% if section == 'plans' %}<a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:closure_workspace' account.scheme_number %}">Manage agreement</a>{% endif %}
       {% if section == 'plans' and in_store_cash_enabled and account.metal_grade_id and account.status != 'REDEEMED' and account.status != 'CANCELLED' and account.status != 'CLOSURE_PENDING' %}
       <a class="btn btn-sm btn-jsk" href="{% url 'schemes:in_store_cash_contribution' account.scheme_number %}">Record in-store cash</a>
       {% endif %}

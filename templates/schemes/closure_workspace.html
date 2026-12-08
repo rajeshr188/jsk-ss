@@ -5,6 +5,7 @@
 <h1>{% if owner_view %}Manage agreement{% else %}Agreement closure review{% endif %}</h1>
 <p>{{ scheme_account.scheme_number }} · {{ scheme_account.display_plan_name }}</p>
 {% if owner_view %}<p><a href="{% url 'schemes:customer_detail' scheme_account.customer_id %}?section=plans">{{ scheme_account.customer.full_name }}’s agreements</a> · <a href="{% url 'schemes:scheme_statement' scheme_account.scheme_number %}">View statement</a></p>{% endif %}
+{% if not scheme_account.configuration_snapshot_id and scheme_account.status != 'CANCELLED' %}<p>Legacy agreements can close here when no money was received. Use <a href="{% url 'schemes:redemption_eligibility' %}">Redemption eligibility</a> to record completed jewellery redemptions.</p>{% endif %}
 <div class="alert alert-info">A closure request is not jewellery delivery, a refund or completed closure. Paid entitlement, payment history, your login and other agreements are retained. The owner can separately cancel a genuinely unused agreement or record a full settlement in the agreement's denomination after accepted closure, resolved payment evidence and customer confirmation.</div>
 {% if scheme_account.status == 'CANCELLED' %}<div class="alert alert-success" role="status">{% if closed_without_money %}This agreement was closed with no money received. Payment attempts remain in its history.{% else %}This unused agreement has been cancelled. No money or metal was redeemed.{% endif %} It cannot accept further contributions. Your login and other agreements are unchanged.</div>{% endif %}
 <p>While a request awaits review, the existing contribution rules remain. Once the owner accepts closure, new payments and checkout resumption stop. An already-open provider payment may still complete and must be reconciled. Only pending requests may be withdrawn or rejected; acceptance cannot silently reopen payments.</p>
@@ -32,7 +33,7 @@
 </section>
 {% endif %}
 {% if can_close_no_money or no_money_form.is_bound %}
-<section class="card card-body mb-3"><h2 class="h5">Close with no money received</h2><p>The app can confirm these attempts stayed local. Their history will be retained.</p>
+<section class="card card-body mb-3"><h2 class="h5">Close with no money received</h2><p>No live payment or entitlement was recorded for these attempts. Their history will be retained.</p>
   <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="close_no_money">{{ no_money_form|crispy }}<button class="btn btn-outline-danger" type="submit">Close with no money received</button></form>
 </section>
 {% elif payment_review and not balance and scheme_account.status != 'CANCELLED' and not integrity_error and not can_cancel_direct %}

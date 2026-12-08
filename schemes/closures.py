@@ -42,11 +42,11 @@ def _actor(actor, account):
     return user, owner
 
 
-def _account(account_id):
+def _account(account_id, *, allow_legacy_cancellation=False):
     account = SchemeAccount.objects.select_for_update().get(pk=account_id)
     from .plan_policies import require_current_payment_workflow
     require_current_payment_workflow(account)
-    if not account.configuration_snapshot_id:
+    if not account.configuration_snapshot_id and not allow_legacy_cancellation:
         raise ValidationError("Closure preparation supports configured agreements only; legacy cutover requires separate acceptance.")
     return account
 
@@ -157,7 +157,7 @@ def start_owner_settlement(*, account_id, actor, reason, authorization_reference
 def cancel_unused_agreement_directly(*, account_id, actor, reason, idempotency_key, with_attempts=False):
     from .services import _actor_label
 
-    account = _account(account_id)
+    account = _account(account_id, allow_legacy_cancellation=True)
     actor, owner = _actor(actor, account)
     if not owner:
         raise ValidationError("Only an active owner may cancel an unused agreement.")
