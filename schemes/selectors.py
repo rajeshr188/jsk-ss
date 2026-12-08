@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from .statement_selectors import BenefitDocument
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.db.models import Case, Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value, When
 from django.db.models.functions import Coalesce
@@ -276,6 +277,7 @@ def get_customer_scheme_summary(user):
         MetalAllocation.objects.filter(
             contribution__scheme_account=OuterRef("pk"),
             contribution__status=Contribution.Status.PAID,
+            metal_grade_id=OuterRef("metal_grade_id"),
         )
         .values("contribution__scheme_account")
         .annotate(total=Sum("quantity"))
@@ -359,10 +361,42 @@ def get_customer_scheme_summary(user):
     )
 
 
-def get_owner_customers(*, search=""):
+def get_customer_savings_totals(accounts):
+    """Summarize remaining verified balances before the agreement list is paginated."""
+    from .inr_settlement_selectors import inr_settlement_balance
+
+    open_accounts = accounts.exclude(status__in=[SchemeAccount.Status.REDEEMED, SchemeAccount.Status.CANCELLED])
+    recorded_balances = open_accounts.exclude(savings_mode=SchemeAccount.SavingsMode.INR_CREDIT).order_by(
+        "metal_grade__display_order", "metal_grade__code",
+    ).values_list("savings_mode", "metal_grade__display_name", "metal_grade__code", "metal_balance", "cash_balance")
+    metals = {}
+    cash = credit = None
+    for mode, label, code, grams, principal in recorded_balances:
+        if mode == SchemeAccount.SavingsMode.CASH:
+            cash = (cash or Decimal("0.00")) + principal
+        elif code:
+            _, total = metals.get(code, (label, Decimal("0.000000")))
+            metals[code] = (label, total + grams)
+
+    credit_review = False
+    for account in open_accounts.filter(savings_mode=SchemeAccount.SavingsMode.INR_CREDIT):
+        try:
+            outstanding = inr_settlement_balance(account).outstanding
+        except ValidationError:
+            credit = None
+            credit_review = True
+            break
+        credit = (credit or Decimal("0.00")) + outstanding
+
+    return {"metals": list(metals.values()), "cash": cash, "credit": credit, "credit_review": credit_review}
+
+
+def get_owner_customers(*, search="", archived=None):
     customers = Customer.objects.select_related("user").annotate(
         scheme_account_count=Count("scheme_accounts", distinct=True)
     )
+    if archived is not None:
+        customers = customers.filter(archived_at__isnull=not archived)
     if search:
         customers = customers.filter(
             Q(full_name__icontains=search) | Q(email__icontains=search)
@@ -847,7 +881,8 @@ def get_customer_plan_next_action(scheme_account, availability=None):
     availability = availability or get_customer_payment_availability(scheme_account)
     history_url = reverse("schemes:my_scheme_detail", args=[scheme_account.scheme_number])
     if scheme_account.status == "CANCELLED":
-        return dict(stage="Unused agreement cancelled", message=availability.message,
+        stage = "Closed with no money received" if scheme_account.closed_without_money else "Unused agreement cancelled"
+        return dict(stage=stage, message=availability.message,
             label="View closure history", url=reverse("schemes:closure_workspace", args=[scheme_account.scheme_number]), can_pay=False)
     if scheme_account.configuration_snapshot_id and scheme_account.status == "REDEEMED":
         return dict(stage="Full settlement recorded", message="This agreement is closed to new payments. Its financial and closure history remain available.",

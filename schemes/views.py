@@ -891,11 +891,12 @@ def redemption_reverse(request, redemption_number):
 @require_GET
 def customer_list(request):
     search = request.GET.get("q", "").strip()[:100]
-    page = Paginator(get_owner_customers(search=search), 25).get_page(request.GET.get("page"))
+    archived = request.GET.get("status") == "archived"
+    page = Paginator(get_owner_customers(search=search, archived=archived), 25).get_page(request.GET.get("page"))
     return render(
         request,
         private_read_template(request, "schemes/customer_list.html", "schemes/includes/customer_results.html"),
-        {"customers": page.object_list, "page_obj": page, "search": search},
+        {"customers": page.object_list, "page_obj": page, "search": search, "archived": archived},
     )
 
 
@@ -956,6 +957,7 @@ def customer_detail(request, customer_id):
         pk=customer_id,
     )
     from .selectors import get_customer_document_payments, get_customer_privacy_requests
+    from accounts.deletion import quick_removal_blocker
     privacy_page = Paginator(get_customer_privacy_requests(customer), 25).get_page(request.GET.get("privacy_page")) if request.GET.get("section") == "access" and settings.CUSTOMER_ACCOUNT_DELETION_ENABLED else None
     document_receipts = Paginator(get_customer_document_payments(customer.user), 25).get_page(request.GET.get("receipt_page")) if request.GET.get("section") == "documents" else None
     plans_page = Paginator(customer.scheme_accounts.select_related("plan", "metal_grade").order_by("-start_date", "-pk"), 12).get_page(request.GET.get("page"))
@@ -969,8 +971,31 @@ def customer_detail(request, customer_id):
             "section": request.GET.get("section") if request.GET.get("section") in {"plans", "documents", "access"} else "summary",
             "cash_scheme_activity_enabled": cash_scheme_activity_is_enabled(),
             "in_store_cash_enabled": in_store_cash_contributions_are_enabled(),
+            "simple_removal_available": request.GET.get("section") == "access"
+                and settings.CUSTOMER_ACCOUNT_DELETION_ENABLED and not quick_removal_blocker(customer),
         },
     )
+
+
+@never_cache
+@owner_required
+@require_POST
+def customer_operations(request, customer_id):
+    from .customer_operations import update_customer_operations
+
+    customer = get_object_or_404(Customer, pk=customer_id)
+    reason = request.POST.get("reason", "").strip()
+    if not reason or len(reason) > 1000:
+        messages.error(request, "Enter a reason of at most 1,000 characters.")
+    else:
+        try:
+            changed = update_customer_operations(customer_id=customer.pk, actor=request.user,
+                action=request.POST.get("action"), reason=reason)
+        except ValidationError as error:
+            messages.error(request, " ".join(error.messages))
+        else:
+            messages.success(request, "Customer record updated." if changed else "This action was already recorded.")
+    return redirect(f"{reverse('schemes:customer_detail', args=[customer.pk])}?section=access")
 
 
 @owner_required
@@ -1578,19 +1603,19 @@ def plan_edit(request, plan_id):
 @login_required
 @never_cache
 def my_schemes(request, section="home"):
-    from .selectors import get_customer_payment_availability, get_customer_plan_next_action, get_customer_request_progress
+    from .selectors import (
+        get_customer_payment_availability, get_customer_plan_next_action,
+        get_customer_request_progress, get_customer_savings_totals,
+    )
     from accounts.application_selectors import get_customer_plan_applications
     from accounts.selectors import google_signin_candidates
 
-    account_page = Paginator(get_customer_scheme_summary(request.user), 12).get_page(request.GET.get("page"))
+    account_summary = get_customer_scheme_summary(request.user)
+    account_page = Paginator(account_summary, 12).get_page(request.GET.get("page"))
     accounts = list(account_page.object_list)
     for account in accounts:
         account.payment_availability = get_customer_payment_availability(account)
         account.next_action = get_customer_plan_next_action(account, account.payment_availability)
-        if account.savings_mode == SchemeAccount.SavingsMode.CASH:
-            account.cash_bonus = get_cash_bonus_summary(account)
-        elif account.metal_grade_id:
-            account.current_scheme_rate = get_current_scheme_rate(account.metal_grade)
     applications = list(get_customer_plan_applications(request.user)[:3])
     actions = {account.pk: account.next_action for account in accounts}
     for application in applications:
@@ -1604,6 +1629,7 @@ def my_schemes(request, section="home"):
         "schemes/my_schemes.html",
         {
             "scheme_accounts": accounts,
+            "savings_totals": get_customer_savings_totals(account_summary),
             "page_obj": account_page, "section": section, "attention_accounts": attention,
             "plan_applications": applications,
             "application_updates": get_customer_request_progress(request.user, attention_only=True),

@@ -58,7 +58,9 @@ class Command(BaseCommand):
             except ValidationError:
                 errors += 1
         for account in SchemeAccount.objects.filter(status="CANCELLED").iterator(chunk_size=100):
-            if account.closure_requests.filter(status="CANCELLED", events__action="CANCEL").count() != 1:
+            if account.closure_requests.filter(
+                status="CANCELLED", events__action__in=["CANCEL", "CLOSE_UNPAID"],
+            ).count() != 1:
                 errors += 1
         from schemes.independent_inr_settlement_selectors import validate_independent_inr_benefit
         for proposal in InrSettlementProposal.objects.all().iterator(chunk_size=100):

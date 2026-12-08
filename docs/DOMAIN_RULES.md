@@ -1187,6 +1187,22 @@ capabilities, not a retroactive change to existing production/legacy agreements.
   or outage resolution prevents unused cancellation. Even reversed/failed/abandoned
   histories require separate disposition; zero current balance is insufficient. Empty
   scheduled periods and ordinary closure notes are not financial use.
+- An active owner can also directly cancel a configured agreement with no open
+  closure request if the same unused predicate passes under the agreement lock.
+  Retain a terminal owner cancellation record, actor, reason and idempotency key.
+  Owner-started paid settlement uses the existing authorization, acceptance,
+  preview and fulfilment workflow. The shortcut never completes settlement.
+- **Closure with no money received:** a different terminal event preserves failed
+  local mock attempts or an expired optional checkout that never reached provider
+  dispatch. The agreement lock covers the check, local attempt retirement and
+  closure. An issued order or durable provider request still needs payment review,
+  even with zero balance. An authorized owner can stop new collection while the
+  review is open.
+- **Simple-profile removal:** a recently reauthenticated owner can confirm a
+  customer's verified removal request when the profile has no agreements,
+  financial history or application history needing review. Use the existing
+  containment, data minimization and outcome notice with standard retention
+  treatments. Retain minimal verification and decision evidence.
 - Append the typed CANCEL event with actor, timestamp, reason and original request link,
   then atomically project both request and agreement to CANCELLED. This is not REDEEMED
   and creates no financial rows, refund, entitlement, fee or benefit. No rows are deleted,

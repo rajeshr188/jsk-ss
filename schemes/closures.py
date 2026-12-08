@@ -4,8 +4,11 @@ import uuid
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
 
-from .closure_selectors import require_unused_agreement, validate_closure_history
+from .closure_selectors import (
+    closure_payment_review, require_no_money_attempts, require_unused_agreement, validate_closure_history,
+)
 from .models import SchemeAccount, SchemeClosureEvent, SchemeClosureRequest
 
 
@@ -125,14 +128,86 @@ def review_scheme_closure(*, request_id, actor, action, reason, idempotency_key,
 
 
 @transaction.atomic
-def cancel_unused_agreement(*, request_id, actor, reason, idempotency_key, expected_sequence):
+def start_owner_settlement(*, account_id, actor, reason, authorization_reference, idempotency_key,
+                           for_payment_review=False):
+    from .selectors import get_outstanding_entitlement
+
+    account = _account(account_id)
+    actor, owner = _actor(actor, account)
+    if not owner:
+        raise ValidationError("Only an active owner may start settlement.")
+    key = _key(idempotency_key)
+    if not SchemeClosureRequest.objects.filter(idempotency_key=key).exists():
+        if for_payment_review:
+            if not account.contributions.exists():
+                raise ValidationError("This agreement has no payment attempt to review.")
+        elif get_outstanding_entitlement(account) <= 0:
+            raise ValidationError("Full settlement requires a positive recorded entitlement.")
+        else:
+            payments = closure_payment_review(account)
+            if any(payments[key] for key in ("pending_payments", "allocation_gaps", "unresolved_webhooks")):
+                raise ValidationError("Resolve the outstanding payment investigation before starting settlement.")
+    request = request_scheme_closure(account_id=account.pk, actor=actor, reason=reason,
+        authorization_reference=authorization_reference, idempotency_key=key)
+    return review_scheme_closure(request_id=request.pk, actor=actor, action="ACCEPT",
+        reason=reason, idempotency_key=uuid.uuid5(key, "owner-settlement-accept"), expected_sequence=1)
+
+
+@transaction.atomic
+def cancel_unused_agreement_directly(*, account_id, actor, reason, idempotency_key, with_attempts=False):
+    from .services import _actor_label
+
+    account = _account(account_id)
+    actor, owner = _actor(actor, account)
+    if not owner:
+        raise ValidationError("Only an active owner may cancel an unused agreement.")
+    reason = _text(reason, 2000, "a cancellation reason")
+    key = _key(idempotency_key)
+    facts = dict(scheme_account_id=account.pk, requested_by_id=actor.pk,
+        source="OWNER_NO_MONEY" if with_attempts else "OWNER_UNUSED", reason=reason, authorization_reference="")
+    existing = SchemeClosureRequest.objects.filter(idempotency_key=key).first()
+    if existing:
+        _matching(existing, facts)
+        validate_closure_history(existing)
+        return existing, False
+    if account.status not in ("ACTIVE", "REDEMPTION_ELIGIBLE"):
+        raise ValidationError("Only an open agreement can be cancelled.")
+    if account.closure_requests.filter(status__in=["PENDING", "ACCEPTED"]).exists():
+        raise ValidationError("Review the existing closure request before continuing.")
+    account.full_clean()
+    _prove_cancellation(account, with_attempts)
+    request = SchemeClosureRequest(**facts, status="CANCELLED", idempotency_key=key,
+        actor_label=_actor_label(actor))
+    request.full_clean()
+    request.save()
+    event = SchemeClosureEvent(request=request, sequence=1,
+        action="CLOSE_UNPAID" if with_attempts else "CANCEL", resulting_status="CANCELLED",
+        actor=actor, actor_label=request.actor_label, reason=reason, idempotency_key=key)
+    event.full_clean()
+    event.save()
+    SchemeAccount.objects.filter(pk=account.pk).update(status="CANCELLED", updated_at=timezone.now())
+    return request, True
+
+
+def _prove_cancellation(account, with_attempts):
+    if not with_attempts:
+        require_unused_agreement(account)
+        return
+    for attempt in require_no_money_attempts(account):
+        if attempt.status == "PENDING":
+            attempt.status = "ABANDONED"
+            attempt.full_clean()
+            attempt.save(update_fields=["status"])
+
+
+@transaction.atomic
+def cancel_unused_agreement(*, request_id, actor, reason, idempotency_key, expected_sequence, with_attempts=False):
     """Complete an accepted, genuinely unused configured agreement. No settlement.
 
     CANCEL is an append-only, typed proof of the V1 no-history predicate. It is
     written atomically with both lifecycle projections under the payment lock.
     A different saving cycle needs a new agreement; this operation has no undo.
     """
-    from django.utils import timezone
     from .services import _actor_label
 
     target = SchemeClosureRequest.objects.get(pk=request_id)
@@ -142,7 +217,8 @@ def cancel_unused_agreement(*, request_id, actor, reason, idempotency_key, expec
     if not owner:
         raise ValidationError("Only an active owner may cancel an unused agreement.")
     reason = _text(reason, 2000, "a cancellation reason")
-    facts = dict(request_id=request.pk, actor_id=actor.pk, action="CANCEL", reason=reason,
+    facts = dict(request_id=request.pk, actor_id=actor.pk,
+                 action="CLOSE_UNPAID" if with_attempts else "CANCEL", reason=reason,
                  authorization_reference="")
     key = _key(idempotency_key)
     sequence = validate_closure_history(request)
@@ -155,7 +231,7 @@ def cancel_unused_agreement(*, request_id, actor, reason, idempotency_key, expec
     if request.status != "ACCEPTED" or account.status not in ("ACTIVE", "REDEMPTION_ELIGIBLE"):
         raise ValidationError("Cancellation requires an accepted closure on an open agreement.")
     account.full_clean()
-    require_unused_agreement(account)
+    _prove_cancellation(account, with_attempts)
     event = SchemeClosureEvent(**facts, sequence=sequence + 1, resulting_status="CANCELLED",
         idempotency_key=key, actor_label=_actor_label(actor))
     event.full_clean()

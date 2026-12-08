@@ -508,6 +508,7 @@ class CustomerAccountDeletionRequest(models.Model):
     class Source(models.TextChoices):
         PUBLIC = "PUBLIC", "Public email verification"
         AUTHENTICATED = "AUTHENTICATED", "Authenticated customer"
+        OWNER_VERIFIED = "OWNER_VERIFIED", "Owner verified the customer and their request"
 
     class Status(models.TextChoices):
         PENDING_VERIFICATION = "PENDING_VERIFICATION", "Pending verification"
@@ -577,7 +578,7 @@ class CustomerAccountDeletionRequest(models.Model):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(source__in=["PUBLIC", "AUTHENTICATED"]),
+                condition=models.Q(source__in=["PUBLIC", "AUTHENTICATED", "OWNER_VERIFIED"]),
                 name="account_deletion_source_valid",
             ),
             models.CheckConstraint(

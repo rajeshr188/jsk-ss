@@ -10,6 +10,8 @@
   <div class="page-actions"><a class="btn btn-jsk" href="{% url 'schemes:customer_enroll' customer.pk %}">Enrol customer</a></div>
 </div>
 
+{% if customer.archived_at %}<p class="alert alert-secondary">This customer is archived. View <a href="?section=access">account controls</a> to restore the record.</p>{% endif %}
+
 {% if section == "summary" %}
 <div class="card mb-4"><div class="card-body p-4">
   <dl class="row mb-0">
@@ -46,7 +48,37 @@
   </div>
 </div></div>
 
-<section aria-labelledby="customer-privacy-title" class="mb-4"><h2 class="h4" id="customer-privacy-title">Account privacy requests</h2><p class="small text-secondary">Requests linked to this customer. Review identity, access, settlement and retention in the existing privacy workflow; opening this section changes nothing.</p>
+<section class="card card-body mb-4" aria-labelledby="customer-controls-title">
+  <h2 class="h5" id="customer-controls-title">Customer record and access</h2>
+  {% if customer.user.privacy_erased_at %}
+    <p class="mb-0">Review this account through its retained privacy record.</p>
+  {% else %}
+    <details class="mb-3">
+      <summary>{% if customer.archived_at %}Restore customer to the main list{% else %}Archive customer{% endif %}</summary>
+      <p class="small my-2">Archiving moves the profile to Archived customers and keeps the login and records. Review open agreements and pending enrolment requests first.</p>
+      <form method="post" action="{% url 'schemes:customer_operations' customer.pk %}">
+        {% csrf_token %}<label for="archive-reason" class="form-label">Reason</label>
+        <input class="form-control mb-2" id="archive-reason" name="reason" required maxlength="1000">
+        <button class="btn btn-outline-dark" name="action" value="{% if customer.archived_at %}restore{% else %}archive{% endif %}">{% if customer.archived_at %}Restore customer{% else %}Archive customer{% endif %}</button>
+      </form>
+    </details>
+    {% if customer.user.is_active or customer.owner_login_suspended_at %}
+    <details>
+      <summary>{% if customer.user.is_active %}Disable customer login{% else %}Re-enable customer login{% endif %}</summary>
+      <p class="small my-2">Disabling signs the customer out and blocks access. Agreement, payment and pending provider records are retained.</p>
+      <form method="post" action="{% url 'schemes:customer_operations' customer.pk %}">
+        {% csrf_token %}<label for="login-reason" class="form-label">Reason</label>
+        <input class="form-control mb-2" id="login-reason" name="reason" required maxlength="1000">
+        <button class="btn btn-outline-dark" name="action" value="{% if customer.user.is_active %}disable_login{% else %}enable_login{% endif %}">{% if customer.user.is_active %}Disable login{% else %}Re-enable login{% endif %}</button>
+      </form>
+    </details>
+    {% endif %}
+  {% endif %}
+</section>
+
+<section aria-labelledby="customer-privacy-title" class="mb-4"><h2 class="h4" id="customer-privacy-title">Account privacy requests</h2><p class="small text-secondary">Review the customer’s verified request and any records that need to be retained before completing deletion.</p>
+{% if customer_account_deletion_enabled %}<p><a href="{% url 'customer_account_deletion' %}">Customer deletion request page</a> · <a href="{% url 'customer_account_deletion_list' %}">Review all deletion requests</a></p>{% endif %}
+{% if simple_removal_available %}<p><a class="btn btn-outline-danger" href="{% url 'customer_remove_simple' customer.pk %}">Remove customer account</a></p>{% endif %}
 {% if customer_account_deletion_enabled %}<div class="list-group">{% for item in privacy_page %}<a class="list-group-item list-group-item-action" href="{% url 'customer_account_deletion_detail' item.pk %}"><strong>{{ item.get_status_display }}</strong><span class="d-block small">Requested {{ item.requested_at|date:'d M Y, g:i A' }}{% if item.verified_at %} &middot; Verified {{ item.verified_at|date:'d M Y' }}{% else %} &middot; Verification not recorded{% endif %}{% if item.owner_review_due_at %} &middot; Review due {{ item.owner_review_due_at|date:'d M Y' }}{% endif %}</span>Review request</a>{% empty %}<div class="card card-body"><p class="mb-0">No account privacy requests are linked to this customer. Their applications, agreements and recorded payments remain in the corresponding sections above.</p></div>{% endfor %}</div>{% include 'schemes/includes/pagination.html' with page_obj=privacy_page page_param='privacy_page' %}{% else %}<p>Online account-deletion requests are currently unavailable. Existing records are retained.</p>{% endif %}</section>
 {% endif %}
 {% if section == "plans" or section == "documents" %}
@@ -60,6 +92,7 @@
     {% if account.savings_mode == 'CASH' and not cash_scheme_activity_enabled %}<div class="alert alert-secondary small mt-3 mb-0">Legacy record; new cash contributions are unavailable.</div>{% endif %}
     <div class="mt-3 d-flex flex-wrap gap-2">
       <a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:scheme_statement' account.scheme_number %}">View statement</a>
+      {% if section == 'plans' and account.configuration_snapshot_id %}<a class="btn btn-sm btn-outline-dark" href="{% url 'schemes:closure_workspace' account.scheme_number %}">Manage agreement</a>{% endif %}
       {% if section == 'plans' and in_store_cash_enabled and account.metal_grade_id and account.status != 'REDEEMED' and account.status != 'CANCELLED' and account.status != 'CLOSURE_PENDING' %}
       <a class="btn btn-sm btn-jsk" href="{% url 'schemes:in_store_cash_contribution' account.scheme_number %}">Record in-store cash</a>
       {% endif %}

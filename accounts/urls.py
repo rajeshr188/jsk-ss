@@ -5,6 +5,7 @@ from . import application_views, self_service_views
 
 
 urlpatterns = [
+    path("owner/customers/<int:customer_id>/remove/", views.customer_remove_simple, name="customer_remove_simple"),
     path("create-login/", self_service_views.registration_start, name="self_service_start"),
     path("create-login/plan/<int:plan_id>/", self_service_views.registration_start, name="self_service_plan"),
     path("create-login/google/", self_service_views.registration_google, name="self_service_google"),

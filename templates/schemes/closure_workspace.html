@@ -2,20 +2,50 @@
 {% load crispy_forms_tags %}
 {% block title %}Closure review · {{ scheme_account.scheme_number }}{% endblock %}
 {% block content %}
-<h1>Agreement closure review</h1>
-<p>{{ scheme_account.scheme_number }} · {{ scheme_account.entitlement_name }}</p>
+<h1>{% if owner_view %}Manage agreement{% else %}Agreement closure review{% endif %}</h1>
+<p>{{ scheme_account.scheme_number }} · {{ scheme_account.display_plan_name }}</p>
+{% if owner_view %}<p><a href="{% url 'schemes:customer_detail' scheme_account.customer_id %}?section=plans">{{ scheme_account.customer.full_name }}’s agreements</a> · <a href="{% url 'schemes:scheme_statement' scheme_account.scheme_number %}">View statement</a></p>{% endif %}
 <div class="alert alert-info">A closure request is not jewellery delivery, a refund or completed closure. Paid entitlement, payment history, your login and other agreements are retained. The owner can separately cancel a genuinely unused agreement or record a full settlement in the agreement's denomination after accepted closure, resolved payment evidence and customer confirmation.</div>
-{% if scheme_account.status == 'CANCELLED' %}<div class="alert alert-success" role="status">This unused agreement has been cancelled. No money or metal was redeemed. It cannot accept further contributions; your login and other agreements are unchanged.</div>{% endif %}
+{% if scheme_account.status == 'CANCELLED' %}<div class="alert alert-success" role="status">{% if closed_without_money %}This agreement was closed with no money received. Payment attempts remain in its history.{% else %}This unused agreement has been cancelled. No money or metal was redeemed.{% endif %} It cannot accept further contributions. Your login and other agreements are unchanged.</div>{% endif %}
 <p>While a request awaits review, the existing contribution rules remain. Once the owner accepts closure, new payments and checkout resumption stop. An already-open provider payment may still complete and must be reconciled. Only pending requests may be withdrawn or rejected; acceptance cannot silently reopen payments.</p>
 {% if integrity_error %}<div class="alert alert-danger" role="alert">Closure history needs investigation. Do not bypass the review or edit retained evidence.</div>{% endif %}
 {% if target %}<h2 class="h5">{% include 'schemes/includes/closure_status.html' with closure=target only %}</h2>{% endif %}
 {% if owner_view %}
-<h2 class="h5">Current payment investigation</h2>
-<p>These counts are not settlement approval. Zero current balance or zero pending payments does not prove an agreement was unused. Expired or abandoned provider orders can still capture.</p>
-<dl>{% for label, count in payment_review.items %}<dt>{{ label }}</dt><dd>{{ count }}</dd>{% endfor %}</dl>
-<a href="{% url 'schemes:exception_queue' %}">Open financial exceptions</a> · <a href="{% url 'schemes:closure_queue' %}">All closure reviews</a>
+<section class="card card-body mb-3">
+  <h2 class="h5">Recorded balance</h2>
+  {% if balance is not None %}<p class="h4">{% if scheme_account.metal_grade_id %}{{ balance|floatformat:6 }} g {{ scheme_account.entitlement_name }}{% else %}₹{{ balance|floatformat:2 }}{% endif %}</p>{% else %}<p>Balance needs review.</p>{% endif %}
+  {% if payment_attention and not can_close_no_money %}<p class="alert alert-warning">Review the unresolved payment evidence before completing closure.</p>{% endif %}
+  {% if pending_checkouts %}<ul>{% for checkout in pending_checkouts %}<li><a href="{% url 'schemes:order_reconciliation' checkout.pk %}">Review checkout #{{ checkout.pk }}</a></li>{% endfor %}</ul>{% endif %}
+  {% if uncertain_checkouts %}<ul>{% for checkout in uncertain_checkouts %}<li><a href="{% url 'schemes:optional_order_recovery' checkout.pk %}">Recover the provider order for attempt #{{ checkout.pk }}</a></li>{% endfor %}</ul>{% endif %}
+  <details><summary>Payment investigation</summary>
+    <p class="small">The account’s history determines whether it can be cancelled as unused. Expired or abandoned provider orders can still capture.</p>
+    <dl class="row mb-0">{% for label, count in payment_review.items %}<dt class="col-8">{{ label }}</dt><dd class="col-4">{{ count }}</dd>{% endfor %}</dl>
+  </details>
+  <p class="mt-2 mb-0"><a href="{% url 'schemes:exception_queue' %}">Review financial exceptions</a> · <a href="{% url 'schemes:closure_queue' %}">All closure reviews</a></p>
+</section>
+{% if target.status == 'ACCEPTED' and not integrity_error %}
+<p><a class="btn btn-jsk" href="{% url 'schemes:configured_settlement' target.pk %}">Open full settlement</a></p>
 {% endif %}
-{% if can_submit %}<form method="post" class="card p-3 my-3">{% csrf_token %}{{ form|crispy }}<button type="submit" class="btn btn-primary">{% if target %}Record decision{% else %}Request closure review{% endif %}</button></form>{% endif %}
+{% if can_cancel_direct or direct_form.is_bound %}
+<section class="card card-body mb-3"><h2 class="h5">Cancel unused agreement</h2><p>Use this for an agreement with no payment, settlement or instalment review history.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="cancel_direct">{{ direct_form|crispy }}<button class="btn btn-outline-danger" type="submit">Cancel unused agreement</button></form>
+</section>
+{% endif %}
+{% if can_close_no_money or no_money_form.is_bound %}
+<section class="card card-body mb-3"><h2 class="h5">Close with no money received</h2><p>The app can confirm these attempts stayed local. Their history will be retained.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="close_no_money">{{ no_money_form|crispy }}<button class="btn btn-outline-danger" type="submit">Close with no money received</button></form>
+</section>
+{% elif payment_review and not balance and scheme_account.status != 'CANCELLED' and not integrity_error and not can_cancel_direct %}
+<p>Payment or agreement history requires review before this agreement can be closed.</p>
+{% endif %}
+{% if can_start_settlement or hold_for_payment_review or settlement_form.is_bound %}
+<section class="card card-body mb-3"><h2 class="h5">{% if hold_for_payment_review %}Pause new payments for review{% else %}Start full settlement{% endif %}</h2>
+  {% if hold_for_payment_review %}<p>Record the customer’s authorization to begin closure. New payments stop while the existing attempt is investigated. The agreement remains open for resolution.</p>{% else %}<p>Review normal eligibility or early discontinuation, then record the applicable invoice, handover and any benefit evidence.</p>{% endif %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="{% if hold_for_payment_review %}hold_for_payment_review{% else %}start_settlement{% endif %}">{{ settlement_form|crispy }}<button class="btn btn-jsk" type="submit">{% if hold_for_payment_review %}Start payment review{% else %}Confirm closure and open settlement{% endif %}</button></form>
+</section>
+{% endif %}
+{% endif %}
+{% if can_submit %}{% if not owner_view or target or form.is_bound %}<form method="post" class="card p-3 my-3">{% csrf_token %}{{ form|crispy }}<button type="submit" class="btn btn-primary">{% if target %}Record decision{% else %}Request closure review{% endif %}</button></form>{% endif %}{% endif %}
 {% if can_cancel %}<section class="card p-3 my-3"><h2 class="h5">Cancel a genuinely unused agreement</h2><p>Any contribution attempt, even failed, abandoned, test or reversed, prevents this operation. Instalment investigations also need separate review. Empty scheduled periods are allowed. Nothing is deleted and no redemption is created.</p><form method="post">{% csrf_token %}<input type="hidden" name="operation" value="cancel_unused">{{ cancel_form|crispy }}<button type="submit" class="btn btn-outline-danger">Cancel unused agreement</button></form></section>{% endif %}
 <h2 class="h5 mt-4">Retained request history</h2>
 {% for item in history %}<section class="card p-3 mb-3"><h3 class="h6">{% include 'schemes/includes/closure_status.html' with closure=item only %} · {{ item.requested_at|date:'d M Y, H:i' }}</h3><p>{{ item.get_source_display }}: {{ item.reason }}</p>

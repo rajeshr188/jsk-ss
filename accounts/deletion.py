@@ -21,8 +21,10 @@ from .models import (
     CustomerAccountDeletionRequest as Request,
     CustomerInvitation,
     CustomerRegistration,
+    PlanApplication,
+    SelfServiceRegistration,
 )
-from .services import _append_deletion_action, _revoke_user_sessions
+from .services import _append_deletion_action, _contain_verified_customer, _revoke_user_sessions, _token_digest
 
 
 RETENTION_CATEGORIES = (
@@ -87,6 +89,82 @@ def _text(value, label):
     if not isinstance(value, str) or not value.strip() or len(value) > 3000:
         raise ValidationError(f"Enter {label}, without unnecessary personal information.")
     return value.strip()
+
+
+def quick_removal_blocker(customer):
+    """Keep cases that need individual retention or financial decisions in the full workflow."""
+    from schemes.models import AuditEvent
+
+    user = customer.user
+    if user.role != "CUSTOMER" or user.is_staff or user.is_superuser or user.privacy_erased_at:
+        return "This account is already removed or needs separate account review."
+    if customer.scheme_accounts.exists() or customer.enrolment_requests.exists() or AuditEvent.objects.filter(actor=user).exists():
+        return "Agreement or application history requires the detailed privacy review."
+    linked = CustomerRegistration.objects.filter(approved_user=user)
+    email_match = Q(email__iexact=user.email) | Q(email__iexact=customer.email)
+    if (PlanApplication.objects.filter(registration__in=linked).exists()
+            or CustomerRegistration.objects.filter(email_match).exclude(approved_user=user).exists()
+            or SelfServiceRegistration.objects.filter(email_match, customer_user__isnull=True,
+                expires_at__gt=timezone.now()).exists()):
+        return "Review other applications linked to this email first."
+    if customer.account_deletion_requests.exclude(status=Request.Status.CONTAINED).exists():
+        return "Use the customer’s existing privacy request or review its history."
+    return ""
+
+
+def _simple_retention_plan():
+    # Standard case treatment. External copies follow their existing policies.
+    rules = {
+        "financial": ("NOT_APPLICABLE", "No agreement or financial history was found", "None", "No financial records to retain"),
+        "profile": ("NOT_APPLICABLE", "Remove local profile and login identifiers", "None", "On completion"),
+        "privacy": ("RETAIN", "Keep proof of request and removal", "Minimal decision and consent evidence; delivery address until notice acceptance", "Review retained evidence and any undelivered notice"),
+        "providers": ("RETAIN", "Handle existing service copies under their usual retention", "Any existing provider or support records", "Existing provider or mailbox schedule"),
+        "logs": ("RETAIN", "Operational and security retention", "Any existing log entries", "Existing log rotation schedule"),
+        "exports": ("RETAIN", "Review any external showroom copies separately", "Any existing exports or paper records", "Follow up if copies are identified"),
+        "backups": ("RETAIN", "Preserve recovery and suppress restored removed access", "Existing backup copies and removal evidence", "Existing backup rotation and restore procedure"),
+    }
+    review_on = (timezone.localdate() + timedelta(days=30)).isoformat()
+    return [dict(category=category, treatment=treatment, purpose=purpose, fields=fields,
+        period_start="Account removal", period_or_condition=period, review_on=review_on)
+        for category, (treatment, purpose, fields, period) in rules.items()]
+
+
+@transaction.atomic
+def remove_simple_customer(*, customer_id, actor, reason, identity_confirmed):
+    from schemes.models import Customer
+
+    actor = _owner(actor)
+    if identity_confirmed is not True:
+        raise ValidationError("Confirm the customer’s identity and their request to remove the account.")
+    reason = _text(reason, "the reason and how you verified the request")
+    customer = Customer.objects.select_for_update().get(pk=customer_id)
+    user = get_user_model().objects.select_for_update().get(pk=customer.user_id)
+    customer.user = user
+    if user.privacy_erased_at:
+        existing = customer.account_deletion_requests.filter(
+            source=Request.Source.OWNER_VERIFIED, status=Request.Status.COMPLETED_WITH_RETENTION).first()
+        if existing:
+            return existing, existing.decisions.get(outcome="COMPLETED_WITH_RETENTION")
+    blocker = quick_removal_blocker(customer)
+    if blocker:
+        raise ValidationError(blocker)
+    now = timezone.now()
+    request = customer.account_deletion_requests.select_for_update().filter(status=Request.Status.CONTAINED).first()
+    if request is None:
+        request = Request.objects.create(customer=customer, source=Request.Source.OWNER_VERIFIED,
+            status=Request.Status.VERIFIED, requested_email=user.email,
+            verification_token_digest=_token_digest(secrets.token_urlsafe(32)), verified_at=now,
+            verification_expires_at=now, policy_version=settings.CUSTOMER_ACCOUNT_DELETION_POLICY_VERSION)
+        for action in (Action.Action.REQUESTED, Action.Action.VERIFIED):
+            _append_deletion_action(deletion_request=request, action=action, actor=actor,
+                details={"source": request.source})
+        _contain_verified_customer(request, user, actor=actor, actor_label="Verified by showroom owner", now=now)
+    result = complete_customer_account_deletion(request_id=request.pk, actor=actor,
+        retention_plan=_simple_retention_plan(), retain_profile_fields=[], reason=reason,
+        external_review="Standard simple-profile treatment. External copies, if any, remain subject to their usual retention and follow-up.",
+        confirmation=str(request.pk))
+    Customer.objects.filter(pk=customer.pk).update(archived_at=now, owner_login_suspended_at=None)
+    return result
 
 
 @transaction.atomic
@@ -189,7 +267,6 @@ def complete_customer_account_deletion(
         source_ip_digest="", review_reason="Identity minimized under verified account deletion.",
         delivery_error="",
     )
-    from .models import PlanApplication
     PlanApplication.objects.filter(registration__approved_user=user).update(
         customer_message="", progress_token_digest=None, progress_delivery_error="",
     )

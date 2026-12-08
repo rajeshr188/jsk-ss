@@ -2,31 +2,50 @@
 {% load workspace %}
 {% block title %}{% if section == 'plans' %}My plans{% else %}Home{% endif %} | Jai Sri Krishna Jewellery{% endblock %}
 {% block content %}
-<div class="page-header"><div><p class="page-eyebrow">Customer dashboard</p><h1>{% if section == 'plans' %}My plans{% else %}Your savings{% endif %}</h1><p class="page-subtitle">Your approved plans, recorded balances and next actions.</p></div>{% if enrolment_requests_enabled %}<a class="btn btn-outline-dark" href="{% url 'pricing' %}">Apply for another plan</a>{% endif %}</div>
+<div class="page-header"><h1>{% if section == 'plans' %}My plans{% else %}Your savings{% endif %}</h1>{% if enrolment_requests_enabled %}<a class="btn btn-outline-dark" href="{% url 'pricing' %}">Apply for a plan</a>{% endif %}</div>
 {% if section == 'home' %}
-<section class="mb-4" aria-labelledby="attention-heading"><h2 class="h4" id="attention-heading">Needs your attention</h2><p class="small text-secondary">Your application progress and recorded payment status.</p><div class="d-grid gap-2">
-{% for account in attention_accounts %}<article class="card card-body attention-item"><div><h3 class="h6">{{ account.display_plan_name }} · {{ account.entitlement_name }} · {{ account.scheme_number }}</h3><p class="fw-semibold mb-1">{{ account.next_action.stage }}</p><p class="small mb-1">{{ account.next_action.message }}</p></div><a class="btn btn-jsk" href="{{ account.next_action.url }}">{{ account.next_action.label }}</a></article>{% endfor %}
+{% if attention_accounts or application_updates %}
+<section class="mb-4" aria-labelledby="attention-heading"><h2 class="h4" id="attention-heading">{% if application_updates and not attention_accounts %}Your application progress{% else %}Needs your attention{% endif %}</h2><div class="d-grid gap-2">
+{% if application_updates and attention_accounts %}<h3 class="h6 mb-0">Your application progress</h3>{% endif %}
 {% for update in application_updates %}<article class="card card-body attention-item"><div><h3 class="h6">{{ update.name }} · {{ update.grade.display_name }}</h3><p class="fw-semibold mb-1">{{ update.action.stage }}</p><p class="small mb-1">{{ update.action.message }}</p></div><a class="btn btn-outline-dark" href="{{ update.action.url }}">{{ update.action.label }}</a></article>{% endfor %}
-{% if not attention_accounts and not application_updates %}<div class="card card-body"><p class="mb-0">No application or pending-payment updates need action here. Open a plan for its current payment availability and eligibility.</p></div>{% endif %}
+{% if application_updates and attention_accounts %}<h3 class="h6 mt-2 mb-0">Plan actions</h3>{% endif %}
+{% for account in attention_accounts %}<article class="card card-body attention-item"><div><h3 class="h6">{{ account.display_plan_name }} · {{ account.entitlement_name }} · {{ account.scheme_number }}</h3><p class="fw-semibold mb-1">{{ account.next_action.stage }}</p><p class="small mb-1">{{ account.next_action.message }}</p></div><a class="btn btn-jsk" href="{{ account.next_action.url }}">{{ account.next_action.label }}</a></article>{% endfor %}
 </div><a class="small d-inline-block mt-2" href="{% url 'schemes:customer_applications' %}">All applications</a></section>
-{% if show_google_signin_prompt %}
-<aside class="card card-body mb-4" aria-labelledby="google-signin-heading">
-  <h2 class="h6 mb-1" id="google-signin-heading">Sign in more easily with Google</h2>
-  <p class="small mb-2">You can connect Google if it uses the same verified email as your savings account. You can still sign in with your password.</p>
-  <div><a class="btn btn-sm btn-outline-dark" href="{% url 'socialaccount_connections' %}">Set up Google sign-in</a></div>
-</aside>
 {% endif %}
 {% endif %}
-<div class="section-heading"><div><h2 class="h4">{% if section == 'plans' %}Your agreements{% else %}My plans{% endif %}</h2><p>Each balance belongs to its recorded agreement and denomination; metal grades remain separate.</p></div>{% if section == 'home' %}<a href="{% url 'schemes:customer_plans' %}">All plans and payment options</a>{% endif %}</div>
-{% include 'schemes/includes/pagination.html' %}
+{% if savings_totals.metals or savings_totals.cash is not None or savings_totals.credit is not None or savings_totals.credit_review %}
+<section class="mb-4" aria-labelledby="savings-totals-heading">
+  <h2 class="h4" id="savings-totals-heading">Savings across your plans</h2>
+  <p class="small text-secondary">Remaining balances across open agreements.</p>
+  <ul class="row g-3 mb-0 list-unstyled">
+    {% for label, grams in savings_totals.metals %}
+    <li class="col-12 col-sm-6 col-xl-3"><div class="card card-body h-100">
+      <span class="fw-semibold">{{ label }}</span><strong class="fs-4">{{ grams|floatformat:3 }} g</strong>
+    </div></li>
+    {% endfor %}
+    {% if savings_totals.credit is not None or savings_totals.credit_review %}
+    <li class="col-12 col-sm-6 col-xl-3"><div class="card card-body h-100">
+      <span class="fw-semibold">INR purchase credit</span>
+      {% if savings_totals.credit_review %}<span class="small">Balance under review</span>
+      {% else %}<strong class="fs-4">&#8377;{{ savings_totals.credit|inr }}</strong>{% endif %}
+    </div></li>
+    {% endif %}
+    {% if savings_totals.cash is not None %}
+    <li class="col-12 col-sm-6 col-xl-3"><div class="card card-body h-100">
+      <span class="fw-semibold">Legacy cash principal</span><strong class="fs-4">&#8377;{{ savings_totals.cash|inr }}</strong>
+    </div></li>
+    {% endif %}
+  </ul>
+</section>
+{% endif %}
+<div class="section-heading"><h2 class="h4">{% if section == 'plans' %}Your agreements{% else %}My plans{% endif %}</h2>{% if section == 'home' %}<a href="{% url 'schemes:customer_plans' %}">All plans and payments</a>{% endif %}</div>
 <div class="row g-3">{% for account in scheme_accounts %}<div class="col-12 col-xl-6"><article class="card card-body plan-summary h-100">
 <div class="d-flex justify-content-between gap-2"><div><p class="page-eyebrow mb-1">{{ account.display_plan_name }}</p><h3 class="h5">{{ account.entitlement_name }}</h3><p class="small text-secondary mb-2">{{ account.scheme_number }}</p></div><span class="badge text-bg-secondary align-self-start">{{ account.effective_status_label }}</span></div>
 {% if account.savings_mode == "CASH" and not cash_scheme_activity_enabled %}<p class="small text-secondary">Legacy cash plan retained for historical reference. New cash contributions are unavailable.</p>{% endif %}
 {% if account.savings_mode == 'INR_CREDIT' %}<p><a href="{% url 'schemes:scheme_statement' account.scheme_number %}">View purchase-credit principal and settlement statement</a></p>{% else %}<p class="balance-value">{% if account.savings_mode == 'CASH' %}₹{{ account.cash_balance|inr }}{% else %}{{ account.metal_balance|floatformat:3 }} g{% endif %}<span class="small d-block text-secondary">Recorded remaining balance{% if account.savings_mode != 'CASH' %} · {{ account.entitlement_name }}{% endif %}</span></p>{% endif %}
-{% if account.agreement_schema_version == 2 %}<p class="small">Started {{ account.start_date|date:'d M Y' }} &middot; {{ account.configuration_snapshot.get_eligibility_policy_display }}.{% if account.agreed_months is not None %} Duration: {{ account.agreed_months }} months; duration floor {{ account.eligible_from|date:'d M Y' }}.{% else %} No fixed-duration maturity date.{% endif %}</p>{% else %}<p class="small">Start {{ account.start_date|date:'d M Y' }} · {{ account.agreed_months }} months<br>{% if account.configuration_snapshot.instalment_policy == 'MONTHLY_COMPLETION' %}Original calendar date (payment count also required):{% else %}Eligible from{% endif %} {{ account.eligible_from|date:'d M Y' }}</p>{% endif %}
-{% if account.metal_grade_id %}<p class="small">Current Scheme Rate: {% if account.current_scheme_rate %}₹{{ account.current_scheme_rate.rate_per_gram|inr:4 }}/g{% else %}Not published{% endif %}</p>{% endif %}
-{% if section == 'plans' or not account.payment_availability.allowed %}<p class="small mb-2">{{ account.next_action.stage }}. {{ account.next_action.message }}</p>{% endif %}
+{% if section == 'plans' or not account.payment_availability.allowed %}<p class="small mb-2">{{ account.next_action.message }}</p>{% endif %}
 <div class="d-flex flex-wrap gap-2 mt-auto"><a class="btn btn-outline-dark" href="{% url 'schemes:my_scheme_detail' account.scheme_number %}">View plan</a>{% if section == 'plans' %}<a class="btn btn-jsk" href="{{ account.next_action.url }}">{{ account.next_action.label }}</a>{% endif %}</div>
 </article></div>{% empty %}<div class="col-12"><div class="card empty-state"><h3 class="h5">No approved plans yet</h3><p>An application does not permit payment until the showroom reviews the terms and creates your agreement.</p><a href="{% url 'schemes:customer_applications' %}">View applications</a></div></div>{% endfor %}</div>
-{% include 'schemes/includes/pagination.html' %}
+{% if page_obj.has_other_pages %}{% include 'schemes/includes/pagination.html' %}{% endif %}
+{% if show_google_signin_prompt %}<p class="small mt-4 mb-0"><a href="{% url 'socialaccount_connections' %}">Set up Google sign-in</a></p>{% endif %}
 {% endblock %}

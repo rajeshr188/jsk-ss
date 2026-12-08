@@ -30,7 +30,11 @@ class Command(BaseCommand):
             "links_without_customer_profile": sum(
                 not hasattr(account.user, "customer_profile") for account in accounts
             ),
-            "inactive_links": sum(not account.user.is_active for account in accounts),
+            "inactive_links": sum(
+                not account.user.is_active
+                and not getattr(getattr(account.user, "customer_profile", None), "owner_login_suspended_at", None)
+                for account in accounts
+            ),
             "links_without_password_fallback": sum(
                 not account.user.has_usable_password() for account in accounts
             ),

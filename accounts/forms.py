@@ -145,6 +145,15 @@ class CustomerAccountDeletionHoldForm(forms.Form):
     )
 
 
+class SimpleCustomerRemovalForm(forms.Form):
+    reason = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 3}),
+        label="Reason and how you verified the request",
+        help_text="Record how you checked the request. Leave out ID numbers, document scans and passwords.")
+    identity_confirmed = forms.BooleanField(
+        label="I verified this customer’s identity and confirmed they asked to remove their account.",
+    )
+
+
 class CustomerDeletionCompletionForm(forms.Form):
     reason = forms.CharField(max_length=3000, widget=forms.Textarea(attrs={"rows": 2}))
     external_review = forms.CharField(
