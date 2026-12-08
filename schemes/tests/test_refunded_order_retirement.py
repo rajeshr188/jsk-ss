@@ -259,6 +259,9 @@ class RefundedOrderLifecycleTests(ApiHelpers, TransactionTestCase):
                           lambda: RefundedPaymentOrderClosure.objects.filter(pk=record.pk).delete()):
             with self.assertRaises(IntegrityError), transaction.atomic():
                 operation()
+        # The expected refusal can occur after later migrations have reversed.
+        leaves = MigrationExecutor(connection).loader.graph.leaf_nodes()
+        self.addCleanup(lambda: MigrationExecutor(connection).migrate(leaves))
         with self.assertRaisesMessage(RuntimeError, "Cannot reverse 0054"):
             MigrationExecutor(connection).migrate([("schemes", "0053_payment_error_refund_resolution")])
 
