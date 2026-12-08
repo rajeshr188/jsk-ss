@@ -59,7 +59,6 @@ def calculate_va_discount(*, eligible_charges, invoice_payable, percentage, cap)
     """
     _decimal(invoice_payable, "Invoice payable")
     _decimal(eligible_charges, "Eligible charges")
-    _decimal(eligible_charges, "Eligible charges")
     if eligible_charges > invoice_payable:
         raise ValidationError("Eligible charges cannot exceed the evidenced invoice payable.")
     if cap is None:
