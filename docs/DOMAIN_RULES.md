@@ -1218,6 +1218,21 @@ capabilities, not a retroactive change to existing production/legacy agreements.
   payments with no provider identity, credit or review history. Retain the same
   typed closure evidence. Funded legacy refund settlement is a separate disposition.
 
+- **Owner showroom disposition:** An active owner can stop new contributions with
+  a retained reason. The stop leaves entitlement and earlier provider attempts
+  available for review. On the owner-started jewellery path, the owner records
+  the actual full handover and invoice. No separate customer request or online
+  approval is required. Stored terms, grade, eligibility and benefit rules still
+  govern the transaction. The legacy jewellery path requires current eligibility.
+- **Legacy metal showroom refund:** Record only a completed return of the entire
+  real paid principal on an agreement without prior redemptions or unresolved
+  payment evidence. Require the actual refund date, full amount, receipt reference
+  and owner attestation. Keep contributions and allocations as historical evidence
+  and discharge the remaining exact-grade entitlement with a typed refund entry.
+  Practice credits add no refundable principal. Replays cannot create a second
+  entry. This action neither initiates a refund nor changes the separate INR
+  purchase-credit rules. Corrections need individual review.
+
 - **AUD-001:** Customer enrolment, scheme-plan change, Scheme Rate publication, redemption, redemption reversal, and owner-triggered allocation retry retain an actor label, timestamp, reason, target, and action details in an immutable audit event.
 - **AUD-002:** System-service actions may retain a stable system actor label when no authenticated user initiated them. Owner UI actions always reference the authenticated owner as actor.
 - **AUD-003:** Audited plan changes affect only future enrolments; existing agreement snapshots remain unchanged.

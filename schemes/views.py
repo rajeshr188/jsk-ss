@@ -794,6 +794,9 @@ def redemption_create(request, scheme_number):
     # Its independent service-level full-only settlement gate remains authoritative.
     if account.configuration_snapshot_id:
         raise Http404
+    from .closure_selectors import accepted_closure
+    if account.status != SchemeAccount.Status.REDEEMED and accepted_closure(account):
+        return redirect("schemes:closure_workspace", scheme_number=account.scheme_number)
     outstanding = get_outstanding_entitlement(account)
     cash_bonus = (
         get_cash_bonus_summary(account)

@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+**8 December 2026 — Owner showroom disposition candidate.** The owner can stop
+new payments without changing the agreement balance, then record full jewellery
+handover with an invoice. The owner-started path has no customer approval step.
+Earlier metal agreements can also record a completed showroom refund against the
+full real paid principal. Showroom refund evidence closes the metal balance
+without initiating a payment or counting practice payments as refundable money.
+Migration 0063 retains the evidence and awaits release.
+
 **8 December 2026 — Unfunded legacy closure candidate.** The owner workspace
 can cancel unused legacy agreements and those with only failed, unbound practice
 attempts while preserving the original terms and evidence. A database trigger

@@ -1,5 +1,6 @@
 """Private agreement closure preparation and unfunded cancellation."""
 import uuid
+from decimal import Decimal
 
 from django import forms
 from django.conf import settings
@@ -10,17 +11,20 @@ from django.core.mail import send_mail
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .closures import (
     cancel_unused_agreement, cancel_unused_agreement_directly, request_scheme_closure,
-    review_scheme_closure, start_owner_settlement,
+    review_scheme_closure, start_owner_settlement, stop_owner_collection,
 )
 from .closure_selectors import (
     closure_payment_review, closure_requests, require_no_money_attempts, require_unused_agreement, validate_closure_history,
 )
+from .eligibility import is_redemption_eligible
 from .models import SchemeAccount
+from .owner_dispositions import record_legacy_owner_disposition, showroom_refund_principal
 from .permissions import owner_required
 from .selectors import get_outstanding_entitlement
 
@@ -97,6 +101,25 @@ class StartSettlementForm(forms.Form):
     confirm_start = forms.BooleanField(label="I confirm the customer authorized closure. This stops new contributions.")
 
 
+class StopPaymentsForm(forms.Form):
+    idempotency_key = forms.UUIDField(initial=uuid.uuid4, widget=forms.HiddenInput)
+    reason = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 2}))
+
+
+class LegacyHandoverForm(StopPaymentsForm):
+    expected_balance = forms.DecimalField(max_digits=18, decimal_places=6, widget=forms.HiddenInput)
+    reference = forms.CharField(max_length=120, label="Invoice or sales reference")
+    confirmed = forms.BooleanField(label="I confirm the showroom handed over the jewellery for the full recorded balance.")
+
+
+class LegacyRefundForm(LegacyHandoverForm):
+    reference = forms.CharField(max_length=120, label="Refund receipt reference")
+    refunded_on = forms.DateField(label="Date the customer received the refund", widget=forms.DateInput(attrs={"type": "date"}))
+    refund_amount = forms.DecimalField(label="Amount already returned (INR)", max_digits=14, decimal_places=2,
+        min_value=Decimal("0.01"))
+    confirmed = forms.BooleanField(label="I confirm the showroom already returned the full amount to the customer.")
+
+
 def _cancel_notice(account, *, with_attempts=False):
     if not account.customer.user.is_active or not account.customer.email:
         return False
@@ -121,8 +144,9 @@ def closure_workspace(request, scheme_number):
     accounts = SchemeAccount.objects.select_related("customer__user", "metal_grade", "configuration_snapshot", "plan")
     if not owner:
         accounts = accounts.filter(customer__user=request.user).filter(
-            Q(configuration_snapshot__isnull=False) | Q(status=SchemeAccount.Status.CANCELLED),
-        )
+            Q(configuration_snapshot__isnull=False) | Q(status=SchemeAccount.Status.CANCELLED)
+            | Q(closure_requests__source="OWNER_DIRECT"),
+        ).distinct()
     account = get_object_or_404(accounts, scheme_number=scheme_number)
     configured = bool(account.configuration_snapshot_id)
     history = closure_requests().filter(scheme_account=account)
@@ -141,11 +165,15 @@ def closure_workspace(request, scheme_number):
     with_attempts = operation == "close_no_money"
     for_payment_review = operation == "hold_for_payment_review"
     settlement_post = operation == "start_settlement" or for_payment_review
-    if operation and operation not in {"cancel_unused", "cancel_direct", "close_no_money", "start_settlement", "hold_for_payment_review"}:
+    owner_stop = operation in ("stop_payments", "prepare_owner_redemption")
+    legacy_handover = operation == "record_legacy_handover"
+    legacy_refund = operation == "record_legacy_refund"
+    if operation and not (direct_post or cancellation_post or settlement_post or owner_stop or legacy_handover or legacy_refund):
         raise PermissionDenied
     if operation and not owner:
         raise PermissionDenied
-    if request.method == "POST" and not configured and (not direct_post or target is not None):
+    if request.method == "POST" and not configured and not (
+            operation == "stop_payments" or legacy_handover or legacy_refund or (direct_post and target is None)):
         raise PermissionDenied
     can_submit = configured and account.status not in ("REDEEMED", "CANCELLED") and (target is None or target.status == "PENDING" or (owner and target.status == "ACCEPTED"))
     form = ClosureForm(request.POST if request.method == "POST" and not operation else None, owner=owner, target=target)
@@ -157,7 +185,33 @@ def closure_workspace(request, scheme_number):
     no_money_form = NoMoneyClosureForm(request.POST if with_attempts else None, auto_id="no_money_%s",
         initial={"request_id": target.pk, "expected_sequence": target.events.count()} if target else None)
     settlement_form = StartSettlementForm(request.POST if settlement_post else None, auto_id="settlement_%s")
-    if direct_post:
+    stop_form = StopPaymentsForm(request.POST if owner_stop else None, auto_id="stop_%s")
+    handover_form = LegacyHandoverForm(request.POST if legacy_handover else None, auto_id="handover_%s")
+    refund_form = LegacyRefundForm(request.POST if legacy_refund else None, auto_id="refund_%s")
+    if owner_stop:
+        if stop_form.is_valid():
+            try:
+                if operation == "prepare_owner_redemption" and (not configured or not account.metal_grade_id):
+                    raise ValidationError("Use the settlement action for this agreement type.")
+                request_row = stop_owner_collection(account_id=account.pk, actor=request.user, **stop_form.cleaned_data)
+            except ValidationError as error:
+                stop_form.add_error(None, error)
+            else:
+                messages.success(request, "New payments stopped. The recorded balance is unchanged.")
+                if operation == "prepare_owner_redemption":
+                    return redirect("schemes:configured_settlement", request_id=request_row.pk)
+                return redirect("schemes:closure_workspace", scheme_number=account.scheme_number)
+    elif legacy_handover or legacy_refund:
+        selected = refund_form if legacy_refund else handover_form
+        if selected.is_valid():
+            try:
+                record_legacy_owner_disposition(account_id=account.pk, actor=request.user, **selected.cleaned_data)
+            except ValidationError as error:
+                selected.add_error(None, error)
+            else:
+                messages.success(request, "The completed showroom transaction was recorded and the agreement closed.")
+                return redirect("schemes:closure_workspace", scheme_number=account.scheme_number)
+    elif direct_post:
         selected = no_money_form if with_attempts else direct_form
         if selected.is_valid():
             try:
@@ -240,7 +294,7 @@ def closure_workspace(request, scheme_number):
             try:
                 require_unused_agreement(account)
             except ValidationError:
-                if (target is None or target.status == "ACCEPTED") and payments["payment_history"]:
+                if (target is None or (configured and target.status == "ACCEPTED")) and payments["payment_history"]:
                     try:
                         require_no_money_attempts(account)
                     except ValidationError:
@@ -249,18 +303,33 @@ def closure_workspace(request, scheme_number):
                         no_money = True
             else:
                 unused = True
+    actionable = owner and account.status in ("ACTIVE", "REDEMPTION_ELIGIBLE") and not integrity_error
+    legacy_metal = actionable and not configured and account.metal_grade_id and balance is not None and balance > 0
+    can_record_legacy_handover = legacy_metal and not payment_attention and is_redemption_eligible(
+        eligible_from=account.eligible_from, as_of=timezone.localdate(),
+    )
+    refund_principal = showroom_refund_principal(account) if legacy_metal and not payment_attention else None
+    can_record_legacy_refund = refund_principal and not account.redemptions.exists()
+    handover_form.initial["expected_balance"] = balance
+    refund_form.initial.update(expected_balance=balance, refund_amount=refund_principal)
     return render(request, "schemes/closure_workspace.html", {"scheme_account": account, "history": history,
         "target": target, "form": form, "can_submit": can_submit, "owner_view": owner, "balance": balance,
         "direct_form": direct_form, "settlement_form": settlement_form, "no_money_form": no_money_form,
         "can_close_no_money": no_money,
         "closed_without_money": account.closed_without_money,
+        "configured": configured, "stop_form": stop_form, "handover_form": handover_form, "refund_form": refund_form,
+        "can_stop_payments": actionable and (target is None or target.status == "PENDING"),
+        "can_prepare_owner_redemption": (actionable and configured and account.metal_grade_id
+            and balance is not None and balance > 0 and not payment_attention),
+        "can_record_legacy_handover": can_record_legacy_handover,
+        "can_record_legacy_refund": can_record_legacy_refund,
         "hold_for_payment_review": for_payment_review or (owner and target is None and can_submit
             and payments["payment_history"] and not no_money and (payment_attention or not balance)),
         "can_cancel_direct": owner and unused and target is None,
         "can_start_settlement": owner and target is None and can_submit and balance is not None and balance > 0
             and not integrity_error and not payment_attention,
         "cancel_form": cancel_form,
-        "can_cancel": owner and target is not None and ((unused and target.status == "ACCEPTED") or cancellation_post),
+        "can_cancel": owner and configured and target is not None and ((unused and target.status == "ACCEPTED") or cancellation_post),
         "integrity_error": integrity_error, "payment_review": {
             name.replace("_", " ").capitalize(): value for name, value in payments.items()},
         "payment_attention": payment_attention,

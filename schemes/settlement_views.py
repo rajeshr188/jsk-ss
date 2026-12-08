@@ -21,6 +21,11 @@ class SettlementForm(forms.Form):
     reason = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 3}))
     confirmed = forms.BooleanField(label="I confirm actual jewellery fulfilment against the invoice, the full six-decimal quantity and any contracted benefit shown in this preview. No cash payout or principal deduction is being recorded.")
 
+    def __init__(self, *args, owner_direct=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if owner_direct:
+            self.fields.pop("authorization_reference")
+
 
 class SettlementInvoiceForm(forms.Form):
     include_benefit = forms.BooleanField(required=False, label="Include a qualified contracted invoice benefit",
@@ -79,7 +84,9 @@ def settlement_workspace(request, request_id):
     independent = closure.scheme_account.agreement_schema_version == 2
     latest = closure.settlements.select_related("redemption", "event").order_by("-event__sequence").first()
     benefit_required = bool(latest and BenefitInvoiceFulfilment.objects.filter(metal_settlement=latest).exists())
-    form = SettlementForm(request.POST if request.method == "POST" and not reverse_post and not preview_post else None)
+    owner_direct = closure.source == "OWNER_DIRECT"
+    form = SettlementForm(request.POST if request.method == "POST" and not reverse_post and not preview_post else None,
+        owner_direct=owner_direct)
     invoice_form = SettlementInvoiceForm(request.POST if preview_post else None, auto_id="invoice_%s")
     correction_form = SettlementReversalForm(request.POST if reverse_post else None,
         benefit_required=benefit_required, auto_id="correction_%s")
@@ -99,7 +106,8 @@ def settlement_workspace(request, request_id):
                             ("invoice_correction_reference", "customer_confirmation", "returned_at")}
                     reverse_configured_settlement(actor=request.user, **values)
                 else:
-                    redemption = settle_configured_agreement(request_id=closure.pk, actor=request.user, **values)
+                    redemption = settle_configured_agreement(request_id=closure.pk, actor=request.user,
+                        owner_handover=owner_direct, **values)
             except ValidationError as error:
                 selected.add_error(None, error.messages)
             else:
@@ -128,6 +136,6 @@ def settlement_workspace(request, request_id):
         correction_form.initial.update(settlement_id=latest.pk, expected_sequence=closure.events.count())
     return render(request, "schemes/configured_settlement.html", dict(closure=closure,
         form=form, correction_form=correction_form, evidence=evidence, blocked=blocked,
-        invoice_form=invoice_form, independent=independent, benefit_required=benefit_required,
+        invoice_form=invoice_form, independent=independent, benefit_required=benefit_required, owner_direct=owner_direct,
         can_review_benefit=independent and closure.scheme_account.configuration_snapshot.benefit_policy != "NONE",
         latest=latest, settlements=closure.settlements.select_related("redemption__reversal", "event", "benefitinvoicefulfilment").order_by("-event__sequence")))

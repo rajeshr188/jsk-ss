@@ -35,7 +35,7 @@ def preview_full_settlement(*, request_id, actor, benefit_invoice=None):
 
 @transaction.atomic
 def settle_configured_agreement(*, request_id, actor, preview_token, invoice_reference,
-    authorization_reference, reason, idempotency_key):
+    reason, idempotency_key, authorization_reference="", owner_handover=False):
     from .services import _actor_label, _reference, record_audit_event
     target = SchemeClosureRequest.objects.get(pk=request_id)
     account = _account(target.scheme_account_id)
@@ -44,7 +44,12 @@ def settle_configured_agreement(*, request_id, actor, preview_token, invoice_ref
         raise ValidationError("Only an active owner may complete a full settlement.")
     request = SchemeClosureRequest.objects.select_for_update().get(pk=request_id)
     invoice = _text(invoice_reference, 120, "the jewellery invoice reference")
-    authorization = _text(authorization_reference, 254, "customer confirmation of this exact settlement")
+    if request.source == "OWNER_DIRECT":
+        if owner_handover is not True:
+            raise ValidationError("Confirm the completed full jewellery handover.")
+        authorization = f"Owner attested handover against invoice {invoice}"
+    else:
+        authorization = _text(authorization_reference, 254, "customer confirmation of this exact settlement")
     reason = _text(reason, 2000, "the settlement reason")
     key = _key(idempotency_key)
     try:
