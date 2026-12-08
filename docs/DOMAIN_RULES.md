@@ -744,6 +744,11 @@ preferences do not become fixed, and no old agreement receives a configuration i
   once to paise with ROUND_HALF_UP; calculation version and rounding identifier are
   returned for future retained award/fulfilment evidence. Inputs reject floats, invalid
   precision, negatives and non-finite values; eligible charges cannot exceed the invoice.
+  A 100% VA waiver on an exact-metal agreement may explicitly omit the rupee cap.
+  The waiver equals the evidenced eligible invoice charges. For the 22K monthly
+  offer, those are the making or VA charges on the portion of eligible plain 22K
+  jewellery paid for with the plan's grams. The showroom records that portion
+  separately on the invoice when it records full settlement.
   These reads/calculations create no earned award, discount consumption or financial
   liability. Closed/accepted-disposition histories require retained lifecycle review;
   a later changed projection must never erase an already recorded benefit. Award,

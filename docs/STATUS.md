@@ -2,6 +2,14 @@
 
 ## Current milestone
 
+**8 December 2026 — two 22K savings offers.** The owner approved an uncapped
+waiver of eligible VA for the new customer-fixed monthly plan. The flexible offer
+uses optional contributions and anytime full settlement of verified 22K grams.
+The monthly offer uses ₹500–₹10,000 in ₹500 steps, 12 qualifying monthly payments
+and a minimum 12-month duration. The waiver applies to eligible making charges on
+the plan-funded portion of plain 22K jewellery. Publish both new offers before
+withdrawing the ₹5,000 monthly offer. The existing agreement keeps its frozen terms.
+
 **8 December 2026 — self-service customer signup.** The registration branch adds
 Google-first signup with verified email as an alternative. Signup creates a
 customer login and profile only. The customer returns to their selected public

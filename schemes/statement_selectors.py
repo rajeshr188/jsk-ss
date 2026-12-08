@@ -24,7 +24,7 @@ class BenefitDocument:
     kind: str
     amount: Decimal | None
     percentage: Decimal
-    cap: Decimal
+    cap: Decimal | None
     entries: tuple
     pending_right: bool
     needs_review: bool

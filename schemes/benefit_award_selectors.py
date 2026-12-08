@@ -106,13 +106,14 @@ def validate_benefit_award(award):
         expected = dict(version=1, account=account.pk, configuration=terms.configuration_id,
             revision=account.plan_revision_id, revision_digest=proof_digest(account.plan_revision.terms),
             contract=json.loads(json.dumps(terms.account_snapshots(), cls=DjangoJSONEncoder)),
-            kind=award.kind, percentage=str(award.percentage), cap_inr=str(award.cap_inr),
+            kind=award.kind, percentage=str(award.percentage),
+            cap_inr=str(award.cap_inr) if award.cap_inr is not None else None,
             eligible_charge_definition=award.eligible_charge_definition,
             calculation_version=award.calculation_version, rounding_rule=award.rounding_rule,
             qualifying_principal=str(award.qualifying_principal) if award.qualifying_principal is not None else None,
             amount=str(award.amount) if award.amount is not None else None,
             required_payments=policy.required_count)
-        if (not isinstance(e, dict) or any(e.get(k) != v for k, v in expected.items())
+        if (not isinstance(e, dict) or any(k not in e or e[k] != v for k, v in expected.items())
                 or proof_digest(e) != award.evidence_digest
                 or award.configuration_id != terms.configuration_id or award.revision_id != account.plan_revision_id
                 or award.kind != policy.benefit_kind or award.percentage != policy.benefit_percentage

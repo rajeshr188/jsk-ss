@@ -54,7 +54,7 @@ class IndependentConfigurationForm(forms.Form):
             "allow_contributions_after_eligibility": "Unavailable for count-based completion. Other payment controls and accepted closure still apply.",
             "benefit_policy": "Purchase bonus requires INR principal. A VA discount requires defined invoice charges. Neither is refundable principal or additional grams.",
             "benefit_percentage": "Positive percentage, at most 100 with two decimals; leave blank for no benefit.",
-            "benefit_cap_inr": "A positive cap is required for either benefit; leave blank for no benefit.",
+            "benefit_cap_inr": "Leave blank for no benefit or a 100% eligible VA waiver on an exact-metal plan. Other benefits require a positive cap.",
             "benefit_qualification": "Optional contributions: normal eligibility. Required instalments: required schedule. No benefit: none.",
             "eligible_charge_definition": "Define eligible invoice charges for VA only. Leave blank for purchase bonus or no benefit. Plain text, not executable rules.",
         }
