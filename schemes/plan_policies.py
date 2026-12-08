@@ -120,6 +120,12 @@ def validate_plan_policy(policy):
         for name, maximum in (("benefit_percentage", Decimal("100")),
                               ("benefit_cap_inr", Decimal("999999999999.99"))):
             value = getattr(policy, name)
+            if name == "benefit_cap_inr" and value is None and (
+                policy.benefit_kind == "VA_DISCOUNT" and policy.accumulation == "EXACT_METAL"
+                and isinstance(policy.benefit_percentage, Decimal) and policy.benefit_percentage.is_finite()
+                and policy.benefit_percentage == Decimal("100")
+            ):
+                continue
             if (not isinstance(value, Decimal) or not value.is_finite()
                     or not Decimal("0") < value <= maximum
                     or value.as_tuple().exponent < -2):

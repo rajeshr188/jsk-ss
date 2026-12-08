@@ -66,6 +66,31 @@ class MetalClosureFixture(AwardFixture):
 
 @override_settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=True, PAYMENT_INITIATION_KILL_SWITCH=False)
 class IndependentMetalSettlementTests(MetalClosureFixture, TestCase):
+    def test_full_eligible_va_waiver_records_no_cap_and_reverses_once(self):
+        account = self.benefit_account(
+            metal=True, kind="VA_DISCOUNT", benefit_percentage=Decimal("100"),
+            benefit_cap_inr=None, eligibility_policy="CALENDAR_AND_COUNT", duration_months=1,
+        )
+        self.cash(account)
+        with patch("django.utils.timezone.now", return_value=instant(account.eligible_from)):
+            request = self.accepted(account)
+            _, token = self.prepared(request)
+            values = self.settlement_values(request, token)
+            redemption = self.settle(values)
+            self.assertEqual(self.settle(values).pk, redemption.pk)
+            award = SchemeBenefitAward.objects.get(scheme_account=account)
+            invoice = award.invoice_fulfilments.get()
+            self.assertIsNone(award.cap_inr)
+            self.assertIsNone(award.evidence["cap_inr"])
+            self.assertEqual(invoice.benefit_amount, Decimal("200.00"))
+            self.assertEqual(invoice.invoice_after_benefit, Decimal("800.00"))
+            validate_independent_settlement_benefit(redemption.configured_settlement)
+            reversal_values = self.reversal_values(redemption)
+            reversal_values["benefit_return"]["returned_at"] = instant(account.eligible_from)
+            self.reverse(reversal_values)
+            self.assertEqual(get_metal_balance(account), Decimal("0.050000"))
+            self.assertEqual(BenefitInvoiceReversal.objects.get(fulfilment=invoice).amount, Decimal("200.00"))
+
     def test_owner_assisted_closure_preserves_24k_and_silver_grade(self):
         from datetime import date
         from schemes.agreement_contracts import resolve_independent_agreement_terms

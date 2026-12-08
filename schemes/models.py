@@ -211,8 +211,10 @@ class SchemePlanConfiguration(models.Model):
                 models.Q(policy_schema_version=1)
                 | models.Q(benefit_policy="NONE", benefit_percentage__isnull=True, benefit_cap_inr__isnull=True,
                            benefit_qualification="NONE", benefit_on_miss="NONE", eligible_charge_definition="")
-                | (models.Q(benefit_percentage__isnull=False, benefit_percentage__gt=0, benefit_percentage__lte=100,
-                            benefit_cap_inr__isnull=False, benefit_cap_inr__gt=0)
+                | (models.Q(benefit_percentage__isnull=False, benefit_percentage__gt=0, benefit_percentage__lte=100)
+                   & (models.Q(benefit_cap_inr__isnull=False, benefit_cap_inr__gt=0)
+                      | models.Q(benefit_cap_inr__isnull=True, benefit_policy="VA_DISCOUNT",
+                                 accumulation="EXACT_METAL", benefit_percentage=100))
                    & (models.Q(benefit_policy="INR_PURCHASE_BONUS", accumulation="INR_PURCHASE_CREDIT", eligible_charge_definition="")
                       | (models.Q(benefit_policy="VA_DISCOUNT") & ~models.Q(eligible_charge_definition="")))
                    & (models.Q(instalment_policy="NONE", benefit_qualification="NORMAL_ELIGIBILITY", benefit_on_miss="NONE")
@@ -2305,7 +2307,7 @@ class SchemeBenefitAward(models.Model):
     qualifying_principal = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     percentage = models.DecimalField(max_digits=5, decimal_places=2)
-    cap_inr = models.DecimalField(max_digits=14, decimal_places=2)
+    cap_inr = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     eligible_charge_definition = models.TextField(blank=True)
     calculation_version = models.CharField(max_length=40)
     rounding_rule = models.CharField(max_length=40)
@@ -2324,8 +2326,10 @@ class SchemeBenefitAward(models.Model):
                 amount__isnull=False, amount__gte=0, amount__lte=models.F("cap_inr"), eligible_charge_definition="")
                 | (models.Q(kind="VA_DISCOUNT", qualifying_principal__isnull=True, amount__isnull=True)
                    & ~models.Q(eligible_charge_definition=""))), name="benefit_award_shape_valid"),
-            models.CheckConstraint(condition=models.Q(percentage__gt=0, percentage__lte=100,
-                cap_inr__gt=0, cap_inr__lte=Decimal("999999999999.99")), name="benefit_award_parameters_valid"),
+            models.CheckConstraint(condition=models.Q(percentage__gt=0, percentage__lte=100) & (
+                models.Q(cap_inr__isnull=False, cap_inr__gt=0, cap_inr__lte=Decimal("999999999999.99"))
+                | models.Q(cap_inr__isnull=True, kind="VA_DISCOUNT", percentage=100)
+            ), name="benefit_award_parameters_valid"),
             models.CheckConstraint(condition=~models.Q(actor_label="") & ~models.Q(reason="")
                 & ~models.Q(evidence_digest="") & ~models.Q(calculation_version="") & ~models.Q(rounding_rule=""),
                 name="benefit_award_evidence_required"),

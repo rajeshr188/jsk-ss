@@ -27,7 +27,7 @@ class BenefitCalculation:
     kind: str
     base: Decimal
     percentage: Decimal
-    cap: Decimal
+    cap: Decimal | None
     amount: Decimal
     version: str = BENEFIT_CALCULATION_VERSION
     rounding_rule: str = BENEFIT_ROUNDING_RULE
@@ -59,6 +59,15 @@ def calculate_va_discount(*, eligible_charges, invoice_payable, percentage, cap)
     """
     _decimal(invoice_payable, "Invoice payable")
     _decimal(eligible_charges, "Eligible charges")
+    _decimal(eligible_charges, "Eligible charges")
     if eligible_charges > invoice_payable:
         raise ValidationError("Eligible charges cannot exceed the evidenced invoice payable.")
+    if cap is None:
+        _decimal(percentage, "Benefit percentage", maximum=Decimal("100"), positive=True)
+        if percentage != Decimal("100"):
+            raise ValidationError("A VA discount without a rupee cap must waive 100% of eligible charges.")
+        return BenefitCalculation(
+            kind="VA_DISCOUNT", base=eligible_charges, percentage=percentage,
+            cap=None, amount=eligible_charges,
+        )
     return _calculate("VA_DISCOUNT", eligible_charges, percentage, cap)

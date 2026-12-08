@@ -71,7 +71,8 @@ def _create_award(facts, evidence, actor, key):
         revision_id=evidence["revision"], kind=evidence["kind"],
         qualifying_principal=Decimal(evidence["qualifying_principal"]) if evidence["qualifying_principal"] is not None else None,
         amount=Decimal(evidence["amount"]) if evidence["amount"] is not None else None,
-        percentage=Decimal(evidence["percentage"]), cap_inr=Decimal(evidence["cap_inr"]),
+        percentage=Decimal(evidence["percentage"]),
+        cap_inr=Decimal(evidence["cap_inr"]) if evidence["cap_inr"] is not None else None,
         eligible_charge_definition=evidence["eligible_charge_definition"],
         calculation_version=evidence["calculation_version"], rounding_rule=evidence["rounding_rule"],
         evidence=evidence, actor_label=_actor_label(actor), idempotency_key=key, recorded_at=timezone.now())

@@ -21,6 +21,16 @@ from schemes.tests.test_independent_instalment_ledger import NOW
 
 
 class BenefitArithmeticTests(SimpleTestCase):
+    def test_uncapped_waiver_uses_only_full_eligible_va(self):
+        invoice = dict(eligible_charges=Decimal("7200.35"), invoice_payable=Decimal("52000.00"), cap=None)
+        result = calculate_va_discount(**invoice, percentage=Decimal("100"))
+        self.assertEqual(result.amount, Decimal("7200.35"))
+        self.assertIsNone(result.cap)
+        with self.assertRaisesMessage(ValidationError, "must waive 100%"):
+            calculate_va_discount(**invoice, percentage=Decimal("99"))
+        with self.assertRaisesMessage(ValidationError, "cannot exceed"):
+            calculate_va_discount(**(invoice | {"invoice_payable": Decimal("7000")}), percentage=Decimal("100"))
+
     def test_single_paise_rounding_cap_and_no_compounding(self):
         cases = [("100.05", "10", "100", "10.01"), ("500", "10", "40", "40.00"),
                  ("0", "10", "40", "0.00"), ("0.01", "100", "40", "0.01"),

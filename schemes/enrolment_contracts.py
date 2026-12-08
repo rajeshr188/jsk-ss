@@ -91,7 +91,8 @@ def policy_description(configuration):
         rows.append(("Benefit", "No bonus or discount"))
     else:
         base = "verified net qualifying INR principal" if policy.benefit_kind == "INR_PURCHASE_BONUS" else policy.eligible_charge_definition
-        rows.append(("Conditional benefit", f"{configuration.get_benefit_policy_display()}: {policy.benefit_percentage}% of {base}, capped at INR {policy.benefit_cap_inr:.2f}; invoice-fulfilled, not cash"))
+        cap = f", capped at INR {policy.benefit_cap_inr:.2f}" if policy.benefit_cap_inr is not None else ""
+        rows.append(("Conditional benefit", f"{configuration.get_benefit_policy_display()}: {policy.benefit_percentage}% of {base}{cap}; invoice-fulfilled, not cash"))
         rows.append(("Benefit qualification", "Required schedule" if policy.benefit_qualification == "REQUIRED_SCHEDULE" else "Normal eligibility"))
         if policy.benefit_on_miss != "NONE":
             rows.append(("Benefit on missed payments", "Preserved on approved extended completion" if policy.benefit_on_miss == "PRESERVE_ON_COMPLETION" else "Disqualify the unearned benefit; unresolved outages require review"))

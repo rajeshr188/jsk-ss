@@ -59,7 +59,7 @@
           {% endif %}
         </ol>
         {% if illustration.benefit %}
-        <p><strong>Conditional benefit illustration only:</strong> {{ illustration.benefit.percentage|floatformat:2 }}% of ₹{{ illustration.benefit.base|floatformat:2 }}, capped at ₹{{ illustration.benefit.cap|floatformat:2 }} = <strong>₹{{ illustration.benefit.amount|floatformat:2 }}</strong>.</p>
+        <p><strong>Conditional benefit illustration only:</strong> {{ illustration.benefit.percentage|floatformat:2 }}% of ₹{{ illustration.benefit.base|floatformat:2 }}{% if illustration.benefit.cap is not None %}, capped at ₹{{ illustration.benefit.cap|floatformat:2 }}{% endif %} = <strong>₹{{ illustration.benefit.amount|floatformat:2 }}</strong>.</p>
         {% if illustration.benefit.kind == 'VA_DISCOUNT' %}<p class="small">Base: assumed eligible charges, defined by the offer as “{{ illustration.eligible_charge_definition }}”. This is a percentage discount on those charges, not a waiver calculated on gold value.</p>{% else %}<p class="small">Base: the illustrated verified principal only. This purchase-only bonus is separate from paid principal; it is not cash, interest or extra grams.</p>{% endif %}
         <p class="small">This assumes all recorded qualification and fulfilment conditions are met; one contribution does not establish that. The actual award requires review, source evidence and invoice fulfilment. Unearned benefits cannot be refunded.</p>
         {% else %}<p class="small">No additional bonus or discount is included in this example.</p>{% endif %}

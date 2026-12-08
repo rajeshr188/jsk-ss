@@ -66,7 +66,7 @@ def normalize_invoice(invoice, award_evidence, *, require_receipt=True):
             message += " Actual customer receipt evidence is also required."
         raise ValidationError(message)
     award = SimpleNamespace(kind=award_evidence["kind"], percentage=Decimal(award_evidence["percentage"]),
-        cap_inr=Decimal(award_evidence["cap_inr"]),
+        cap_inr=Decimal(award_evidence["cap_inr"]) if award_evidence["cap_inr"] is not None else None,
         amount=Decimal(award_evidence["amount"]) if award_evidence["amount"] is not None else None)
     if award.kind != "VA_DISCOUNT" and invoice["eligible_charge_reference"] != "":
         raise ValidationError("Purchase bonuses do not have eligible-charge evidence.")
