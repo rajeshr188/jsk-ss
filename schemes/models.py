@@ -834,7 +834,11 @@ class SchemeAccount(models.Model):
 
     @property
     def closed_without_money(self):
-        return self.status == self.Status.CANCELLED and self.closure_requests.filter(events__action="CLOSE_UNPAID").exists()
+        return (
+            self.status == self.Status.CANCELLED
+            and not self._state.adding
+            and self.closure_requests.filter(events__action="CLOSE_UNPAID").exists()
+        )
 
     @property
     def effective_status_label(self):
@@ -918,7 +922,11 @@ class SchemeClosureRequest(models.Model):
 
     @property
     def closed_without_money(self):
-        return self.status == self.Status.CANCELLED and any(event.action == "CLOSE_UNPAID" for event in self.events.all())
+        return (
+            self.status == self.Status.CANCELLED
+            and not self._state.adding
+            and any(event.action == "CLOSE_UNPAID" for event in self.events.all())
+        )
 
     def save(self, *args, **kwargs):
         if self.pk and type(self).objects.filter(pk=self.pk).exists():
