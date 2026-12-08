@@ -1,0 +1,55 @@
+{% extends '_base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Create a customer login | Jai Sri Krishna Jewellery{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="card auth-card">
+    {% if stage == "start" %}
+      <h1>Create your login</h1>
+      {% if plan %}<p>After signup, you can request to join <strong>{{ plan.name }}</strong>. The showroom reviews every enrolment request.</p>{% endif %}
+      {% if customer_google_login_enabled %}
+        {% if plan %}{% url 'self_service_google_plan' plan.pk as google_url %}{% else %}{% url 'self_service_google' as google_url %}{% endif %}
+        <form method="post" action="{{ google_url }}" class="mb-4">
+          {% csrf_token %}
+          <button class="btn btn-outline-dark w-100" type="submit">Continue with Google</button>
+        </form>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}{{ form|crispy }}
+        <button class="btn btn-jsk w-100" type="submit">Continue with email</button>
+      </form>
+    {% elif stage == "submitted" %}
+      <h1>Check your email</h1>
+      <p>If we can start signup for that address, you’ll receive a verification link.</p>
+      <a href="{% url 'self_service_start' %}">Try again</a>
+    {% elif stage == "verify" %}
+      <h1>Verify your email</h1>
+      <form method="post">{% csrf_token %}<button class="btn btn-jsk" type="submit">Verify email</button></form>
+    {% elif stage == "google_browser" %}
+      <h1>Return to the browser you used for Google signup</h1>
+      <p>Open the email link in that browser to finish. You can also start again with email.</p>
+      <a href="{% url 'self_service_start' %}">Start signup</a>
+    {% elif stage == "complete" %}
+      <h1>Finish setting up your login</h1>
+      <p>Verified email <strong class="text-break">{{ email }}</strong></p>
+      <p>Set a password so you can also sign in with email. Your login lets you apply for a plan and track the showroom’s decision.</p>
+      <p>Read the <a href="{% url 'terms' %}" target="_blank" rel="noopener">Terms</a> and <a href="{% url 'privacy' %}" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <form method="post">
+        {% csrf_token %}{{ form|crispy }}
+        <button class="btn btn-jsk w-100" type="submit">Create login</button>
+      </form>
+    {% else %}
+      <h1>This signup link is unavailable</h1>
+      <p>Request a fresh link to start again.</p>
+      <a href="{% url 'self_service_start' %}">Start signup</a>
+    {% endif %}
+    {% if stage != "verify" %}
+      <p class="small mt-4 mb-0">Already started or have a login?
+        <a href="{% url 'account_login' %}{% if plan %}?next={% url 'plan_apply' plan.pk %}{% endif %}">Sign in</a>,
+        <a href="{% url 'account_reset_password' %}">reset your password</a> or
+        <a href="{% url 'customer_activation_help' %}">get setup help</a>.
+      </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

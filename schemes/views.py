@@ -1013,6 +1013,7 @@ def customer_enroll(request, customer_id):
     customer = get_object_or_404(Customer, pk=customer_id)
     form = EnrolmentForm(
         request.POST or None,
+        customer=customer,
         initial={"start_date": timezone.localdate(), "agreed_months": 12},
     )
     if request.method == "POST" and form.is_valid():
@@ -1027,13 +1028,12 @@ def customer_enroll(request, customer_id):
                 selected_amount_confirmed=form.cleaned_data.get("selected_amount_confirmed", False),
                 expected_configuration_id=form.cleaned_data.get("expected_configuration_id"),
                 expected_plan_digest=form.cleaned_data.get("expected_plan_digest"),
+                self_service_mobile_confirmed=form.cleaned_data.get("self_service_mobile_confirmed", False),
                 performed_by=request.user,
                 reason=form.cleaned_data["audit_reason"],
             )
         except ValidationError as error:
-            for field, field_errors in error.message_dict.items():
-                for field_error in field_errors:
-                    form.add_error(field if field in form.fields else None, field_error)
+            _add_service_errors(form, error)
         else:
             messages.success(request, f"Scheme {account.scheme_number} created.")
             return redirect("schemes:customer_detail", customer_id=customer.pk)
@@ -1299,6 +1299,7 @@ def owner_enrolment_request_enroll(request, request_id):
                 enrolment_request=enrolment_request,
                 actor=request.user,
                 current_terms_confirmed=form.cleaned_data["current_terms_confirmed"],
+                self_service_mobile_confirmed=form.cleaned_data.get("self_service_mobile_confirmed", False),
                 start_date=form.cleaned_data["start_date"],
                 agreed_months=form.cleaned_data["agreed_months"],
                 reason=form.cleaned_data["audit_reason"],

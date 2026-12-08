@@ -298,8 +298,8 @@ history; CI/review/deployment are still required. Existing legacy plans remain
 active pending an explicit replacement/cutover decision; retirement will not migrate
 or close their agreements. This work adds no benefit formula or financial workflow.
 
-**Proposed onboarding pilot — email-verified self-service login.** Public intake
-currently creates an application. A first-time plan applicant verifies their
+**Approved onboarding direction — Google-first self-service registration.** With
+the new flag disabled, public intake creates an application. A first-time plan applicant verifies their
 email and confirms details, then waits for coordinated owner approval and a
 password-setup invitation. The proposed separation gives the person a login after
 email verification. Return them to their chosen offer, where they can supply any
@@ -308,16 +308,24 @@ Use the existing authenticated agreement-review workflow where possible. The own
 reviews the customer and offer, and only that approval creates the agreement.
 Payment remains subject to the approved agreement and normal payment controls.
 
-Start with email and password. Keep the existing customer sign-in, invitation
-and recovery paths and retain private, bounded verification, rate limits and
-case-insensitive identity checks. Clear duplicate, invited, inactive, erased or
-privileged-account cases through the existing recovery or review route. Preserve
-pending applications on the existing workflow. Keep Google as an explicitly
-linked login credential during the pilot. Evaluate Google-first signup separately
-once first-time identity binding and duplicate handling have been exercised.
-Pilot with one published offer behind a separate switch. Compare verification-to-
-request completion, time to first request, owner review steps and support requests
-before widening access. This proposal makes no change to owner approval rules.
+Show **Continue with Google** first and **Continue with email** alongside it.
+For a new Google registration, validate the provider identity server-side and
+bind it to the stable Google subject. Use an app-issued verification link when
+Google cannot vouch for current control of the email. Use the existing verified
+account and recovery path for a matching login or invitation. An email match
+alone cannot link accounts or move agreement history. Block inactive, erased and
+privileged identities from public registration and preserve pending applications
+on their original workflow.
+
+Gate self-service registration separately from public offer listing, existing
+sign-in and owner approval. Test both registration methods, existing-account
+linking and recovery, repeated submissions and stale terms, and the return to
+the chosen offer on mobile. Verify that registration and request submission
+create no agreement, rate lock or payment order. Verify that owner approval
+creates one agreement against the customer-confirmed terms and that a retry
+returns the same record. After a controlled live walkthrough, enable signup for
+the normal public catalogue without a per-offer restriction. Compare signup-to-
+request completion, time to request, owner review steps and support requests.
 
 **Current product step - 30 October 2026:** owner authorized preparing one new
 offer after accepting the deployed presentation. **Plan 4 / FLEX22K-ANYTIME** and

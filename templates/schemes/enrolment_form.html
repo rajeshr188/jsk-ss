@@ -25,6 +25,7 @@
       <p>Confirm the selected plan's eligibility, full-settlement rules, duration and contribution amount with the customer. Later plan edits do not change this agreement.</p>
       {{ form.start_date|as_crispy_field }}
       {{ form.agreed_months|as_crispy_field }}
+      {% if form.self_service_mobile_confirmed %}{{ form.self_service_mobile_confirmed|as_crispy_field }}{% endif %}
       {{ form.audit_reason|as_crispy_field }}
     </fieldset>
     <div class="form-actions d-flex flex-wrap gap-2"><button class="btn btn-jsk" type="submit">Create scheme account</button><a class="btn btn-outline-dark" href="{% url 'schemes:customer_detail' customer.pk %}">Cancel</a></div>

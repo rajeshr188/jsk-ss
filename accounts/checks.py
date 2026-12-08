@@ -4,7 +4,10 @@ from django.core.checks import Error, Tags, register
 
 @register(Tags.security, deploy=True)
 def public_registration_configuration(app_configs, **kwargs):
-    if not settings.PUBLIC_CUSTOMER_REGISTRATION_ENABLED:
+    if not (
+        settings.PUBLIC_CUSTOMER_REGISTRATION_ENABLED
+        or settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED
+    ):
         return []
 
     issues = []
@@ -14,7 +17,7 @@ def public_registration_configuration(app_configs, **kwargs):
                 "Public customer requests require the closed allauth signup adapter.",
                 hint=(
                     "Keep ACCOUNT_ADAPTER=accounts.adapters.AccountAdapter; use the "
-                    "staged registration route instead of direct allauth signup."
+                    "dedicated registration routes for customer signup."
                 ),
                 id="jsk.E016",
             )

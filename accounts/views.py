@@ -156,19 +156,25 @@ def _registration_verification_url(request, application, raw_token):
 
 @never_cache
 def customer_registration(request):
-    if not _public_registration_enabled():
+    self_service = request.method == "GET" and settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED
+    if not self_service and not _public_registration_enabled():
         raise Http404
 
     from pages.models import PublicFunnelDailyCount
     from pages.services import record_public_funnel_step
     from schemes.selectors import get_public_scheme_plans
 
-    record_public_funnel_step(request, PublicFunnelDailyCount.Step.APPLICATION)
     plan_id = request.GET.get("plan", "")
     selected_plan = None
     if plan_id.isascii() and plan_id.isdecimal() and len(plan_id) <= 10:
         selected_plan = get_public_scheme_plans().filter(pk=int(plan_id)).first()
 
+    if self_service:
+        if selected_plan and settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED:
+            return redirect("self_service_plan", plan_id=selected_plan.pk)
+        return redirect("self_service_start")
+
+    record_public_funnel_step(request, PublicFunnelDailyCount.Step.APPLICATION)
     if selected_plan and settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED:
         from .application_views import application_start
         return application_start(request, selected_plan.pk)

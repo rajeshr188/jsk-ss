@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.conf import settings
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -37,6 +38,12 @@ def _errors(form, error):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def application_start(request, plan_id):
+    if (
+        request.method == "GET" and not request.user.is_authenticated
+        and settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED
+        and settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED
+    ):
+        return redirect("self_service_plan", plan_id=plan_id)
     if not application_enabled():
         raise Http404
     plan = get_object_or_404(get_public_scheme_plans(), pk=plan_id)

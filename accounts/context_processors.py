@@ -5,7 +5,9 @@ def public_customer_registration(request):
     return {
         "public_customer_registration_enabled": (
             settings.PUBLIC_CUSTOMER_REGISTRATION_ENABLED
-        )
+            or settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED
+        ),
+        "customer_self_service_registration_enabled": settings.CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED,
     }
 
 
