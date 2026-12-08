@@ -220,15 +220,30 @@ class RegistrationExpiryMigrationTests(ExpiryFixture, TransactionTestCase):
         self.owner = make_owner()
         executor = MigrationExecutor(connection)
         try:
-            executor.migrate([("accounts", "0009_independent_plan_applications")])
-            application, _ = self.make_expired()
-            before = CustomerRegistration.objects.values().get(pk=application.pk)
+            before_migration = ("accounts", "0009_independent_plan_applications")
+            executor.migrate([before_migration])
+            historical_model = executor.loader.project_state([before_migration]).apps.get_model(
+                "accounts", "CustomerRegistration",
+            )
+            application = historical_model.objects.create(
+                full_name="Historical applicant",
+                email="historical-expiry@example.net",
+                mobile_number="+919000000271",
+                address="12 Sample Road, Vellore",
+                email_token_digest="a" * 64,
+                email_verification_expires_at=timezone.now() - timedelta(days=1),
+                source_ip_digest="b" * 64,
+                consent_accepted_at=timezone.now() - timedelta(days=2),
+                terms_version="2026-09-05",
+                privacy_version="2026-10-05",
+            )
+            before = historical_model.objects.values().get(pk=application.pk)
             executor = MigrationExecutor(connection)
             executor.migrate([("accounts", "0010_owner_registration_expiry")])
             self.assertEqual(before, CustomerRegistration.objects.values().get(pk=application.pk))
             self.expire(application)
             with self.assertRaisesMessage(RuntimeError, "Owner-reviewed registration expiry"):
-                MigrationExecutor(connection).migrate([("accounts", "0009_independent_plan_applications")])
+                MigrationExecutor(connection).migrate([before_migration])
             application.refresh_from_db()
             self.assertEqual(application.status, "EXPIRED")
             self.assertIsNotNone(application.reviewed_at)

@@ -1,5 +1,7 @@
 from datetime import timedelta
 from decimal import Decimal
+from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
@@ -8,6 +10,8 @@ from allauth.socialaccount.models import SocialAccount, SocialToken
 from allauth.socialaccount.providers.google.views import GoogleOAuth2Adapter
 from django.core import mail
 from django.core.exceptions import ValidationError
+from django.db import connection
+from django.db.migrations.loader import MigrationLoader
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -143,6 +147,10 @@ class SelfServiceRegistrationTests(TestCase):
         registration.refresh_from_db()
         self.assertIsNotNone(registration.mobile_verified_at)
         self.assertFalse(Contribution.objects.exists())
+        migration = import_module("accounts.migrations.0012_self_service_registration")
+        models = MigrationLoader(connection).project_state([("accounts", "0012_self_service_registration")]).apps
+        with self.assertRaisesMessage(RuntimeError, "Completed self-service signups exist"):
+            migration.refuse_reverse_completed_signups(models, SimpleNamespace(connection=connection))
 
     def test_google_gmail_uses_oauth_state_and_stable_subject(self):
         response = self._google_callback("sample@gmail.com")

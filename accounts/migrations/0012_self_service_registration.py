@@ -6,6 +6,14 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def refuse_reverse_completed_signups(apps, schema_editor):
+    registration = apps.get_model("accounts", "SelfServiceRegistration")
+    if registration.objects.using(schema_editor.connection.alias).filter(completed_at__isnull=False).exists():
+        raise RuntimeError(
+            "Completed self-service signups exist. Retain the schema and its consent and contact-review evidence."
+        )
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -33,4 +41,5 @@ class Migration(migrations.Migration):
                 'constraints': [models.CheckConstraint(condition=models.Q(models.Q(('completed_at__isnull', True), ('customer_user__isnull', True), ('privacy_version', ''), ('terms_version', ''), models.Q(('email', ''), _negated=True)), models.Q(('completed_at__isnull', False), ('customer_user__isnull', False), ('email', ''), ('google_subject', ''), ('verified_at__isnull', False), models.Q(('terms_version', ''), _negated=True), models.Q(('privacy_version', ''), _negated=True)), _connector='OR'), name='self_service_registration_lifecycle_valid')],
             },
         ),
+        migrations.RunPython(migrations.RunPython.noop, refuse_reverse_completed_signups),
     ]

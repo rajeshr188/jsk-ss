@@ -3551,6 +3551,8 @@ Only the usual payment flow can create a contribution. Verify that verification
 links stay direct and redacted in logs. To stop new self-service signups, turn
 its flag off and recreate web. Customers who already completed signup can still
 use their credentials, and pending legacy applications can still be reviewed.
+The migration refuses reversal once a completed signup exists, preserving
+consent and contact-review evidence.
 
 Do not test throttling by flooding production. Its database-backed per-source and
 per-identity boundary is covered by CI; Cloudflare rate limiting or a challenge can
