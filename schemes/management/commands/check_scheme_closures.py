@@ -8,7 +8,7 @@ from schemes.settlement_selectors import validate_configured_settlement
 
 
 class Command(BaseCommand):
-    help = "Check configured closure lifecycle evidence; never authorize settlement."
+    help = "Check agreement closure lifecycle evidence; never authorize settlement."
 
     def handle(self, *args, **options):
         errors = pending = accepted = terminal = cancelled = settled = 0
@@ -16,8 +16,6 @@ class Command(BaseCommand):
             try:
                 request.full_clean()
                 validate_closure_history(request)
-                if not request.scheme_account.configuration_snapshot_id:
-                    raise ValidationError("Legacy closure is not enabled.")
                 if request.status in ("PENDING", "ACCEPTED") and request.scheme_account.status in ("REDEEMED", "CANCELLED"):
                     raise ValidationError("Open closure on closed agreement.")
             except ValidationError:

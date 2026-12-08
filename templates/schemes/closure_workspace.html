@@ -5,7 +5,8 @@
 <h1>{% if owner_view %}Manage agreement{% else %}Agreement closure review{% endif %}</h1>
 <p>{{ scheme_account.scheme_number }} · {{ scheme_account.display_plan_name }}</p>
 {% if owner_view %}<p><a href="{% url 'schemes:customer_detail' scheme_account.customer_id %}?section=plans">{{ scheme_account.customer.full_name }}’s agreements</a> · <a href="{% url 'schemes:scheme_statement' scheme_account.scheme_number %}">View statement</a></p>{% endif %}
-<div class="alert alert-info">A closure request is not jewellery delivery, a refund or completed closure. Paid entitlement, payment history, your login and other agreements are retained. The owner can separately cancel a genuinely unused agreement or record a full settlement in the agreement's denomination after accepted closure, resolved payment evidence and customer confirmation.</div>
+{% if not scheme_account.configuration_snapshot_id and scheme_account.status != 'CANCELLED' %}<p>Legacy agreements can close here when no money was received. Use <a href="{% url 'schemes:redemption_eligibility' %}">Redemption eligibility</a> to record completed jewellery redemptions.</p>{% endif %}
+<div class="alert alert-info">Stopping new payments preserves the balance and agreement history. The owner records a completed showroom transaction separately.</div>
 {% if scheme_account.status == 'CANCELLED' %}<div class="alert alert-success" role="status">{% if closed_without_money %}This agreement was closed with no money received. Payment attempts remain in its history.{% else %}This unused agreement has been cancelled. No money or metal was redeemed.{% endif %} It cannot accept further contributions. Your login and other agreements are unchanged.</div>{% endif %}
 <p>While a request awaits review, the existing contribution rules remain. Once the owner accepts closure, new payments and checkout resumption stop. An already-open provider payment may still complete and must be reconciled. Only pending requests may be withdrawn or rejected; acceptance cannot silently reopen payments.</p>
 {% if integrity_error %}<div class="alert alert-danger" role="alert">Closure history needs investigation. Do not bypass the review or edit retained evidence.</div>{% endif %}
@@ -23,8 +24,36 @@
   </details>
   <p class="mt-2 mb-0"><a href="{% url 'schemes:exception_queue' %}">Review financial exceptions</a> · <a href="{% url 'schemes:closure_queue' %}">All closure reviews</a></p>
 </section>
-{% if target.status == 'ACCEPTED' and not integrity_error %}
-<p><a class="btn btn-jsk" href="{% url 'schemes:configured_settlement' target.pk %}">Open full settlement</a></p>
+{% if configured and target.status == 'ACCEPTED' and not integrity_error %}
+<p><a class="btn btn-jsk" href="{% url 'schemes:configured_settlement' target.pk %}">{% if target.source == 'OWNER_DIRECT' and scheme_account.metal_grade_id %}Record redemption{% else %}Open full settlement{% endif %}</a></p>
+{% endif %}
+{% if can_stop_payments or can_prepare_owner_redemption and not target or stop_form.is_bound %}
+<section class="card card-body mb-3">
+  <h2 class="h5">Manage payments and redemption</h2>
+  <p>Stopping payments keeps the recorded balance and allows earlier payment attempts to be reconciled.</p>
+  <form method="post">{% csrf_token %}{{ stop_form|crispy }}
+    {% if can_stop_payments %}<button class="btn btn-outline-dark" name="operation" value="stop_payments">Stop new payments</button>{% endif %}
+    {% if can_prepare_owner_redemption and not target %}<button class="btn btn-jsk" name="operation" value="prepare_owner_redemption">Record redemption</button>{% endif %}
+  </form>
+</section>
+{% endif %}
+{% if can_record_legacy_handover or handover_form.is_bound %}
+<details class="card card-body mb-3" {% if handover_form.is_bound %}open{% endif %}>
+  <summary class="fw-semibold">Record completed jewellery handover</summary>
+  <p class="mt-2">This settles the entire recorded metal balance shown above.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="record_legacy_handover">
+    {{ handover_form|crispy }}<button class="btn btn-jsk" type="submit">Record redemption and close</button>
+  </form>
+</details>
+{% endif %}
+{% if can_record_legacy_refund or refund_form.is_bound %}
+<details class="card card-body mb-3" {% if refund_form.is_bound %}open{% endif %}>
+  <summary class="fw-semibold">Record completed refund and close</summary>
+  <p class="mt-2">Use this after returning the full real paid principal at the showroom. Any practice credits end with the agreement. This action sends no money.</p>
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="record_legacy_refund">
+    {{ refund_form|crispy }}<button class="btn btn-jsk" type="submit">Record refund and close</button>
+  </form>
+</details>
 {% endif %}
 {% if can_cancel_direct or direct_form.is_bound %}
 <section class="card card-body mb-3"><h2 class="h5">Cancel unused agreement</h2><p>Use this for an agreement with no payment, settlement or instalment review history.</p>
@@ -32,13 +61,13 @@
 </section>
 {% endif %}
 {% if can_close_no_money or no_money_form.is_bound %}
-<section class="card card-body mb-3"><h2 class="h5">Close with no money received</h2><p>The app can confirm these attempts stayed local. Their history will be retained.</p>
+<section class="card card-body mb-3"><h2 class="h5">Close with no money received</h2><p>No live payment or entitlement was recorded for these attempts. Their history will be retained.</p>
   <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="close_no_money">{{ no_money_form|crispy }}<button class="btn btn-outline-danger" type="submit">Close with no money received</button></form>
 </section>
 {% elif payment_review and not balance and scheme_account.status != 'CANCELLED' and not integrity_error and not can_cancel_direct %}
 <p>Payment or agreement history requires review before this agreement can be closed.</p>
 {% endif %}
-{% if can_start_settlement or hold_for_payment_review or settlement_form.is_bound %}
+{% if can_start_settlement and not scheme_account.metal_grade_id or hold_for_payment_review or settlement_form.is_bound %}
 <section class="card card-body mb-3"><h2 class="h5">{% if hold_for_payment_review %}Pause new payments for review{% else %}Start full settlement{% endif %}</h2>
   {% if hold_for_payment_review %}<p>Record the customer’s authorization to begin closure. New payments stop while the existing attempt is investigated. The agreement remains open for resolution.</p>{% else %}<p>Review normal eligibility or early discontinuation, then record the applicable invoice, handover and any benefit evidence.</p>{% endif %}
   <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="{% if hold_for_payment_review %}hold_for_payment_review{% else %}start_settlement{% endif %}">{{ settlement_form|crispy }}<button class="btn btn-jsk" type="submit">{% if hold_for_payment_review %}Start payment review{% else %}Confirm closure and open settlement{% endif %}</button></form>
@@ -49,6 +78,6 @@
 {% if can_cancel %}<section class="card p-3 my-3"><h2 class="h5">Cancel a genuinely unused agreement</h2><p>Any contribution attempt, even failed, abandoned, test or reversed, prevents this operation. Instalment investigations also need separate review. Empty scheduled periods are allowed. Nothing is deleted and no redemption is created.</p><form method="post">{% csrf_token %}<input type="hidden" name="operation" value="cancel_unused">{{ cancel_form|crispy }}<button type="submit" class="btn btn-outline-danger">Cancel unused agreement</button></form></section>{% endif %}
 <h2 class="h5 mt-4">Retained request history</h2>
 {% for item in history %}<section class="card p-3 mb-3"><h3 class="h6">{% include 'schemes/includes/closure_status.html' with closure=item only %} · {{ item.requested_at|date:'d M Y, H:i' }}</h3><p>{{ item.get_source_display }}: {{ item.reason }}</p>
-{% if owner_view and item.status == 'ACCEPTED' or owner_view and item.status == 'SETTLED' %}<p><a href="{% url 'schemes:configured_settlement' item.pk %}">Full settlement / correction workspace</a></p>{% endif %}
-<ol>{% for event in item.events.all %}<li>{% if event.action == 'SETTLE' and scheme_account.savings_mode == 'INR_CREDIT' %}Full INR settlement{% else %}{{ event.get_action_display }}{% endif %} — {{ event.created_at|date:'d M Y, H:i' }}<p>{{ event.reason }}</p>{% if event.action == 'SETTLE' %}<p>{% if scheme_account.savings_mode == 'INR_CREDIT' %}INR final disposition completed. Review the retained principal statement for jewellery and refund evidence.{% else %}Full quantity: {{ event.settlement.redemption.entitlement_amount|floatformat:6 }} {{ event.settlement.redemption.entitlement_unit }}. Invoice: {{ event.settlement.redemption.external_reference }}.{% endif %}</p>{% endif %}{% if owner_view %}<p>{{ event.actor_label }}{% if event.authorization_reference %} · Authorization reference: {{ event.authorization_reference }}{% endif %}</p>{% endif %}</li>{% endfor %}</ol></section>{% empty %}<p>No closure request recorded.</p>{% endfor %}
+{% if configured and owner_view %}{% if item.status == 'ACCEPTED' or item.status == 'SETTLED' %}<p><a href="{% url 'schemes:configured_settlement' item.pk %}">Full settlement / correction workspace</a></p>{% endif %}{% endif %}
+<ol>{% for event in item.events.all %}<li>{% if event.action == 'SETTLE' and event.owner_disposition %}{{ event.owner_disposition.get_settlement_type_display }}{% elif event.action == 'SETTLE' and scheme_account.savings_mode == 'INR_CREDIT' %}Full INR settlement{% else %}{{ event.get_action_display }}{% endif %} — {{ event.created_at|date:'d M Y, H:i' }}<p>{{ event.reason }}</p>{% if event.action == 'SETTLE' %}<p>{% if scheme_account.savings_mode == 'INR_CREDIT' %}INR final disposition completed. Review the retained principal statement for jewellery and refund evidence.{% elif event.owner_disposition.showroom_refund_amount %}Refund of &#8377;{{ event.owner_disposition.showroom_refund_amount|floatformat:2 }} recorded on the statement. Receipt: {{ event.owner_disposition.external_reference }}.{% elif event.owner_disposition %}Invoice: {{ event.owner_disposition.external_reference }}.{% else %}Full quantity: {{ event.settlement.redemption.entitlement_amount|floatformat:6 }} {{ event.settlement.redemption.entitlement_unit }}. Invoice: {{ event.settlement.redemption.external_reference }}.{% endif %}</p>{% endif %}{% if owner_view %}<p>{{ event.actor_label }}{% if event.authorization_reference %} · Evidence reference: {{ event.authorization_reference }}{% endif %}</p>{% endif %}</li>{% endfor %}</ol></section>{% empty %}<p>No closure request recorded.</p>{% endfor %}
 {% endblock %}

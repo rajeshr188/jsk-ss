@@ -42,11 +42,11 @@ def _actor(actor, account):
     return user, owner
 
 
-def _account(account_id):
+def _account(account_id, *, allow_legacy=False):
     account = SchemeAccount.objects.select_for_update().get(pk=account_id)
     from .plan_policies import require_current_payment_workflow
     require_current_payment_workflow(account)
-    if not account.configuration_snapshot_id:
+    if not account.configuration_snapshot_id and not allow_legacy:
         raise ValidationError("Closure preparation supports configured agreements only; legacy cutover requires separate acceptance.")
     return account
 
@@ -57,16 +57,19 @@ def _matching(existing, facts):
 
 
 @transaction.atomic
-def request_scheme_closure(*, account_id, actor, reason, idempotency_key, authorization_reference=""):
+def request_scheme_closure(*, account_id, actor, reason, idempotency_key, authorization_reference="", owner_direct=False):
     from .services import _actor_label
-    account = _account(account_id)
+    account = _account(account_id, allow_legacy=owner_direct)
     actor, owner = _actor(actor, account)
+    if owner_direct and not owner:
+        raise ValidationError("Only an active owner may stop new payments.")
     reason = _text(reason, 2000, "a closure reason")
-    reference = _text(authorization_reference, 254, "the customer's authorization reference", required=owner)
-    if not owner and reference:
+    reference = _text(authorization_reference, 254, "the customer's authorization reference", required=owner and not owner_direct)
+    if (not owner or owner_direct) and reference:
         raise ValidationError("A direct customer request does not use owner-assisted authorization.")
+    source = "OWNER_DIRECT" if owner_direct else ("OWNER_ASSISTED" if owner else "CUSTOMER")
     facts = dict(scheme_account_id=account.pk, requested_by_id=actor.pk,
-        source="OWNER_ASSISTED" if owner else "CUSTOMER", reason=reason, authorization_reference=reference)
+        source=source, reason=reason, authorization_reference=reference)
     key = _key(idempotency_key)
     existing = SchemeClosureRequest.objects.filter(idempotency_key=key).first()
     if existing:
@@ -93,7 +96,7 @@ def review_scheme_closure(*, request_id, actor, action, reason, idempotency_key,
                          expected_sequence, authorization_reference=""):
     from .services import _actor_label
     target = SchemeClosureRequest.objects.get(pk=request_id)
-    account = _account(target.scheme_account_id)
+    account = _account(target.scheme_account_id, allow_legacy=target.source == "OWNER_DIRECT")
     request = SchemeClosureRequest.objects.select_for_update().get(pk=request_id)
     actor, owner = _actor(actor, account)
     if action not in ("NOTE", "ACCEPT", "WITHDRAW", "REJECT") or (not owner and action != "WITHDRAW"):
@@ -128,6 +131,25 @@ def review_scheme_closure(*, request_id, actor, action, reason, idempotency_key,
 
 
 @transaction.atomic
+def stop_owner_collection(*, account_id, actor, reason, idempotency_key):
+    account = _account(account_id, allow_legacy=True)
+    actor, owner = _actor(actor, account)
+    if not owner:
+        raise ValidationError("Only an active owner may stop new payments.")
+    reason = _text(reason, 2000, "a reason to stop new payments")
+    key = _key(idempotency_key)
+    request = account.closure_requests.filter(status__in=["PENDING", "ACCEPTED"]).first()
+    if request is None:
+        request = request_scheme_closure(account_id=account.pk, actor=actor, reason=reason,
+            idempotency_key=uuid.uuid5(key, "owner-direct-request"), owner_direct=True)
+    if request.status == "ACCEPTED":
+        validate_closure_history(request)
+        return request
+    return review_scheme_closure(request_id=request.pk, actor=actor, action="ACCEPT",
+        reason=reason, idempotency_key=uuid.uuid5(key, "owner-direct-accept"), expected_sequence=request.events.count())
+
+
+@transaction.atomic
 def start_owner_settlement(*, account_id, actor, reason, authorization_reference, idempotency_key,
                            for_payment_review=False):
     from .selectors import get_outstanding_entitlement
@@ -157,7 +179,7 @@ def start_owner_settlement(*, account_id, actor, reason, authorization_reference
 def cancel_unused_agreement_directly(*, account_id, actor, reason, idempotency_key, with_attempts=False):
     from .services import _actor_label
 
-    account = _account(account_id)
+    account = _account(account_id, allow_legacy=True)
     actor, owner = _actor(actor, account)
     if not owner:
         raise ValidationError("Only an active owner may cancel an unused agreement.")

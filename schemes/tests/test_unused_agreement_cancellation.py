@@ -1,5 +1,7 @@
 """B2: no-history cancellation, not a zero-balance settlement shortcut."""
 import uuid
+from datetime import date
+from decimal import Decimal
 from concurrent.futures import ThreadPoolExecutor
 from io import StringIO
 from threading import Barrier
@@ -14,7 +16,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 
-from schemes.closures import cancel_unused_agreement
+from schemes.closures import cancel_unused_agreement, cancel_unused_agreement_directly
 from schemes.closure_selectors import validate_closure_history
 from schemes.models import Contribution, MetalAllocation, Redemption, SchemeAccount, SchemeClosureEvent, SchemeClosureRequest
 from schemes.selectors import get_customer_payment_availability, get_customer_plan_next_action, get_owner_activity_summary, get_redemption_eligibility_summary
@@ -33,6 +35,50 @@ class CancellationFixture(ClosureFixture):
 
 @override_settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=True)
 class UnusedCancellationTests(CancellationFixture, TestCase):
+    def legacy_account(self):
+        from schemes.tests.test_audit_exceptions import make_account
+
+        plan = self.account.plan.__class__.objects.get(code="AUDIT-PLAN")
+        with patch("schemes.tests.test_audit_exceptions.make_customer", return_value=self.account.customer):
+            return make_account(mode="GOLD", owner=self.owner, plan=plan)
+
+    def test_owner_can_cancel_legacy_agreement_with_no_financial_history(self):
+        account = self.legacy_account()
+        request, created = cancel_unused_agreement_directly(account_id=account.pk, actor=self.owner,
+            reason="Unused legacy agreement", idempotency_key=uuid.uuid4())
+        self.assertTrue(created)
+        account.refresh_from_db()
+        self.assertEqual(account.status, "CANCELLED")
+        self.assertIsNone(account.configuration_snapshot_id)
+        self.assertFalse(account.redemptions.exists())
+        self.assertEqual(validate_closure_history(request), 1)
+        call_command("check_scheme_closures", stdout=StringIO())
+
+    def test_legacy_failed_practice_attempt_is_retained_but_provider_order_requires_review(self):
+        account = self.legacy_account()
+        attempt = Contribution.objects.create(scheme_account=account, amount=Decimal("500"),
+            contribution_period=date(2026, 1, 1), frequency_rule_snapshot=account.frequency_rule_snapshot,
+            payment_gateway="razorpay", gateway_mode="test", status="FAILED", gateway_order_id="order_practice_fixture")
+        kwargs = dict(account_id=account.pk, actor=self.owner, reason="Failed practice payment",
+            idempotency_key=uuid.uuid4(), with_attempts=True)
+        with self.assertRaises(ValidationError):
+            cancel_unused_agreement_directly(**kwargs)
+        attempt.gateway_order_id = None
+        attempt.gateway_mode = "live"
+        attempt.save(update_fields=["gateway_order_id", "gateway_mode"])
+        with self.assertRaises(ValidationError):
+            cancel_unused_agreement_directly(**kwargs)
+        attempt.gateway_mode = "test"
+        attempt.save(update_fields=["gateway_mode"])
+        request, created = cancel_unused_agreement_directly(**kwargs)
+        self.assertTrue(created)
+        account.refresh_from_db()
+        attempt.refresh_from_db()
+        self.assertEqual(account.status, "CANCELLED")
+        self.assertEqual(attempt.status, "FAILED")
+        self.assertFalse(account.redemptions.exists())
+        self.assertEqual(validate_closure_history(request), 1)
+
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
     def test_owner_cancels_directly_from_customer_workspace_and_notifies_once(self):
         url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])
@@ -188,9 +234,7 @@ class UnusedCancellationTests(CancellationFixture, TestCase):
         self.account.status = "CANCELLED"
         with self.assertRaises(ValidationError):
             self.account.save(update_fields=["status"])
-        from schemes.tests.test_audit_exceptions import make_account
-        with patch("schemes.tests.test_audit_exceptions.make_customer", return_value=self.account.customer):
-            legacy = make_account(mode="GOLD", plan=self.account.plan.__class__.objects.get(code="AUDIT-PLAN"))
+        legacy = self.legacy_account()
         with self.assertRaises(IntegrityError), transaction.atomic():
             SchemeAccount.objects.filter(pk=legacy.pk).update(status="CANCELLED")
 

@@ -242,7 +242,9 @@ class SchemeClosureTests(ClosureFixture, TestCase):
         with self.assertRaisesMessage(ValidationError, "legacy cutover"):
             self.request_closure(account_id=legacy.pk)
         self.client.force_login(self.owner)
-        self.assertEqual(self.client.get(reverse("schemes:closure_workspace", args=[legacy.scheme_number])).status_code, 404)
+        url = reverse("schemes:closure_workspace", args=[legacy.scheme_number])
+        self.assertContains(self.client.get(url), "Cancel unused agreement")
+        self.assertEqual(self.client.post(url, {"operation": "start_settlement"}).status_code, 403)
 
     def test_private_csrf_protected_ui_and_customer_owner_workflow(self):
         url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])

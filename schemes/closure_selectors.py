@@ -9,7 +9,7 @@ from .models import SchemeBenefitAward, SchemeClosureRequest, PaymentWebhookEven
 
 
 def accepted_closure(account):
-    return account.configuration_snapshot_id and SchemeClosureRequest.objects.filter(
+    return SchemeClosureRequest.objects.filter(
         scheme_account_id=account.pk).filter(Q(status="ACCEPTED") | Q(events__action="ACCEPT")).exists()
 
 
@@ -51,10 +51,13 @@ def closure_payment_review(account):
 
 
 def validate_closure_history(request):
+    if (not request.scheme_account.configuration_snapshot_id
+            and request.source not in ("OWNER_UNUSED", "OWNER_NO_MONEY", "OWNER_DIRECT")):
+        raise ValidationError("This closure type requires a configured agreement.")
     # Load immutable event-source links together. Keep the state-machine and
     # source validators below unchanged, including detection of missing links.
     events = list(request.events.select_related(
-        "settlement__redemption__scheme_account", "settlement__closure", "settlement_correction__reversal",
+        "settlement__redemption__scheme_account", "settlement__closure", "settlement_correction__reversal", "owner_disposition",
         "inr_completion__proposal__scheme_account", "inr_resolution__proposal__scheme_account",
         "inr_completion__proposal__closure", "inr_resolution__proposal__closure",
     ).order_by("sequence"))
@@ -95,9 +98,14 @@ def validate_closure_history(request):
             from .settlement_selectors import validate_configured_settlement
             current_settlement = getattr(event, "settlement", None)
             inr_completion = getattr(event, "inr_completion", None)
-            if (current_settlement is None) == (inr_completion is None):
+            owner_disposition = getattr(event, "owner_disposition", None)
+            if sum(source is not None for source in (current_settlement, inr_completion, owner_disposition)) != 1:
                 raise ValidationError("Full settlement source evidence is missing.")
-            if inr_completion:
+            if owner_disposition:
+                from .owner_dispositions import validate_legacy_owner_disposition
+                validate_legacy_owner_disposition(owner_disposition, event, request)
+                current_settlement = owner_disposition
+            elif inr_completion:
                 from .inr_settlement_selectors import validate_inr_completion
                 validate_inr_completion(inr_completion)
                 current_settlement = inr_completion
@@ -148,7 +156,7 @@ def _has_settlement_or_instalment_history(account):
 
 
 def require_no_money_attempts(account, *, closed=False):
-    """Admit only attempts that could never have reached a provider."""
+    """Admit only local attempts or failed practice attempts with no provider identity."""
     attempts = list(account.contributions.select_related(
         "optional_order_request", "checkout_order_request", "metal_allocation",
         "inr_principal_receipt", "cash_receipt",
@@ -164,6 +172,11 @@ def require_no_money_attempts(account, *, closed=False):
                 or hasattr(attempt, "optional_order_request") or hasattr(attempt, "checkout_order_request")):
             raise ValidationError("Payment or provider history requires review. Checkout expiry does not cancel a provider order.")
         local_failure = attempt.payment_gateway == "mock" and attempt.payment_channel == "MOCK" and attempt.status == "FAILED"
+        practice_failure = (
+            not account.configuration_snapshot_id and attempt.payment_gateway == "razorpay"
+            and attempt.payment_channel == "RAZORPAY" and attempt.gateway_mode == "test"
+            and attempt.status == "FAILED" and not attempt.gateway_reference
+        )
         local_checkout = (
             account.agreement_schema_version == 2 and account.configuration_snapshot.instalment_policy == "NONE"
             and attempt.payment_gateway == "razorpay" and attempt.payment_channel == "RAZORPAY"
@@ -171,7 +184,7 @@ def require_no_money_attempts(account, *, closed=False):
             and attempt.status == ("ABANDONED" if closed else "PENDING")
             and attempt.checkout_expires_at and attempt.checkout_expires_at <= timezone.now()
         )
-        if not (local_failure or local_checkout):
+        if not (local_failure or practice_failure or local_checkout):
             raise ValidationError("This attempt cannot be proven to have stayed local. Review the payment first.")
     return attempts
 

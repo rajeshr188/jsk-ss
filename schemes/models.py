@@ -711,10 +711,6 @@ class SchemeAccount(models.Model):
                 metal_grade__isnull=True, cash_bonus_percentage_snapshot=0,
             )), name="account_inr_credit_contract"),
             models.CheckConstraint(
-                condition=~models.Q(status="CANCELLED") | models.Q(configuration_snapshot__isnull=False),
-                name="cancelled_account_configured",
-            ),
-            models.CheckConstraint(
                 condition=~models.Q(status="CLOSURE_PENDING") | models.Q(configuration_snapshot__isnull=False),
                 name="pending_closure_configured",
             ),
@@ -844,6 +840,8 @@ class SchemeAccount(models.Model):
     def effective_status_label(self):
         if self.closed_without_money:
             return "Closed with no money received"
+        if self.closed_after_refund:
+            return "Closed after refund"
         if self.agreement_schema_version == 2:
             progress = self.independent_eligibility
             return {
@@ -873,6 +871,11 @@ class SchemeAccount(models.Model):
         return self.Status(self.effective_status).label
 
     @property
+    def closed_after_refund(self):
+        return (self.status == self.Status.REDEEMED and not self._state.adding
+                and self.redemptions.filter(settlement_type="SHOWROOM_REFUND").exists())
+
+    @property
     def entitlement_name(self):
         if self.metal_grade_id:
             return self.metal_grade.display_name
@@ -897,6 +900,7 @@ class SchemeClosureRequest(models.Model):
         OWNER_ASSISTED = "OWNER_ASSISTED", "Owner assisted with customer authorization"
         OWNER_UNUSED = "OWNER_UNUSED", "Owner cancelled an unused agreement"
         OWNER_NO_MONEY = "OWNER_NO_MONEY", "Owner closed an agreement with no money received"
+        OWNER_DIRECT = "OWNER_DIRECT", "Owner stopped new payments"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     scheme_account = models.ForeignKey(SchemeAccount, on_delete=models.PROTECT, related_name="closure_requests")
@@ -916,6 +920,7 @@ class SchemeClosureRequest(models.Model):
             models.CheckConstraint(condition=models.Q(status__in=["PENDING", "ACCEPTED", "WITHDRAWN", "REJECTED", "CANCELLED", "SETTLED"]), name="closure_status_valid"),
             models.CheckConstraint(condition=(models.Q(source="CUSTOMER", authorization_reference="")
                 | (models.Q(source="OWNER_ASSISTED") & ~models.Q(authorization_reference=""))
+                | models.Q(source="OWNER_DIRECT", authorization_reference="")
                 | models.Q(source__in=["OWNER_UNUSED", "OWNER_NO_MONEY"], status="CANCELLED", authorization_reference="")), name="closure_authorization_shape"),
             models.CheckConstraint(condition=~models.Q(reason="") & ~models.Q(actor_label=""), name="closure_actor_reason_required"),
         ]
@@ -3119,6 +3124,7 @@ class Redemption(models.Model):
         JEWELLERY_PURCHASE = "JEWELLERY_PURCHASE", "Jewellery purchase"
         CASH = "CASH", "Cash"
         METAL = "METAL", "Metal"
+        SHOWROOM_REFUND = "SHOWROOM_REFUND", "Completed showroom refund"
 
     class Status(models.TextChoices):
         COMPLETED = "COMPLETED", "Completed"
@@ -3154,6 +3160,12 @@ class Redemption(models.Model):
         blank=True,
     )
     external_reference = models.CharField(max_length=120, blank=True)
+    showroom_refund_amount = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    showroom_refunded_on = models.DateField(null=True, blank=True)
+    owner_closure_event = models.OneToOneField(
+        SchemeClosureEvent, on_delete=models.PROTECT, related_name="owner_disposition",
+        null=True, blank=True,
+    )
     notes = models.TextField(blank=True)
     processed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -3171,6 +3183,19 @@ class Redemption(models.Model):
     class Meta:
         ordering = ["-completed_at", "-pk"]
         constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(settlement_type="SHOWROOM_REFUND", showroom_refund_amount__isnull=False,
+                             showroom_refund_amount__gt=0, showroom_refunded_on__isnull=False,
+                             cash_amount__isnull=True, metal_grade__isnull=False, owner_closure_event__isnull=False)
+                    & ~models.Q(external_reference="")
+                ) | (
+                    ~models.Q(settlement_type="SHOWROOM_REFUND")
+                    & models.Q(showroom_refund_amount__isnull=True, showroom_refunded_on__isnull=True)
+                ), name="redemption_showroom_refund_shape",
+            ),
+            models.UniqueConstraint(fields=["scheme_account"], condition=models.Q(settlement_type="SHOWROOM_REFUND"),
+                name="one_completed_showroom_refund"),
             models.CheckConstraint(
                 condition=(
                     models.Q(
@@ -3231,6 +3256,10 @@ class Redemption(models.Model):
             return
         mode = self.scheme_account.savings_mode
         errors = {}
+        if self.settlement_type == self.SettlementType.SHOWROOM_REFUND and (
+            self.scheme_account.configuration_snapshot_id or mode not in {"GOLD", "SILVER"}
+        ):
+            errors["settlement_type"] = "This refund record is available only for earlier metal agreements."
         if mode == SchemeAccount.SavingsMode.INR_CREDIT:
             raise ValidationError("INR purchase-credit settlement must not use legacy cash or metal redemption records.")
         if mode == SchemeAccount.SavingsMode.CASH:

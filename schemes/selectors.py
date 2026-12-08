@@ -817,6 +817,8 @@ def get_customer_payment_availability(scheme_account):
     if scheme_account.status == "CANCELLED":
         return blocked("CANCELLED", "This unused agreement has been cancelled. Your login and other agreements are unchanged.")
     if scheme_account.status == "REDEEMED":
+        if scheme_account.closed_after_refund:
+            return blocked("REDEEMED", "This agreement was closed after the showroom recorded a completed refund.")
         return blocked("REDEEMED", "This agreement has been fully redeemed. Your login and other agreements are unchanged.")
     if accepted_closure(scheme_account):
         return blocked("CLOSURE_PENDING", "Closure has been accepted. Do not pay again. Existing payments and entitlement remain for reconciliation and full settlement; the agreement is not closed yet.")
@@ -880,6 +882,9 @@ def get_customer_plan_next_action(scheme_account, availability=None):
     from django.urls import reverse
     availability = availability or get_customer_payment_availability(scheme_account)
     history_url = reverse("schemes:my_scheme_detail", args=[scheme_account.scheme_number])
+    if scheme_account.closed_after_refund:
+        return dict(stage="Closed after refund", message=availability.message,
+            label="View statement", url=reverse("schemes:scheme_statement", args=[scheme_account.scheme_number]), can_pay=False)
     if scheme_account.status == "CANCELLED":
         stage = "Closed with no money received" if scheme_account.closed_without_money else "Unused agreement cancelled"
         return dict(stage=stage, message=availability.message,
@@ -1351,16 +1356,23 @@ def get_scheme_statement(scheme_account):
 
     for redemption in get_redemption_history(scheme_account):
         configured = getattr(redemption, "configured_settlement", None)
+        showroom_refund = redemption.settlement_type == Redemption.SettlementType.SHOWROOM_REFUND
         settlement_details = dict(
-            invoice_reference=redemption.external_reference if configured else "",
+            invoice_reference=redemption.external_reference if (
+                configured or (redemption.owner_closure_event_id and not showroom_refund)
+            ) else "",
             settlement_basis=configured.get_basis_display() if configured else "",
         )
         entries.append(
             StatementEntry(
                 occurred_at=redemption.completed_at,
-                description=f"{redemption.get_settlement_type_display()} redemption",
+                description=("Completed showroom refund" if showroom_refund else
+                             f"{redemption.get_settlement_type_display()} redemption"),
                 reference=redemption.redemption_number,
                 status="Reversed" if hasattr(redemption, "reversal") else "Completed",
+                amount_inr=redemption.showroom_refund_amount if showroom_refund else None,
+                detail=(f"Returned on {redemption.showroom_refunded_on:%d %b %Y}. "
+                        f"Receipt: {redemption.external_reference}" if showroom_refund else ""),
                 redemption=redemption.entitlement_amount,
                 entitlement_unit=redemption.entitlement_unit,
                 **settlement_details,

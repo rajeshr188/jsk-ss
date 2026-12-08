@@ -2464,6 +2464,7 @@ def complete_redemption(
     external_reference="",
     notes="",
     audit_reason="Redemption completed through service.",
+    owner_closure_event=None,
 ):
     account = (
         SchemeAccount.objects.select_for_update()
@@ -2539,6 +2540,9 @@ def complete_redemption(
 
     if account.status == SchemeAccount.Status.REDEEMED:
         raise ValidationError("This scheme has already been fully redeemed.")
+    from .closure_selectors import accepted_closure
+    if owner_closure_event is None and accepted_closure(account):
+        raise ValidationError("Use Manage agreement to record a full settlement after payments have stopped.")
     if not is_redemption_eligible(
         eligible_from=account.eligible_from,
         as_of=timezone.localdate(),
@@ -2547,6 +2551,14 @@ def complete_redemption(
     outstanding = get_outstanding_entitlement(account)
     if outstanding <= 0:
         raise ValidationError("This scheme has no outstanding entitlement to redeem.")
+    if owner_closure_event is not None and (
+        owner_closure_event.request.scheme_account_id != account.pk
+        or owner_closure_event.action != "SETTLE"
+        or owner_closure_event.actor_id != processed_by.pk
+        or settlement_type != Redemption.SettlementType.JEWELLERY_PURCHASE
+        or normalized_amount != outstanding
+    ):
+        raise ValidationError("Owner closure requires a full jewellery handover on the linked agreement.")
     if normalized_amount > outstanding:
         unit = "INR" if account.savings_mode == SchemeAccount.SavingsMode.CASH else "g"
         raise ValidationError(
@@ -2570,6 +2582,7 @@ def complete_redemption(
         external_reference=external_reference,
         notes=notes,
         processed_by=processed_by,
+        owner_closure_event=owner_closure_event,
         **values,
     )
     redemption.full_clean()
@@ -2596,6 +2609,8 @@ def complete_redemption(
 @transaction.atomic
 def reverse_redemption(*, redemption, processed_by, reason):
     _validate_owner(processed_by)
+    if Redemption.objects.filter(pk=redemption.pk, owner_closure_event__isnull=False).exists():
+        raise ValidationError("An owner-recorded final disposition requires a separate reviewed correction.")
     if Redemption.objects.filter(pk=redemption.pk, scheme_account__configuration_snapshot__isnull=False).exists():
         raise ValidationError('Use the configured full-settlement correction workflow; payments must remain blocked.')
     normalized_reason = reason.strip()
