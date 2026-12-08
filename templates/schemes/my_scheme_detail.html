@@ -18,10 +18,9 @@
 </div>
 
 {% include 'schemes/includes/plan_next_action.html' %}
-{% include 'schemes/includes/agreement_basis.html' %}
 
 {% if scheme_account.status == 'CANCELLED' %}
-<div class="alert alert-secondary" role="status">This unused agreement has been cancelled without a redemption or refund. Your login and other agreements are unchanged.</div>
+<div class="alert alert-secondary" role="status">{% if scheme_account.closed_without_money %}This agreement was closed with no money received. Payment attempt history is retained.{% else %}This unused agreement has been cancelled without a redemption or refund.{% endif %} Your login and other agreements are unchanged.</div>
 {% elif scheme_account.status == 'REDEEMED' %}
 <div class="alert alert-secondary" role="status">This agreement has been redeemed. Its statement and settlement history remain available; your login and other agreements are unchanged.</div>
 {% elif scheme_account.agreement_schema_version == 2 %}
@@ -51,7 +50,7 @@
 
 {% if scheme_account.savings_mode == 'CASH' %}
 {% if not cash_scheme_activity_enabled %}<div class="alert alert-secondary" role="status">This legacy cash scheme is retained for historical reference. New cash contributions are unavailable.</div>{% endif %}
-<div class="card stat-card stat-card--cash mb-4"><div class="card-body p-4">
+<div class="card stat-card stat-card--cash mb-4"><div class="card-body p-3">
   <div class="stat-label">Redeemable cash amount</div>
   <div class="stat-value">₹{{ cash_bonus.redeemable_amount|inr }}</div>
   <dl class="row mt-3 mb-0">
@@ -65,7 +64,7 @@
 {% endif %}
 
 {% if scheme_account.savings_mode == 'GOLD' or scheme_account.savings_mode == 'SILVER' %}
-<div class="card stat-card {% if scheme_account.savings_mode == 'GOLD' %}stat-card--gold{% else %}stat-card--silver{% endif %} mb-4"><div class="card-body p-4">
+<div class="card stat-card {% if scheme_account.savings_mode == 'GOLD' %}stat-card--gold{% else %}stat-card--silver{% endif %} mb-4"><div class="card-body p-3">
   <div class="stat-label">{{ scheme_account.entitlement_name }} entitlement</div>
   <div class="stat-value">{{ metal_balance|floatformat:3 }} g</div>
   <div class="mt-3"><strong>Current Scheme Rate:</strong> {% if current_scheme_rate %}₹{{ current_scheme_rate.rate_per_gram|inr:4 }}/g{% else %}Not published{% endif %}</div>
@@ -76,7 +75,12 @@
 {% endif %}
 
 {% if scheme_account.savings_mode == "INR_CREDIT" %}<p class="alert alert-info">INR jewellery purchase credit has no metal rate or allocated grams. <a href="{% url 'schemes:scheme_statement' scheme_account.scheme_number %}">View the validated principal and settlement statement</a> for outstanding principal, handovers, refunds and separate benefits.</p>{% endif %}
-<div class="section-heading"><div><h2>Contribution history</h2><p>Verified payments, allocations, and pending attempts.</p></div></div>
+<details class="card mb-4 p-3">
+  <summary class="fw-semibold">Agreement terms and eligibility</summary>
+  {% include 'schemes/includes/agreement_basis.html' %}
+</details>
+
+<h2 class="h4">Contribution history</h2>
 {% include 'schemes/includes/pagination.html' %}
 <div class="table-responsive d-none d-md-block">
   <table class="table align-middle">

@@ -2,6 +2,34 @@
 
 ## Current milestone
 
+**8 December 2026 — Public signup entry points.** The homepage keeps plan
+selection first and links directly to account creation when self-service is
+enabled. Sign-in places Google first for connected accounts. Signup explains
+showroom approval and retains any selected plan. Local changes awaiting release.
+
+**8 December 2026 — Customer workspace.** Home and My plans show remaining
+savings across open agreements, grouped by exact metal grade, INR purchase
+credit and legacy cash principal. The summary covers all pages of plans.
+Home presents active next actions without an empty notice, and agreement
+terms can be expanded on plan detail. Local changes awaiting release.
+
+**8 December 2026 — Owner agreement and customer operations.** The owner can
+open **Manage agreement** from the customer record, cancel genuinely unused
+configured agreements directly, or start an authorized full settlement in one
+step. Existing evidence checks govern redemption and early discontinuation.
+Customer archiving and login suspension are separate audited, reversible actions.
+Verified account deletion continues through the privacy review. Migration 0059
+adds the retained owner cancellation type and customer operation fields. This is a
+local candidate awaiting release.
+
+The same branch adds **Close with no money received** for failed mock attempts
+and expired optional checkouts where provider dispatch never started. For an
+issued or uncertain order, **Start payment review** can block new collection with
+customer authorization while the owner investigates. Simple customer removal
+uses showroom identity verification, owner reauthentication and standard
+retention treatment after checking agreement, financial and application history.
+Existing detailed reviews and outcome notices remain available.
+
 **8 December 2026 — two 22K savings offers.** The owner approved an uncapped
 waiver of eligible VA for the new customer-fixed monthly plan. The flexible offer
 uses optional contributions and anytime full settlement of verified 22K grams.

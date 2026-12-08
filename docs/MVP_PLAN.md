@@ -1116,6 +1116,11 @@ unlisted and unenrollable. Existing legacy redemption behaviour is not changed b
   payment/progress/active-count projections and integrity checks distinguish cancellation
   from redemption. Legacy behaviour and configured activation gates remain unchanged.
   Owner/mobile and release acceptance are still open; local test evidence is in STATUS.md.
+  The owner workspace now also supports direct, audited cancellation when there is
+  no existing closure request. The same locked no-history proof still applies.
+  The owner workspace now distinguishes expired, provably local attempts from
+  issued or uncertain provider orders. The former can close with no money
+  received. The latter can enter owner-started payment review.
 - [ ] **B3 — Full-only normal and early settlement:** server-derived full exact-grade
   balance and supported benefit fulfilment, invoice reference, idempotency, concurrent
   payment/webhook handling and controlled reversal. Close the agreement, not the login.

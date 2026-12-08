@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST, require_GET, require_http
 
 from .forms import (
     CustomerDeletionCompletionForm,
+    SimpleCustomerRemovalForm,
     CustomerDeletionRetentionFormSet,
     CustomerDeletionSharedRetentionForm,
     CustomerAccountDeletionAuthenticatedForm,
@@ -37,6 +38,8 @@ from .models import (
 from .deletion import (
     RETENTION_CATEGORIES,
     complete_customer_account_deletion,
+    quick_removal_blocker,
+    remove_simple_customer,
     send_completion_notice,
     review_customer_account_retention,
 )
@@ -683,6 +686,34 @@ def customer_account_deletion_hold(request, request_id):
         },
         status=400,
     )
+
+
+@owner_required
+@never_cache
+@reauthentication_required()
+@require_http_methods(["GET", "POST"])
+def customer_remove_simple(request, customer_id):
+    from schemes.models import Customer
+
+    if not _customer_account_deletion_enabled():
+        raise Http404
+    customer = get_object_or_404(Customer.objects.select_related("user"), pk=customer_id)
+    form = SimpleCustomerRemovalForm(request.POST if request.method == "POST" else None)
+    blocker = quick_removal_blocker(customer)
+    if request.method == "POST" and form.is_valid():
+        try:
+            locked, decision = remove_simple_customer(customer_id=customer.pk, actor=request.user, **form.cleaned_data)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            if send_completion_notice(notice_id=decision.notice.pk, actor=request.user):
+                messages.success(request, "Customer account removed. The email provider accepted the outcome notice.")
+            else:
+                messages.warning(request, "Customer account removed. Retry the outcome email from the privacy record.")
+            return redirect("customer_account_deletion_detail", request_id=locked.pk)
+    return render(request, "account/simple_customer_removal.html",
+        {"customer": customer, "blocker": blocker, "form": form},
+        status=400 if request.method == "POST" else 200)
 
 
 @owner_required

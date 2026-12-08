@@ -23,6 +23,8 @@ class Customer(models.Model):
     mobile_number = models.CharField(max_length=20)
     email = models.EmailField(unique=True)
     address = models.TextField(blank=True)
+    archived_at = models.DateTimeField(null=True, blank=True, editable=False)
+    owner_login_suspended_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -831,7 +833,13 @@ class SchemeAccount(models.Model):
         return self.Status.ACTIVE
 
     @property
+    def closed_without_money(self):
+        return self.status == self.Status.CANCELLED and self.closure_requests.filter(events__action="CLOSE_UNPAID").exists()
+
+    @property
     def effective_status_label(self):
+        if self.closed_without_money:
+            return "Closed with no money received"
         if self.agreement_schema_version == 2:
             progress = self.independent_eligibility
             return {
@@ -883,6 +891,8 @@ class SchemeClosureRequest(models.Model):
     class Source(models.TextChoices):
         CUSTOMER = "CUSTOMER", "Customer request"
         OWNER_ASSISTED = "OWNER_ASSISTED", "Owner assisted with customer authorization"
+        OWNER_UNUSED = "OWNER_UNUSED", "Owner cancelled an unused agreement"
+        OWNER_NO_MONEY = "OWNER_NO_MONEY", "Owner closed an agreement with no money received"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     scheme_account = models.ForeignKey(SchemeAccount, on_delete=models.PROTECT, related_name="closure_requests")
@@ -900,9 +910,15 @@ class SchemeClosureRequest(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["scheme_account"], condition=models.Q(status__in=["PENDING", "ACCEPTED"]), name="closure_one_open_per_account"),
             models.CheckConstraint(condition=models.Q(status__in=["PENDING", "ACCEPTED", "WITHDRAWN", "REJECTED", "CANCELLED", "SETTLED"]), name="closure_status_valid"),
-            models.CheckConstraint(condition=(models.Q(source="CUSTOMER", authorization_reference="") | (models.Q(source="OWNER_ASSISTED") & ~models.Q(authorization_reference=""))), name="closure_authorization_shape"),
+            models.CheckConstraint(condition=(models.Q(source="CUSTOMER", authorization_reference="")
+                | (models.Q(source="OWNER_ASSISTED") & ~models.Q(authorization_reference=""))
+                | models.Q(source__in=["OWNER_UNUSED", "OWNER_NO_MONEY"], status="CANCELLED", authorization_reference="")), name="closure_authorization_shape"),
             models.CheckConstraint(condition=~models.Q(reason="") & ~models.Q(actor_label=""), name="closure_actor_reason_required"),
         ]
+
+    @property
+    def closed_without_money(self):
+        return self.status == self.Status.CANCELLED and any(event.action == "CLOSE_UNPAID" for event in self.events.all())
 
     def save(self, *args, **kwargs):
         if self.pk and type(self).objects.filter(pk=self.pk).exists():
@@ -921,6 +937,7 @@ class SchemeClosureEvent(models.Model):
         WITHDRAW = "WITHDRAW", "Withdrawn"
         REJECT = "REJECT", "Rejected"
         CANCEL = "CANCEL", "Unused agreement cancelled"
+        CLOSE_UNPAID = "CLOSE_UNPAID", "Closed with no money received"
         SETTLE = "SETTLE", "Full jewellery settlement"
         REVERSE = "REVERSE", "Settlement reversed — closure remains accepted"
 
@@ -947,7 +964,8 @@ class SchemeClosureEvent(models.Model):
                 | models.Q(action="ACCEPT", resulting_status="ACCEPTED", sequence__gt=1)
                 | models.Q(action="WITHDRAW", resulting_status="WITHDRAWN", sequence__gt=1)
                 | models.Q(action="REJECT", resulting_status="REJECTED", sequence__gt=1)
-                | models.Q(action="CANCEL", resulting_status="CANCELLED", sequence__gt=1)
+                | models.Q(action="CANCEL", resulting_status="CANCELLED", sequence__gte=1)
+                | models.Q(action="CLOSE_UNPAID", resulting_status="CANCELLED", sequence__gte=1)
                 | models.Q(action="SETTLE", resulting_status="SETTLED", sequence__gt=1)
                 | models.Q(action="REVERSE", resulting_status="ACCEPTED", sequence__gt=1)
             ), name="closure_event_action_shape"),
@@ -3636,6 +3654,7 @@ class SchemeReminderDeliveryAttempt(models.Model):
 
 class AuditEvent(models.Model):
     class Action(models.TextChoices):
+        CUSTOMER_OPERATIONS = "CUSTOMER_OPERATIONS", "Customer record or login change"
         CUSTOMER_ENROLMENT = "CUSTOMER_ENROLMENT", "Customer enrolment"
         ENROLMENT_REQUEST_SUBMITTED = (
             "ENROLMENT_REQUEST_SUBMITTED",

@@ -5,6 +5,7 @@ from io import StringIO
 from threading import Barrier
 from unittest.mock import patch
 
+from django.core import mail
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -32,6 +33,62 @@ class CancellationFixture(ClosureFixture):
 
 @override_settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=True)
 class UnusedCancellationTests(CancellationFixture, TestCase):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_owner_cancels_directly_from_customer_workspace_and_notifies_once(self):
+        url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])
+        post = {"operation": "cancel_direct", "reason": "Duplicate unused agreement",
+            "idempotency_key": uuid.uuid4(), "confirm_unused_cancellation": "on"}
+        self.client.force_login(self.account.customer.user)
+        self.assertEqual(self.client.post(url, post).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(url), "Cancel unused agreement")
+        self.assertRedirects(self.client.post(url, post), url)
+        self.assertRedirects(self.client.post(url, post), url)
+        self.account.refresh_from_db()
+        self.assertEqual(self.account.status, "CANCELLED")
+        request = self.account.closure_requests.get()
+        self.assertEqual(request.source, "OWNER_UNUSED")
+        self.assertEqual(validate_closure_history(request), 1)
+        self.assertFalse(self.account.redemptions.exists())
+        self.assertTrue(self.account.customer.user.is_active)
+        self.assertEqual(len(mail.outbox), 1)
+        call_command("check_scheme_closures", stdout=StringIO())
+
+    def test_forged_direct_cancellation_fails_with_payment_history(self):
+        self.cash()
+        self.client.force_login(self.owner)
+        url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])
+        response = self.client.post(url, {"operation": "cancel_direct", "reason": "Attempted cancellation",
+            "idempotency_key": uuid.uuid4(), "confirm_unused_cancellation": "on"})
+        self.assertContains(response, "cannot be cancelled as unused")
+        self.assertFalse(self.account.closure_requests.exists())
+        self.assertEqual(self.account.contributions.count(), 1)
+
+    def test_customer_with_an_open_agreement_stays_in_the_current_list(self):
+        self.client.force_login(self.owner)
+        customer = self.account.customer
+        response = self.client.post(reverse("schemes:customer_operations", args=[customer.pk]),
+            {"action": "archive", "reason": "Review inactive profile"}, follow=True)
+        self.assertContains(response, "Review open agreements")
+        customer.refresh_from_db()
+        self.assertIsNone(customer.archived_at)
+
+    def test_owner_starts_paid_settlement_without_customer_login(self):
+        self.cash()
+        self.client.force_login(self.owner)
+        url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])
+        post = {"operation": "start_settlement", "reason": "Customer requested early closure",
+            "authorization_reference": "Signed showroom authorization 123", "idempotency_key": uuid.uuid4(),
+            "confirm_start": "on"}
+        response = self.client.post(url, post)
+        request = self.account.closure_requests.get()
+        destination = reverse("schemes:configured_settlement", args=[request.pk])
+        self.assertRedirects(response, destination, fetch_redirect_response=False)
+        self.assertRedirects(self.client.post(url, post), destination, fetch_redirect_response=False)
+        self.assertEqual(request.status, "ACCEPTED")
+        self.assertEqual(validate_closure_history(request), 2)
+        self.assertFalse(self.account.redemptions.exists())
+
     def test_unused_cancellation_preserves_terms_periods_login_and_creates_no_finances(self):
         before = SchemeAccount.objects.values().get(pk=self.account.pk)
         periods = list(self.account.instalment_periods.values())

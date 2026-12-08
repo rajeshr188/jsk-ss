@@ -1,0 +1,21 @@
+{% extends '_base.html' %}
+{% load crispy_forms_tags %}
+{% block title %}Remove customer account{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width: 44rem">
+  <h1>Remove customer account</h1>
+  <p>{{ customer.full_name }} · {{ customer.customer_number }}</p>
+  <p><a href="{% url 'schemes:customer_detail' customer.pk %}?section=access">Back to customer access</a></p>
+  {% if blocker %}
+    <p class="alert alert-warning">{{ blocker }}</p>
+    <p><a href="{% url 'customer_account_deletion_list' %}">Open privacy requests</a></p>
+    {{ form.non_field_errors }}
+  {% else %}
+    <p>This permanently removes access and local profile details. The app keeps a minimal removal record and sends a confirmation email. Existing external copies follow their usual retention.</p>
+    <form method="post" class="card card-body">
+      {% csrf_token %}{{ form|crispy }}
+      <button class="btn btn-danger" type="submit">Remove customer account</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

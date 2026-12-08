@@ -14,7 +14,10 @@ from django.core.management import call_command, CommandError
 from django.db import close_old_connections, connection, transaction, IntegrityError
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 
+from schemes.closures import cancel_unused_agreement_directly
+from schemes.closure_selectors import validate_closure_history
 from schemes.models import (Contribution, OptionalPaymentOrderRequest, OptionalPaymentOrderBinding,
     InstalmentReservation, InrPrincipalReceipt, MetalAllocation, SchemeInstalmentPeriod)
 from schemes.optional_orders import recover_optional_order
@@ -30,6 +33,50 @@ class OptionalOrderTests(TestCase):
     account = entry.IndependentPaymentEntryTests.account
     gateway = entry.IndependentPaymentEntryTests.gateway
     cash = entry.IndependentPaymentEntryTests.cash
+
+    def test_expired_checkout_never_sent_to_provider_can_be_closed_without_money(self):
+        account, gateway = self.account(metal=True), self.gateway()
+        with patch("schemes.optional_orders.create_optional_order", side_effect=RuntimeError("Local process stopped")):
+            with self.assertRaises(RuntimeError):
+                self.pay(account, gateway)
+        attempt = account.contributions.get()
+        with patch("django.utils.timezone.now", return_value=attempt.checkout_expires_at + timedelta(seconds=1)):
+            self.client.force_login(self.owner)
+            url = reverse("schemes:closure_workspace", args=[account.scheme_number])
+            self.assertContains(self.client.get(url), "Close with no money received")
+            payload = {"operation": "close_no_money", "reason": "Expired before provider order",
+                "idempotency_key": uuid.uuid4(), "confirm_unused_cancellation": "on"}
+            self.assertRedirects(self.client.post(url, payload), url)
+            self.assertRedirects(self.client.post(url, payload), url)
+            account.refresh_from_db()
+            closure = account.closure_requests.get()
+            self.assertEqual(validate_closure_history(closure), 1)
+            attempt.refresh_from_db()
+            self.assertTrue(account.closed_without_money)
+            self.assertEqual(attempt.status, "ABANDONED")
+            self.assertFalse(MetalAllocation.objects.filter(contribution=attempt).exists())
+            gateway.create_order.assert_not_called()
+
+    def test_bound_and_uncertain_orders_remain_in_review(self):
+        bound_account = self.account(metal=True)
+        self.pay(bound_account, self.gateway())
+        lost_account, _, _, _ = self.lost(metal=True)
+        for account in (bound_account, lost_account):
+            with self.subTest(account=account.pk), self.assertRaisesMessage(ValidationError, "provider history requires review"):
+                cancel_unused_agreement_directly(account_id=account.pk, actor=self.owner, reason="Review",
+                    idempotency_key=uuid.uuid4(), with_attempts=True)
+            self.assertFalse(account.closure_requests.exists())
+        self.client.force_login(self.owner)
+        url = reverse("schemes:closure_workspace", args=[bound_account.scheme_number])
+        self.assertRedirects(self.client.post(url, {
+            "operation": "hold_for_payment_review",
+            "reason": "Check with the provider before closing",
+            "authorization_reference": "Showroom closure request",
+            "idempotency_key": uuid.uuid4(),
+            "confirm_start": "on",
+        }), url)
+        self.assertEqual(bound_account.closure_requests.get().status, "ACCEPTED")
+        self.assertEqual(bound_account.contributions.get().status, "PENDING")
 
     def pay(self, account, gateway, **kwargs):
         return initiate_razorpay_contribution(scheme_account=account, amount=Decimal("500"), gateway=gateway, **kwargs)

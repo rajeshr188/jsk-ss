@@ -1037,7 +1037,10 @@ def _verify_and_contain_customer_account(
         actor_label=actor_label,
         details={"source": deletion_request.source},
     )
+    return _contain_verified_customer(deletion_request, user, actor=actor, actor_label=actor_label, now=now)
 
+
+def _contain_verified_customer(deletion_request, user, *, actor, actor_label, now):
     revoked_sessions = _revoke_user_sessions(user)
     _append_deletion_action(
         deletion_request=deletion_request,

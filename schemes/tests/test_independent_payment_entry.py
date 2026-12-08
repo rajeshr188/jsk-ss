@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 from django.core.exceptions import ValidationError
 from django.db import close_old_connections
 from django.test import TestCase, TransactionTestCase, override_settings
+from django.urls import reverse
 
 from schemes.instalments import prepare_instalment_periods
 from schemes.inr_selectors import get_inr_principal_summary
@@ -20,8 +21,9 @@ from schemes.payments import PaymentOrder
 from schemes.services import (initiate_contribution, initiate_razorpay_contribution,
     record_in_store_cash_contribution, preview_in_store_cash_contribution,
     validate_contribution_allowed, publish_scheme_rate, process_razorpay_webhook,
-    reverse_in_store_cash_contribution)
-from schemes.tests.test_audit_exceptions import make_owner, make_customer
+    reverse_in_store_cash_contribution, enroll_customer)
+from schemes.tests.grade_helpers import enrolment_grade_kwargs
+from schemes.tests.test_audit_exceptions import make_owner, make_customer, make_plan
 from schemes.tests.test_independent_agreement_storage import stored_future
 from schemes.tests.test_independent_policy_fields import independent_values, required_values
 from schemes.tests.test_independent_instalment_ledger import NOW
@@ -249,6 +251,44 @@ class IndependentPaymentEntryTests(TestCase):
         self.assertEqual((summary.received, summary.corrected, summary.principal_recorded),
                          (Decimal("1000"), Decimal("500"), Decimal("500")))
         self.assertFalse(summary.needs_review)
+
+    def test_dashboard_totals_cover_all_pages_and_exclude_reversed_and_other_customer_payments(self):
+        first, second = self.account(metal=True), self.account(metal=True)
+        self.cash(first)
+        self.cash(second)
+        reversed_payment = self.cash(self.account(metal=True))
+        reverse_in_store_cash_contribution(contribution=reversed_payment, processed_by=self.owner,
+            reason_code="WRONG_AMOUNT", reason="Synthetic wrong amount correction")
+        self.cash(self.account())
+        other = stored_future(self.owner, make_customer(email="other-savings@example.net"),
+            independent_values(accumulation="EXACT_METAL"))
+        self.cash(other)
+        gold_plan = make_plan(code="DASHBOARD-24K")
+        gold = enroll_customer(customer=self.customer, plan=gold_plan, start_date=NOW.date(),
+            **enrolment_grade_kwargs(gold_plan, SchemeAccount.SavingsMode.GOLD))
+        publish_scheme_rate(metal_grade=gold.metal_grade, rate_per_gram=Decimal("12500"), published_by=self.owner)
+        self.cash(gold)
+        for _ in range(8):
+            stored_future(self.owner, self.customer, independent_values(accumulation="EXACT_METAL"))
+
+        self.client.force_login(self.customer.user)
+        for route in ("my_schemes", "customer_plans"):
+            response = self.client.get(reverse(f"schemes:{route}"), {"page": 2})
+            self.assertContains(response, "Savings across your plans")
+            self.assertContains(response, "0.100 g")
+            self.assertContains(response, "INR purchase credit")
+            self.assertEqual(response.context["page_obj"].number, 2)
+            totals = response.context["savings_totals"]
+            self.assertEqual(totals["metals"], [
+                (first.metal_grade.display_name, Decimal("0.100000")),
+                (gold.metal_grade.display_name, Decimal("0.040000")),
+            ])
+            self.assertEqual(totals["credit"], Decimal("500"))
+            self.assertIsNone(totals["cash"])
+        for route, heading in (("customer_applications", "Applications"), ("customer_documents", "Documents")):
+            self.assertContains(self.client.get(reverse(f"schemes:{route}")), f"<h1>{heading}</h1>", html=True)
+        detail = self.client.get(reverse("schemes:my_scheme_detail", args=[first.scheme_number]))
+        self.assertContains(detail, "Agreement terms and eligibility")
 
     def test_test_mock_still_rejected_before_provider(self):
         account = self.account(True)

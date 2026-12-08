@@ -1,10 +1,11 @@
 """Read-only closure review. Nothing here authorizes financial settlement."""
 from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils import timezone
 
 from schemes.payment_refund_selectors import unresolved_payment_events
 
-from .models import SchemeClosureRequest, PaymentWebhookEvent
+from .models import SchemeBenefitAward, SchemeClosureRequest, PaymentWebhookEvent
 
 
 def accepted_closure(account):
@@ -63,6 +64,15 @@ def validate_closure_history(request):
         if event.sequence != number or not event.reason.strip() or not event.actor_label.strip():
             raise ValidationError("Closure evidence sequence or attribution requires review.")
         if number == 1:
+            if request.source in ("OWNER_UNUSED", "OWNER_NO_MONEY"):
+                expected_action = "CLOSE_UNPAID" if request.source == "OWNER_NO_MONEY" else "CANCEL"
+                if (len(events) != 1 or event.action != expected_action or event.resulting_status != "CANCELLED"
+                        or event.actor_id != request.requested_by_id or event.reason != request.reason
+                        or event.actor_label != request.actor_label or event.idempotency_key != request.idempotency_key
+                        or event.authorization_reference or request.authorization_reference):
+                    raise ValidationError("Direct unused cancellation evidence requires review.")
+                state = "CANCELLED"
+                continue
             if (event.action != "REQUESTED" or event.resulting_status != "PENDING"
                 or event.actor_id != request.requested_by_id or event.reason != request.reason
                 or event.authorization_reference != request.authorization_reference):
@@ -77,7 +87,7 @@ def validate_closure_history(request):
                 validate_inr_resolution(resolution)
         elif state == "PENDING" and event.action in ("ACCEPT", "WITHDRAW", "REJECT"):
             state = {"ACCEPT": "ACCEPTED", "WITHDRAW": "WITHDRAWN", "REJECT": "REJECTED"}[event.action]
-        elif state == "ACCEPTED" and event.action == "CANCEL":
+        elif state == "ACCEPTED" and event.action in ("CANCEL", "CLOSE_UNPAID"):
             if event.authorization_reference:
                 raise ValidationError("Cancellation must retain the original closure authorization, not replace it.")
             state = "CANCELLED"
@@ -121,8 +131,49 @@ def validate_closure_history(request):
     if state == "CANCELLED":
         if request.scheme_account.status != "CANCELLED":
             raise ValidationError("Cancellation evidence does not match agreement status.")
-        require_unused_agreement(request.scheme_account)
+        if events[-1].action == "CLOSE_UNPAID":
+            require_no_money_attempts(request.scheme_account, closed=True)
+        else:
+            require_unused_agreement(request.scheme_account)
     return len(events)
+
+
+def _has_settlement_or_instalment_history(account):
+    from .models import InstalmentReservation, InstalmentReview
+
+    return (account.redemptions.exists()
+        or InstalmentReservation.objects.filter(period__scheme_account=account).exists()
+        or InstalmentReview.objects.filter(period__scheme_account=account).exists()
+        or account.outage_resolutions.exists())
+
+
+def require_no_money_attempts(account, *, closed=False):
+    """Admit only attempts that could never have reached a provider."""
+    attempts = list(account.contributions.select_related(
+        "optional_order_request", "checkout_order_request", "metal_allocation",
+        "inr_principal_receipt", "cash_receipt",
+    ).order_by("pk"))
+    if (not attempts or _has_settlement_or_instalment_history(account) or account.inr_settlements.exists()
+            or SchemeBenefitAward.objects.filter(scheme_account=account).exists()):
+        raise ValidationError("This agreement needs a separate history review.")
+    if PaymentWebhookEvent.objects.filter(contribution__scheme_account=account).exists():
+        raise ValidationError("Provider events require payment review.")
+    for attempt in attempts:
+        if (attempt.paid_at or attempt.gateway_order_id or attempt.gateway_signature or hasattr(attempt, "metal_allocation")
+                or hasattr(attempt, "inr_principal_receipt") or hasattr(attempt, "cash_receipt")
+                or hasattr(attempt, "optional_order_request") or hasattr(attempt, "checkout_order_request")):
+            raise ValidationError("Payment or provider history requires review. Checkout expiry does not cancel a provider order.")
+        local_failure = attempt.payment_gateway == "mock" and attempt.payment_channel == "MOCK" and attempt.status == "FAILED"
+        local_checkout = (
+            account.agreement_schema_version == 2 and account.configuration_snapshot.instalment_policy == "NONE"
+            and attempt.payment_gateway == "razorpay" and attempt.payment_channel == "RAZORPAY"
+            and attempt.gateway_mode == "live" and not attempt.gateway_reference
+            and attempt.status == ("ABANDONED" if closed else "PENDING")
+            and attempt.checkout_expires_at and attempt.checkout_expires_at <= timezone.now()
+        )
+        if not (local_failure or local_checkout):
+            raise ValidationError("This attempt cannot be proven to have stayed local. Review the payment first.")
+    return attempts
 
 
 def require_unused_agreement(account):
@@ -133,10 +184,5 @@ def require_unused_agreement(account):
     disposition. Empty scheduled periods and closure notes themselves are allowed.
     Financial children are protected by their contribution/redemption foreign keys.
     """
-    from .models import InstalmentReservation, InstalmentReview
-
-    if (account.contributions.exists() or account.redemptions.exists()
-        or InstalmentReservation.objects.filter(period__scheme_account=account).exists()
-        or InstalmentReview.objects.filter(period__scheme_account=account).exists()
-        or account.outage_resolutions.exists()):
+    if account.contributions.exists() or _has_settlement_or_instalment_history(account):
         raise ValidationError("This agreement has payment, settlement or instalment-review history. It cannot be cancelled as unused; retain it for separate resolution and settlement review.")

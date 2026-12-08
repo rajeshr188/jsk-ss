@@ -10,6 +10,7 @@ from .checkout_recovery import checkout_identity_recovery
 app_name = "schemes"
 
 urlpatterns = [
+    path("owner/customers/<int:customer_id>/operations/", views.customer_operations, name="customer_operations"),
     path("owner/exceptions/refunds/", payment_refund_views.refund_history, name="refund_history"),
     path("owner/exceptions/refunds/payments/<int:event_id>/", payment_refund_views.payment_refund_review, name="payment_refund_review"),
     path("owner/exceptions/refunds/orders/<int:contribution_id>/", payment_refund_views.refunded_order_review, name="refunded_order_review"),

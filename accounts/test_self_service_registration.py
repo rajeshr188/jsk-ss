@@ -87,6 +87,32 @@ class SelfServiceRegistrationTests(TestCase):
         self.assertEqual(self.client.post(reverse("self_service_google")).status_code, 404)
         response = self.client.get(reverse("plan_apply", args=[self.plan.pk]))
         self.assertEqual(response.url, f'{reverse("customer_registration")}?plan={self.plan.pk}')
+        self.assertNotContains(self.client.get(reverse("home")), f'href="{reverse("self_service_start")}"')
+        login = self.client.get(reverse("account_login"))
+        self.assertNotContains(login, f'href="{reverse("self_service_start")}"')
+        self.assertContains(login, "Choose a plan to apply")
+
+    def test_home_and_login_make_self_service_visible_without_replacing_plan_selection(self):
+        signup_url = reverse("self_service_start")
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, "Already have an account?")
+        self.assertContains(home, f'<a class="btn btn-outline-dark btn-lg" href="{signup_url}">Create an account</a>', html=True)
+        self.assertLess(home.content.index(b"Choose a savings plan"), home.content.index(b"Create an account"))
+        login = self.client.get(reverse("account_login"))
+        self.assertContains(login, f'href="{signup_url}"')
+        self.assertLess(login.content.index(b"Continue with Google"), login.content.index(b"Sign in with email"))
+        self.assertContains(login, reverse("customer_activation_help"))
+
+    def test_signup_copy_and_google_action_keep_the_selected_plan(self):
+        generic = self.client.get(reverse("self_service_start"))
+        self.assertContains(generic, "choose a plan, and send your request for showroom approval")
+        selected = self.client.get(reverse("self_service_plan", args=[self.plan.pk]))
+        self.assertContains(selected, f"<strong>{self.plan.name}</strong>", html=True)
+        self.assertContains(selected, f'action="{reverse("self_service_google_plan", args=[self.plan.pk])}"')
+        with override_settings(CUSTOMER_GOOGLE_LOGIN_ENABLED=False):
+            for route in ("self_service_start", "account_login"):
+                self.assertNotContains(self.client.get(reverse(route)), "Continue with Google")
+            self.assertContains(self.client.get(reverse("self_service_start")), "Continue with email")
 
     def test_email_login_then_customer_request_and_owner_conversion(self):
         plan_url = reverse("plan_apply", args=[self.plan.pk])
