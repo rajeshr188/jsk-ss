@@ -38,7 +38,7 @@
     {% endif %}
     <details class="small mt-3">
       <summary>Need help signing in?</summary>
-      <p class="mt-2 mb-2">If the showroom sent you a setup email, open its link to activate your account. <a href="{% url 'customer_activation_help' %}">Get help with your setup link</a> or <a href="{% url 'account_reset_password' %}">reset your password</a>.</p>
+      <p class="mt-2 mb-2">If the showroom sent you a setup email, open its link to activate your login. <a href="{% url 'customer_activation_help' %}">Get help with your setup link</a> or <a href="{% url 'account_reset_password' %}">reset your password</a>.</p>
       {% if customer_google_login_enabled %}
         <p class="mb-0">To connect Google to an existing account, sign in with your password and open Google sign-in from the Account menu. Use a Google account with the same verified email.</p>
       {% endif %}
