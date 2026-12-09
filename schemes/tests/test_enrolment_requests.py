@@ -408,6 +408,8 @@ class SchemeEnrolmentRequestTests(TestCase):
         self.assertIsNotNone(request.scheme_account)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("agreement has been created", mail.outbox[0].body)
+        self.assertIn("Make a payment", mail.outbox[0].body)
+        self.assertIn(reverse("schemes:my_scheme_detail", args=[request.scheme_account.scheme_number]), mail.outbox[0].body)
 
     def test_feature_flag_hides_cta_and_blocks_new_request(self):
         self.client.force_login(self.customer.user)

@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from schemes.models import Contribution, MetalAllocation, Redemption, InStoreCashContributionReversal
-from schemes.selectors import get_metal_acquisition_summary, get_metal_balance
+from schemes.selectors import get_customer_metal_accumulation, get_metal_acquisition_summary, get_metal_balance
 from schemes.services import (enroll_customer, publish_scheme_rate, record_in_store_cash_contribution,
     reverse_in_store_cash_contribution, complete_redemption)
 from schemes.tests.grade_helpers import grade_for_mode
@@ -102,6 +102,24 @@ class MetalAcquisitionTests(TestCase):
         self.assertEqual(self.client.get(url).status_code, 404)
         self.client.logout()
         self.assertEqual(self.client.get(url).status_code, 302)
+
+    def test_dashboard_totals_and_accumulation_use_only_retained_paid_allocations(self):
+        self.pay("1000", "10000")
+        self.pay("3000", "15000")
+        reversed_payment = self.pay("100", "10000")
+        reverse_in_store_cash_contribution(contribution=reversed_payment, processed_by=self.owner,
+            reason_code=InStoreCashContributionReversal.ReasonCode.WRONG_AMOUNT,
+            reason="Synthetic display correction")
+        with self.assertNumQueries(1):
+            points = get_customer_metal_accumulation([self.account])[self.account.pk]
+        self.assertEqual(len(points), 6)
+        self.assertEqual([grams for _, grams in points], [Decimal(0)] * 5 + [Decimal("0.300000")])
+        self.client.force_login(self.customer.user)
+        home = self.client.get(reverse("schemes:my_schemes"))
+        self.assertContains(home, "₹4,000.00")
+        self.assertContains(home, "₹13,333.33/g")
+        self.assertContains(home, "Grams accumulated over time")
+        self.assertContains(home, "0.300 g")
 
     def test_non_metal_accounts_have_no_metric_or_database_read(self):
         for mode in ("CASH", "INR_CREDIT"):

@@ -1,9 +1,36 @@
-<nav class="navbar navbar-dark site-navbar d-print-none" aria-label="Primary navigation"><div class="container-fluid px-3 gap-2">
-<a class="navbar-brand brand-lockup" href="{% url 'schemes:post_login' %}" aria-label="Jai Sri Krishna Jewellery home"><span class="brand-mark" aria-hidden="true">JSK</span><span class="brand-name">Jai Sri Krishna Jewellery</span></a>
-{% if workspace_owner %}<button class="btn btn-outline-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#owner-navigation" aria-controls="owner-navigation">Menu</button><a class="btn btn-outline-light d-none d-lg-inline-block ms-auto" href="{% url 'schemes:customer_list' %}">Find customer</a>
-{% else %}<nav class="customer-navigation" aria-label="Customer workspace"><a href="{% url 'schemes:my_schemes' %}">Home</a><a href="{% url 'schemes:customer_plans' %}">My plans</a><a href="{% url 'schemes:customer_applications' %}">Applications</a><a href="{% url 'schemes:customer_documents' %}">Documents</a><a href="{% url 'contact' %}">Help</a></nav>{% endif %}
-<div class="d-flex align-items-center gap-2 ms-auto">
-{% include 'includes/color_mode.html' %}
-{% include 'includes/account_menu.html' %}
-</div>
-</div></nav>{% if workspace_owner %}{% include 'includes/owner_navigation.html' %}{% endif %}
+<header class="site-navbar workspace-header d-print-none">
+  <div class="workspace-header__inner">
+    <a class="navbar-brand brand-lockup" href="{% url 'schemes:post_login' %}" aria-label="Jai Sri Krishna Jewellery home">
+      <span class="brand-mark" aria-hidden="true">JSK</span>
+      <span class="brand-name d-none d-lg-inline">Jai Sri Krishna Jewellery</span>
+    </a>
+    {% if workspace_customer %}
+    <nav class="customer-navigation d-none d-lg-flex" aria-label="Customer workspace">
+      {% include 'includes/customer_navigation_links.html' with link_class='nav-link' %}
+    </nav>
+    {% endif %}
+    <div class="workspace-header__actions">
+      <button class="btn btn-outline-light d-lg-none" type="button" data-bs-toggle="offcanvas"
+              data-bs-target="#{% if workspace_owner %}owner{% else %}customer{% endif %}-navigation"
+              aria-controls="{% if workspace_owner %}owner{% else %}customer{% endif %}-navigation">Menu</button>
+      {% include 'includes/color_mode.html' %}
+      {% include 'includes/account_menu.html' %}
+    </div>
+  </div>
+</header>
+{% if workspace_owner %}
+  {% include 'includes/owner_navigation.html' %}
+{% else %}
+  <aside class="offcanvas offcanvas-start workspace-sidebar d-lg-none d-print-none" tabindex="-1"
+         id="customer-navigation" aria-labelledby="customer-navigation-title">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title h5" id="customer-navigation-title">Customer workspace</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+    </div>
+    <div class="offcanvas-body">
+      <nav aria-label="Customer workspace">
+        {% include 'includes/customer_navigation_links.html' with link_class='workspace-nav-link' %}
+      </nav>
+    </div>
+  </aside>
+{% endif %}

@@ -2,7 +2,27 @@
 
 ## System context
 
-This is a server-rendered, single-business Django application. Customers authenticate by email through django-allauth. Owners manage customers and enrolments; customers can view only their own scheme accounts.
+This is a server-rendered, single-business Django application. Customers use
+Google or email/password with django-allauth. Verified self-service signup creates
+a login and profile. Owners approve each plan application and manage fulfilment.
+Customer agreement, status and receipt URLs remain scoped to the signed-in owner
+of the agreement. Production runs Django, Caddy and PostgreSQL on one host.
+
+## Current workspace and communication boundaries
+
+The December local candidate adds an owner agreement directory and customer
+plan summaries over existing selectors. Dashboard averages use recorded paid
+allocations for one exact grade. The flexible chart groups allocation credits by
+India-local month. Monthly progress reads validated qualifying instalments.
+Settlement presentation is separate from the immutable settlement and correction
+records. See [status](STATUS.md) for production availability.
+
+The scheduled reminder command plans read-only candidates and rechecks recipients
+and source state under the agreement lock before sending. Local migrations 0064
+and 0065 extend the delivery ledger with monthly deadlines, payment receipts and
+pending-checkout notices. The signup guide is dispatched after account creation
+commits and does not use the scheduled reminder ledger. No notification grants
+payment, enrolment or settlement authority.
 
 ## Django apps
 

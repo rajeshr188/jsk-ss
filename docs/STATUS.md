@@ -2,30 +2,101 @@
 
 ## Current milestone
 
-**8 December 2026 — Owner showroom disposition candidate.** The owner can stop
+**9 December 2026 — release baseline.** Production serves `be2745f` from
+[PR #92](https://github.com/rajeshr188/jsk-ss/pull/92). Migrations 0062 and 0063
+are applied. Public readiness is healthy, 22K gold, 24K gold and silver are
+open for payment, and no Razorpay orders are pending in the payment-operations
+check. The publicly listed offers are **Flexible Savings Plan (22K)** and
+**Monthly Savings Plan (22K)**. The status-only production snapshot recorded
+seven active, seven cancelled and two redeemed agreements.
+
+Google-first self-service signup, verified email signup, owner-approved
+enrolment, configured plans, PWA, SES and the existing reminder job are live.
+The public catalogue and Articles are enabled, with five live public articles.
+The job has six provider-accepted redemption notices in its ledger. Acceptance
+of a qualifying-completion or new monthly-payment reminder is separate evidence.
+Two privacy reviews are open and overdue. The backup monitor last succeeded
+and pgBackRest's latest listed differential was `20261205-203040F_20261208-203039D`.
+All seven timers are scheduled and root has about 12 GiB free. The latest
+scheduled image-cleanup job refused a stale current-image pin after #92.
+The pin now matches the verified running release, every prior pin was preserved,
+and a locked read-only preview found zero cleanup candidates. The next scheduled
+success is still to be confirmed.
+
+PR #80 merged the owner plan details. PR #81 closed as superseded, and its exact
+expiry commit `a23af1e` is in the deployed history. The older registration
+queue has three expired, one rejected and ten approved records, with no
+pending records in that workflow at the time of review.
+
+The December workspace, dashboard, settlement-display and email changes below
+are uncommitted local work on top of `be2745f`. No open PR or running release CI
+was visible at the review. Migrations 0064 and 0065 are applied to the disposable
+demo and pending in production. Local suites passed at intermediate checkpoints;
+the complete combined diff still needs one consolidated review and hosted run.
+The dedicated email switches remain off in the demo and are not present in the
+running production release. See the [current delivery order](MVP_PLAN.md#current-delivery-order--9-december-2026).
+
+**Customer settlement display, local candidate.** Open agreements without
+settlements omit the empty history. A single completed redemption or showroom
+refund has a compact summary. Legacy or corrected records remain expandable,
+with full records available on the statement.
+
+**Customer savings dashboard, local candidate.** Metal plan cards show
+recorded payments applied to credited grams, cumulative credits, remaining
+grams, and the weighted acquisition cost for that exact grade. Flexible
+metal plans show six months of cumulative credits. Monthly plans show the
+validated qualifying-payment count and their next scheduled payment window.
+
+**Customer emails, local candidate.** The reminder job can notify customers
+of recorded payments with receipt links and of live checkouts still pending
+one hour after expiry. The job considers the last 24 hours of payment
+records or eligible checkout expirations and rechecks each record before
+dispatch. Migration 0065 adds the delivery kinds. Self-service signup can
+send a plan guide after account creation. Enable these with
+`SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES` and
+`CUSTOMER_SELF_SERVICE_WELCOME_EMAIL_ENABLED` after release verification.
+
+**Monthly payment reminders, local candidate.** The existing reminder job
+can send one customer email in the final four calendar days of an open
+required instalment window. It uses India-local dates and rechecks payment
+availability before dispatch. Migration 0064 adds the reminder kind.
+Enable with `SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS=True` after migration
+and a dry run. The enrolment approval email links directly to the approved
+plan for first-payment instructions.
+
+**9 December 2026 — Customer and owner workspaces, local candidate.** Customer
+Home shows public offers, pending plan approvals, and open agreements with
+their next payment action. My plans retains agreement history. Owners can
+open the cross-customer Agreements directory from Today and switch between
+open and closed agreements. Fixed monthly plans show the next scheduled
+payment opening after the current period is paid. Live checkout entry uses
+“Make a payment.” Both workspaces have a compact header and an off-canvas
+navigation menu on smaller screens.
+
+**8 December 2026 — Owner showroom disposition deployed in #92.** The owner can stop
 new payments without changing the agreement balance, then record full jewellery
 handover with an invoice. The owner-started path has no customer approval step.
 Earlier metal agreements can also record a completed showroom refund against the
 full real paid principal. Showroom refund evidence closes the metal balance
 without initiating a payment or counting practice payments as refundable money.
-Migration 0063 retains the evidence and awaits release.
+Migration 0063 retains the evidence.
 
-**8 December 2026 — Unfunded legacy closure candidate.** The owner workspace
+**8 December 2026 — Unfunded legacy closure deployed in #92.** The owner workspace
 can cancel unused legacy agreements and those with only failed, unbound practice
 attempts while preserving the original terms and evidence. A database trigger
 requires the typed cancellation record. Funded refunds remain outside this path.
-This change awaits release.
 
 **8 December 2026 — Public signup entry points.** The homepage keeps plan
 selection first and links directly to account creation when self-service is
 enabled. Sign-in places Google first for connected accounts. Signup explains
-showroom approval and retains any selected plan. Local changes awaiting release.
+showroom approval and retains any selected plan. This flow is live.
 
 **8 December 2026 — Customer workspace.** Home and My plans show remaining
 savings across open agreements, grouped by exact metal grade, INR purchase
 credit and legacy cash principal. The summary covers all pages of plans.
 Home presents active next actions without an empty notice, and agreement
-terms can be expanded on plan detail. Local changes awaiting release.
+terms can be expanded on plan detail. This baseline is live. The later dashboard
+changes are listed separately above.
 
 **8 December 2026 — Owner agreement and customer operations.** The owner can
 open **Manage agreement** from the customer record, cancel genuinely unused
@@ -33,8 +104,9 @@ configured agreements directly, or start an authorized full settlement in one
 step. Existing evidence checks govern redemption and early discontinuation.
 Customer archiving and login suspension are separate audited, reversible actions.
 Verified account deletion continues through the privacy review. Migration 0059
-adds the retained owner cancellation type and customer operation fields. This is a
-local candidate awaiting release.
+adds the retained owner cancellation type and customer operation fields. These
+flows are live. The more recent direct handover and eligible legacy refund paths
+were released in #92.
 
 The same branch adds **Close with no money received** for failed mock attempts
 and expired optional checkouts where provider dispatch never started. For an
@@ -49,8 +121,9 @@ waiver of eligible VA for the new customer-fixed monthly plan. The flexible offe
 uses optional contributions and anytime full settlement of verified 22K grams.
 The monthly offer uses ₹500–₹10,000 in ₹500 steps, 12 qualifying monthly payments
 and a minimum 12-month duration. The waiver applies to eligible making charges on
-the plan-funded portion of plain 22K jewellery. Publish both new offers before
-withdrawing the ₹5,000 monthly offer. The existing agreement keeps its frozen terms.
+the plan-funded portion of plain 22K jewellery. Both new offers are public.
+The earlier monthly offer is outside public intake. Existing agreements keep
+their frozen terms.
 
 **8 December 2026 — self-service customer signup.** The registration branch adds
 Google-first signup with verified email as an alternative. Signup creates a
@@ -60,14 +133,14 @@ mobile number and reviews the request before creating an agreement. The existing
 login, invitation and pending application paths are preserved.
 `CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED` defaults to `False`.
 Migration `accounts.0012_self_service_registration` adds registration and consent
-records. Live Google OAuth, mail delivery and mobile activation require a
-controlled production walkthrough after the release.
+records. Production self-service is enabled. Keep device and inbox evidence
+specific to the release being validated.
 
 **8 December 2026 — owner rate ticker layout.** The desktop ticker now starts
 beside the fixed owner sidebar and aligns with the workspace content. Headless
 Chrome checks reproduced the overlap with the previous CSS and verified the fix
 across the 992px breakpoint, including the expanded rate form and the customer
-ticker. The fix is on `agent/owner-ticker-layout`, pending deployment.
+ticker. The fix is live. The later compact header is local.
 
 **7 December 2026 — owner workspace usability follow-up.**
 On `agent/onboarding-followup`, Today prioritizes queues with items and retains

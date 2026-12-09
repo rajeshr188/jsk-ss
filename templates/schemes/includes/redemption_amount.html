@@ -1,0 +1,8 @@
+{% load workspace %}
+{% if redemption.cash_amount is not None %}
+  ₹{{ redemption.cash_amount|inr }}<br><small class="text-muted">Principal ₹{{ redemption.cash_principal_amount|inr }} · Bonus ₹{{ redemption.cash_bonus_amount|inr }}</small>
+{% elif redemption.gold_quantity is not None %}
+  {{ redemption.gold_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}
+{% else %}
+  {{ redemption.silver_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}
+{% endif %}

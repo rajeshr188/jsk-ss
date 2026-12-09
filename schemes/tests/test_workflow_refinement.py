@@ -184,6 +184,56 @@ class WorkflowRefinementTests(TestCase):
         self.client.force_login(self.other.user)
         self.assertEqual(self.client.get(url, HTTP_HX_REQUEST='true').status_code, 404)
 
+    def test_customer_home_guides_offer_selection_and_separate_approval(self):
+        home = reverse("schemes:my_schemes")
+        self.client.force_login(self.customer.user)
+        self.assertRedirects(self.client.get(reverse("schemes:post_login")), home)
+        self.assertContains(self.client.get(home), reverse("plan_detail", args=[self.plan.pk]))
+        request = self.plan_request()
+        waiting = self.client.get(home)
+        self.assertContains(waiting, "Awaiting showroom approval")
+        self.assertContains(waiting, "No payment is due while you wait.")
+        self.assertEqual(waiting.context["scheme_accounts"], [])
+        self.assertFalse(Contribution.objects.exists())
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.post(reverse("schemes:owner_enrolment_request_enroll", args=[request.pk]), {
+            "plan": self.plan.pk, "metal_grade": self.grade.pk,
+            "start_date": timezone.localdate(), "agreed_months": 12,
+            "audit_reason": "Fixture terms accepted", "current_terms_confirmed": "on",
+        }).status_code, 302)
+        request.refresh_from_db()
+        self.client.force_login(self.customer.user)
+        approved = self.client.get(home)
+        self.assertNotContains(approved, "Awaiting showroom approval")
+        self.assertContains(approved, "Plan and payments")
+        self.assertContains(approved, request.scheme_account.scheme_number)
+        self.assertFalse(Contribution.objects.exists())
+        self.plan.publicly_listed = False
+        self.plan.save(update_fields=["publicly_listed"])
+        self.assertNotContains(self.client.get(home), "Savings plans you can apply for")
+
+    def test_agreements_directory_and_customer_history_keep_scope(self):
+        from schemes.closures import cancel_unused_agreement_directly
+
+        own = self.agreement()
+        other = self.agreement(self.other)
+        closed = self.agreement()
+        cancel_unused_agreement_directly(account_id=closed.pk, actor=self.owner,
+                                        reason="Fixture cancellation", idempotency_key=uuid.uuid4())
+        listing = reverse("schemes:owner_agreements")
+        today = self.client.get(reverse("schemes:owner_today"))
+        self.assertContains(today, "2 open agreements")
+        self.assertContains(self.client.get(listing), other.scheme_number)
+        self.assertNotContains(self.client.get(listing), closed.scheme_number)
+        self.assertContains(self.client.get(listing, {"status": "closed"}), closed.scheme_number)
+        self.client.force_login(self.customer.user)
+        self.assertEqual(self.client.get(listing).status_code, 403)
+        home = self.client.get(reverse("schemes:my_schemes"))
+        self.assertContains(home, own.scheme_number)
+        self.assertNotContains(home, other.scheme_number)
+        self.assertNotContains(home, closed.scheme_number)
+        self.assertContains(self.client.get(reverse("schemes:customer_plans")), closed.scheme_number)
+
     def test_owner_customer_sections_remain_bounded(self):
         for _ in range(13):
             self.agreement()

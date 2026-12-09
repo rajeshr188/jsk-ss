@@ -1983,6 +1983,35 @@ dl.row dt {
 .workspace .section-heading h2 { font-size: 1.3rem; }
 .workspace .card-body.p-4 { padding: 1.25rem !important; }
 .workspace .page-shell { padding-top: 1.5rem; }
+.workspace {
+  --workspace-header-height: 3.5rem;
+}
+.workspace .workspace-header {
+  padding-block: env(safe-area-inset-top, 0px) 0;
+}
+.workspace-header__inner {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  min-height: var(--workspace-header-height);
+  padding-inline: max(.75rem, env(safe-area-inset-left, 0px)) max(.75rem, env(safe-area-inset-right, 0px));
+}
+.workspace-header .brand-lockup { margin: 0; min-height: 2.75rem; }
+.workspace-header .brand-mark { width: 2rem; height: 2rem; }
+.workspace-header .brand-name { font-size: .98rem; }
+.workspace-header__actions {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  margin-inline-start: auto;
+}
+.workspace-header__actions .btn {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: .375rem .625rem;
+  font-size: .875rem;
+  white-space: nowrap;
+}
 .scheme-rate-ticker {
   color: var(--jsk-ink);
   background: var(--jsk-surface);
@@ -2026,9 +2055,14 @@ dl.row dt {
 .workspace-nav-heading { margin: 1.1rem .75rem .3rem; color: #70645c; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
 .workspace-sidebar { --bs-offcanvas-width: 17rem; background: #faf7f1 !important; }
 .workspace-sidebar .offcanvas-body { display: block; padding: .75rem; }
-.customer-navigation { display: flex; flex-wrap: wrap; gap: .25rem; }
-.customer-navigation a { color: #fff; padding: .65rem .7rem; text-decoration: none; border-radius: .4rem; }
-.customer-navigation a:hover, .customer-navigation a[aria-current] { background: #ffffff20; text-decoration: underline; text-underline-offset: .3rem; }
+.customer-navigation { align-items: center; gap: .15rem; }
+.customer-navigation a { padding: .4rem .6rem; white-space: nowrap; }
+.site-navbar .customer-navigation a:is(:hover, :focus-visible, [aria-current]) {
+  color: #fff;
+  background: #ffffff20;
+  text-decoration: underline;
+  text-underline-offset: .3rem;
+}
 .customer-tabs { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: 1rem; }
 .customer-tabs a { padding: .5rem .75rem; border: 1px solid #d8cbb9; border-radius: .4rem; color: #442b21; text-decoration: none; }
 .customer-tabs a[aria-current] { background: #442b21; color: #fff; }
@@ -2040,19 +2074,16 @@ dl.row dt {
 .application-steps [aria-current] { font-weight: 700; color: #442b21; }
 @media (min-width: 992px) {
  .workspace--owner { --owner-sidebar-width: 15rem; }
- .workspace--owner .workspace-sidebar { position: fixed; top: 5rem; bottom: 0; left: 0; width: var(--owner-sidebar-width); overflow-y: auto; border-right: 1px solid #e5dccc; }
+ .workspace--owner .workspace-sidebar { position: fixed; top: calc(var(--workspace-header-height) + env(safe-area-inset-top, 0px) + 1px); bottom: 0; left: 0; width: var(--owner-sidebar-width); overflow-y: auto; border-right: 1px solid #e5dccc; }
  .workspace--owner :is(.scheme-rate-ticker, .page-shell, .footer) { margin-left: var(--owner-sidebar-width); width: calc(100% - var(--owner-sidebar-width)); max-width: none; }
  .workspace--owner :is(.scheme-rate-ticker__inner, .page-shell) { padding-inline: 2rem; }
 }
 @media (max-width: 991.98px) {
- .workspace--customer .customer-navigation { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
- .workspace--customer .customer-navigation a { white-space: nowrap; }
- .workspace .brand-name { max-width: 9rem; font-size: .9rem; }
+ .workspace-sidebar .workspace-nav-link { display: flex; align-items: center; min-height: 2.75rem; }
  .workspace .page-header .page-subtitle { font-size: 1rem; }
 }
 @media print { .workspace--owner .page-shell { margin: 0; width: 100%; } }
 
-@media (max-width: 575.98px) { .workspace--owner .brand-name { display: none; } }
 .attention-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 1rem; }
 .attention-item .btn { flex-shrink: 0; }
 .balance-value { font-size: 1.7rem; font-weight: 600; }

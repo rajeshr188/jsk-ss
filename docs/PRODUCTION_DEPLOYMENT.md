@@ -7,6 +7,49 @@ explicit Razorpay Test/Live modes, and manually published Scheme Rate build. Dev
 
 ## Production-readiness boundary
 
+### Current rollout and next window — 9 December 2026
+
+Production is `be2745f`, published as
+`ghcr.io/rajeshr188/jsk-savings@sha256:0d3c4948d60a495315fe399688eff51a740badb45b05345de1ea7c09efeecc56`.
+Migrations `schemes.0062` and `schemes.0063` are applied. Public readiness,
+open payment operations with no pending Razorpay orders, and the database
+monitor passed. Both 22K customer offers are public. The production database
+is the local single-host PostgreSQL stack with encrypted pgBackRest backups.
+The latest listed backup during this review was `20261205-203040F_20261208-203039D`.
+
+All seven timers are scheduled. The latest scheduled `jsk-image-cleanup.service`
+run refused a stale current-image pin. Root had about 12 GiB available. The pin
+was refreshed against the running revision under the shared maintenance lock,
+with all prior pins preserved and zero cleanup candidates. Confirm the next
+scheduled service result. After each successful rollout, refresh the current
+pin and confirm rollback image retention before cleanup. Keep
+protected rollback images, PostgreSQL, backups, volumes and media outside
+unreviewed cleanup.
+
+The last rollout initially hit a transient TLS failure immediately after Caddy
+started. Confirm a successful HTTPS response with bounded startup retries
+before parsing the health body. If application and migrations already switched,
+verify the running revision and financial checks before restoring only the
+timers recorded as active for that window. Do not restart the deployment simply
+because its last probe failed.
+
+The next app release needs the reviewed 0064/0065 plan and an encrypted
+pre-migration backup. Start with these settings disabled:
+
+| Setting | Purpose |
+| --- | --- |
+| `SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS` | Notices near the end of an open, payable instalment window |
+| `SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES` | Receipt links for recorded real payments and status links for stale live checkout |
+| `CUSTOMER_SELF_SERVICE_WELCOME_EMAIL_ENABLED` | Plan guide after verified self-service signup commits |
+
+Keep existing scheduled audiences active. For the new scheduled audiences,
+review `python manage.py send_scheme_reminders` without `--apply` in the
+approved test or controlled activation sequence. Verify a direct link and receipt
+in an approved inbox, job and owner delivery evidence, suppression of paid,
+pending or test cases where appropriate, and the signup guide's single completion
+path. Configuration changes should use a separate controlled step after the app
+release. The production SMTP backend is SES.
+
 ### CI and image evidence — accepted 7 December 2026
 
 Use the immutable runtime candidate in STATUS, not an assumed tag for the latest

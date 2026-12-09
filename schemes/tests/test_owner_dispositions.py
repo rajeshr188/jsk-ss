@@ -13,7 +13,10 @@ from schemes.closure_selectors import validate_closure_history
 from schemes.models import Contribution, Redemption
 from schemes.owner_dispositions import record_legacy_owner_disposition
 from schemes.selectors import get_metal_balance, get_owner_liability_summary, get_scheme_statement
-from schemes.services import publish_scheme_rate, record_in_store_cash_contribution, validate_contribution_allowed
+from schemes.services import (
+    complete_redemption, publish_scheme_rate, record_in_store_cash_contribution,
+    reverse_redemption, validate_contribution_allowed,
+)
 from schemes.tests.test_audit_exceptions import make_account, make_owner, make_plan
 from schemes.tests.test_scheme_closures import ClosureFixture
 
@@ -81,12 +84,35 @@ class LegacyOwnerDispositionTests(TestCase):
         self.assertEqual(sum(row.quantity for row in get_owner_liability_summary().metal_grades), 0)
         self.assertContains(self.client.get(self.url), "Closed after refund")
         call_command("check_scheme_closures", stdout=StringIO())
+        self.client.force_login(self.account.customer.user)
+        customer_page = self.client.get(reverse("schemes:my_scheme_detail", args=[self.account.scheme_number]))
+        self.assertContains(customer_page, "Refund completed")
+        self.assertContains(customer_page, "Amount refunded")
+        self.assertContains(customer_page, record.external_reference)
+        self.assertNotContains(customer_page, "Settlement records")
+
+    def test_customer_can_expand_preserved_legacy_redemption_correction(self):
+        partial = complete_redemption(scheme_account=self.account, settlement_type=Redemption.SettlementType.JEWELLERY_PURCHASE,
+            amount=Decimal("0.020000"), processed_by=self.owner, idempotency_key=uuid.uuid4(),
+            external_reference="OLD-INVOICE")
+        reverse_redemption(redemption=partial, processed_by=self.owner, reason="Historical entry corrected")
+        self.client.force_login(self.account.customer.user)
+        response = self.client.get(reverse("schemes:my_scheme_detail", args=[self.account.scheme_number]))
+        self.assertContains(response, '<summary class="fw-semibold">Settlement records</summary>')
+        self.assertContains(response, "Historical entry corrected")
+        self.assertContains(response, "OLD-INVOICE")
+        self.assertNotContains(response, "Redemption completed")
 
 
 @override_settings(IN_STORE_CASH_CONTRIBUTIONS_ENABLED=True)
 class ConfiguredOwnerHandoverTests(ClosureFixture, TestCase):
     def test_owner_records_handover_without_customer_request_or_reference(self):
         self.cash()
+        page_url = reverse("schemes:my_scheme_detail", args=[self.account.scheme_number])
+        self.client.force_login(self.account.customer.user)
+        open_agreement = self.client.get(page_url)
+        self.assertNotContains(open_agreement, "Settlement records")
+        self.assertNotContains(open_agreement, "Redemption completed")
         self.client.force_login(self.owner)
         owner_url = reverse("schemes:closure_workspace", args=[self.account.scheme_number])
         start = self.client.post(owner_url, {"operation": "prepare_owner_redemption",
@@ -101,3 +127,9 @@ class ConfiguredOwnerHandoverTests(ClosureFixture, TestCase):
         self.account.refresh_from_db()
         self.assertEqual(self.account.status, "REDEEMED")
         self.assertEqual(self.account.redemptions.get().external_reference, "INV-900")
+        self.client.force_login(self.account.customer.user)
+        completed = self.client.get(page_url)
+        self.assertContains(completed, "Redemption completed")
+        self.assertContains(completed, "Invoice reference")
+        self.assertContains(completed, "INV-900")
+        self.assertNotContains(completed, "Settlement records")

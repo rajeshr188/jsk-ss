@@ -1,0 +1,7 @@
+{% if progress %}
+<div class="mb-3">
+  <p class="small mb-1"><strong>{{ progress.qualified_payments }} of {{ progress.required_payments }}</strong> qualifying payments recorded</p>
+  <progress class="w-100" value="{{ progress.qualified_payments }}" max="{{ progress.required_payments }}"
+            aria-label="Qualifying payments recorded">{{ progress.qualified_payments }} of {{ progress.required_payments }}</progress>
+</div>
+{% endif %}

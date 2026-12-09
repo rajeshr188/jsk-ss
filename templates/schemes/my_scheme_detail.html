@@ -18,9 +18,12 @@
 </div>
 
 {% include 'schemes/includes/plan_next_action.html' %}
+{% include 'schemes/includes/monthly_payment_progress.html' with progress=monthly_progress only %}
 
 {% if scheme_account.status == 'CANCELLED' %}
 <div class="alert alert-secondary" role="status">{% if scheme_account.closed_without_money %}This agreement was closed with no money received. Payment attempt history is retained.{% else %}This unused agreement has been cancelled without a redemption or refund.{% endif %} Your login and other agreements are unchanged.</div>
+{% elif final_redemption %}
+  {% include 'schemes/includes/final_redemption_summary.html' with redemption=final_redemption only %}
 {% elif scheme_account.status == 'REDEEMED' %}
 <div class="alert alert-secondary" role="status">{% if scheme_account.closed_after_refund %}The showroom recorded a completed refund and closed this agreement. The refund is listed on your statement.{% else %}This agreement has been redeemed. Its statement and settlement history remain available.{% endif %}</div>
 {% elif scheme_account.agreement_schema_version == 2 %}
@@ -40,7 +43,7 @@
 </div>
 {% endif %}
 
-{% if payment_availability and not payment_availability.allowed and scheme_account.effective_status != 'REDEEMED' %}
+{% if payment_availability and not payment_availability.allowed and payment_availability.code != 'MONTH_PAID' and scheme_account.effective_status != 'REDEEMED' %}
 <div class="alert alert-warning" role="status">
   {{ payment_availability.message }}
   {% if payment_availability.next_opening %} Expected next opening: {{ payment_availability.next_opening|date:"D, d M Y, g:i A" }}.{% endif %}
@@ -74,13 +77,15 @@
 </div></div>
 {% endif %}
 
+{% include 'schemes/includes/metal_accumulation.html' with points=accumulation_points only %}
+
 {% if scheme_account.savings_mode == "INR_CREDIT" %}<p class="alert alert-info">INR jewellery purchase credit has no metal rate or allocated grams. <a href="{% url 'schemes:scheme_statement' scheme_account.scheme_number %}">View the validated principal and settlement statement</a> for outstanding principal, handovers, refunds and separate benefits.</p>{% endif %}
 <details class="card mb-4 p-3">
   <summary class="fw-semibold">Agreement terms and eligibility</summary>
   {% include 'schemes/includes/agreement_basis.html' %}
 </details>
 
-<h2 class="h4">Contribution history</h2>
+<h2 class="h4" id="contribution-history">Contribution history</h2>
 {% include 'schemes/includes/pagination.html' %}
 <div class="table-responsive d-none d-md-block">
   <table class="table align-middle">
@@ -171,7 +176,9 @@
 
 {% include 'schemes/includes/pagination.html' %}
 <details class="card card-body mb-4"><summary>Agreed plan terms</summary><dl class="row mt-3 mb-0"><dt class="col-sm-5">Duration</dt><dd class="col-sm-7">{% if scheme_account.agreed_months is not None %}{{ scheme_account.agreed_months }} months{% else %}No fixed-duration condition{% endif %}</dd><dt class="col-sm-5">Contribution frequency</dt><dd class="col-sm-7">{{ scheme_account.get_frequency_rule_snapshot_display }}</dd><dt class="col-sm-5">Agreed contribution</dt><dd class="col-sm-7">{% if scheme_account.amount_rule_snapshot == "FIXED" %}₹{{ scheme_account.fixed_amount_snapshot|inr }}{% else %}From ₹{{ scheme_account.minimum_amount_snapshot|inr }}{% if scheme_account.maximum_amount_snapshot %}, up to ₹{{ scheme_account.maximum_amount_snapshot|inr }}{% endif %}{% endif %}</dd><dt class="col-sm-5">Agreed amount rule</dt><dd class="col-sm-7">{{ scheme_account.get_amount_rule_snapshot_display }}</dd></dl></details>
-<div class="section-heading"><div><h2>Redemption history</h2><p>Completed settlements and preserved reversals.</p></div></div>
+{% if redemptions and not final_redemption %}
+<details class="card card-body mb-4"{% if request.GET.redemption_page %} open{% endif %}>
+<summary class="fw-semibold">Settlement records</summary>
 <div class="table-responsive d-none d-md-block">
   <table class="table align-middle">
     <thead><tr><th scope="col">Completed</th><th scope="col">Reference</th><th scope="col">Settlement</th><th scope="col">Entitlement redeemed</th><th scope="col">External reference</th><th scope="col">Status</th></tr></thead>
@@ -181,15 +188,11 @@
         <td>{{ redemption.completed_at|date:'d M Y, g:i A' }}</td>
         <td>{{ redemption.redemption_number }}</td>
         <td>{{ redemption.get_settlement_type_display }}</td>
-        <td>
-          {% if redemption.cash_amount is not None %}₹{{ redemption.cash_amount|inr }}<br><small class="text-muted">Principal ₹{{ redemption.cash_principal_amount|inr }} · Bonus ₹{{ redemption.cash_bonus_amount|inr }}</small>
-          {% elif redemption.gold_quantity is not None %}{{ redemption.gold_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}
-          {% else %}{{ redemption.silver_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}{% endif %}
-        </td>
+        <td>{% include 'schemes/includes/redemption_amount.html' %}</td>
         <td>{{ redemption.external_reference|default:'—' }}</td>
         <td>{% if redemption.reversal %}<span class="badge text-bg-secondary">Reversed</span><br><small class="text-muted">{{ redemption.reversal.reason }}</small>{% else %}<span class="badge text-bg-success">Completed</span>{% endif %}</td>
       </tr>
-      {% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No redemptions recorded.</td></tr>{% endfor %}
+      {% endfor %}
     </tbody>
   </table>
 </div>
@@ -202,16 +205,14 @@
     </div>
     <dl class="row small">
       <dt class="col-5">Settlement</dt><dd class="col-7 text-end">{{ redemption.get_settlement_type_display }}</dd>
-      <dt class="col-5">Entitlement</dt><dd class="col-7 text-end">
-        {% if redemption.cash_amount is not None %}₹{{ redemption.cash_amount|inr }}<br><span class="text-muted">Principal ₹{{ redemption.cash_principal_amount|inr }} · Bonus ₹{{ redemption.cash_bonus_amount|inr }}</span>
-        {% elif redemption.gold_quantity is not None %}{{ redemption.gold_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}
-        {% else %}{{ redemption.silver_quantity|floatformat:3 }} g {{ redemption.metal_grade.display_name }}{% endif %}
-      </dd>
+      <dt class="col-5">Entitlement</dt><dd class="col-7 text-end">{% include 'schemes/includes/redemption_amount.html' %}</dd>
       <dt class="col-5">External reference</dt><dd class="col-7 text-end text-break">{{ redemption.external_reference|default:'—' }}</dd>
       {% if redemption.reversal %}<dt class="col-5">Reversal reason</dt><dd class="col-7 text-end">{{ redemption.reversal.reason }}</dd>{% endif %}
     </dl>
   </div></article>
-  {% empty %}<div class="card empty-state"><p class="mb-0">No redemptions recorded.</p></div>{% endfor %}
+  {% endfor %}
 </div>
-{% include 'schemes/includes/pagination.html' with page_obj=redemptions_page page_param='redemption_page' %}
+{% if redemptions_page.has_other_pages %}{% include 'schemes/includes/pagination.html' with page_obj=redemptions_page page_param='redemption_page' %}{% endif %}
+</details>
+{% endif %}
 {% endblock %}

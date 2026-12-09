@@ -5,6 +5,11 @@ This document is the canonical readiness record for `FW-MOBILE-001`, the bounded
 ADR-0014 without adding a mobile API, native authentication, or client-authoritative
 financial logic.
 
+**9 December status:** PWA is enabled on production release `be2745f`. The
+compact workspace header, plan progress and settlement display are local changes.
+Check them on mobile before the next app release. That review does not itself
+complete Play Console submission or expand the pilot.
+
 Status: **in progress — `FW-MOBILE-002` is production-accepted, the verified
 organization owns the registered Play package and Play-managed app-signing identity,
 and Play accepted a GitHub-built, upload-key-signed AAB for Internal Testing. The

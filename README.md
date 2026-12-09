@@ -16,6 +16,12 @@ deferred work in [FUTURE_WORK](docs/FUTURE_WORK.md), and financial rules in
 The [deployment guide](docs/PRODUCTION_DEPLOYMENT.md) identifies the active
 single-host PostgreSQL profile; older managed-database commands are historical.
 
+Production currently offers flexible and monthly 22K jewellery savings.
+Self-service signup creates a customer login, and the showroom separately
+approves each plan application. Customers sign in to pay and review their
+agreement. Owners record final fulfilment through Manage agreement. See
+[current status](docs/STATUS.md) for the deployed release and local changes.
+
 ## Technology
 
 - Python 3.12+, Django 6, PostgreSQL
@@ -68,7 +74,13 @@ Alternatively, set `DJANGO_SECRET_KEY` and run `docker compose up --build`; Comp
 | `DEFAULT_FROM_EMAIL` | no | Sender for authentication emails |
 | `CUSTOMER_INVITATION_EXPIRY_HOURS` | no | Customer login invitation lifetime; defaults to `72`, bounded to `1`–`168` hours |
 | `PUBLIC_CUSTOMER_REGISTRATION_ENABLED` | onboarding rollout | Default-off staged access application; it never opens direct allauth signup or creates a scheme |
-| `CUSTOMER_GOOGLE_LOGIN_ENABLED` | social-auth rollout | Default-off Google credential for an already-approved customer; disabling it preserves password login |
+| `CUSTOMER_GOOGLE_LOGIN_ENABLED` | social-auth rollout | Google sign-in and the verified self-service Google path when that flow is enabled. Password sign-in remains available |
+| `CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED` | onboarding rollout | Enables self-service customer login creation. Enrolment remains owner-approved |
+| `CUSTOMER_ENROLMENT_REQUESTS_ENABLED` | onboarding rollout | Enables plan applications for eligible signed-in customers |
+| `SCHEME_REMINDERS_ENABLED` | scheduled email | Master scheduled-reminder switch |
+| `SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS` | scheduled email | Default-off unpaid instalment reminders close to the contractual deadline |
+| `SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES` | scheduled email | Default-off receipt links and stale live-checkout notices |
+| `CUSTOMER_SELF_SERVICE_WELCOME_EMAIL_ENABLED` | signup email | Default-off guide after completed self-service signup |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` | Google OAuth | Server-side Web OAuth credentials; both must be set together and the secret must never reach frontend code |
 | `EMAIL_BACKEND` | production | Delivery backend; deploy checks reject console, dummy, and in-memory backends |
 | `EMAIL_HOST`, `EMAIL_PORT` | SMTP | SMTP server and port |

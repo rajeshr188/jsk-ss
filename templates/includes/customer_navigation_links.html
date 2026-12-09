@@ -1,0 +1,7 @@
+{% with current=request.resolver_match.url_name %}
+<a class="{{ link_class }}" href="{% url 'schemes:my_schemes' %}"{% if current == 'my_schemes' %} aria-current="page"{% endif %}>Home</a>
+<a class="{{ link_class }}" href="{% url 'schemes:customer_plans' %}"{% if current == 'customer_plans' %} aria-current="page"{% elif current == 'my_scheme_detail' or current == 'pay_contribution' %} aria-current="location"{% endif %}>My plans</a>
+<a class="{{ link_class }}" href="{% url 'schemes:customer_applications' %}"{% if current == 'customer_applications' %} aria-current="page"{% elif current == 'my_enrolment_request_detail' or current == 'scheme_enrolment_request_create' %} aria-current="location"{% endif %}>Applications</a>
+<a class="{{ link_class }}" href="{% url 'schemes:customer_documents' %}"{% if current == 'customer_documents' %} aria-current="page"{% endif %}>Documents</a>
+<a class="{{ link_class }}" href="{% url 'contact' %}"{% if current == 'contact' %} aria-current="page"{% endif %}>Help</a>
+{% endwith %}

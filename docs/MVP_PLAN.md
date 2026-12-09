@@ -1,5 +1,31 @@
 # MVP Plan
 
+## Current delivery order — 9 December 2026
+
+1. **Verify image cleanup before the next production window.** The stale
+   current-image pin was corrected while preserving all prior pins. The locked
+   preview found zero candidates. Confirm a successful timer run and refresh
+   the current pin again after the next healthy release.
+2. **Package the current app work in one review.** Include both workspaces,
+   monthly windows, savings metrics, simplified settlement views and the three
+   opt-in customer email settings. Review desktop and mobile with synthetic
+   customers, replay the email scenarios locally, and check migrations 0064/0065
+   on PostgreSQL. Run one full hosted PR gate on the final reviewed tree.
+3. **Deploy the scanned main digest with the new email switches off.** Check
+   recovery, migration plan, public readiness, roles, customer balances,
+   payment intake and all seven timer schedules. Keep the previous image pinned.
+4. **Activate and verify the emails separately.** Review a scheduled-reminder
+   dry run and real-inbox delivery for an approved recipient. Then enable the
+   monthly, payment-update and welcome flows individually. Continue to observe
+   genuine delivery evidence in the owner log or provider, as appropriate.
+5. **Use customer feedback for the next product iteration.** First candidates
+   are the active monthly deadline beside the payment button and clearer
+   payment outcome states. Keep the two live 22K offers as the core range.
+
+The two overdue deletion reviews are a separate owner operation. Keep native
+mobile expansion, new plan variants and paid monitoring deferred. Older dated
+checklists document prior decisions and do not supersede this sequence.
+
 ## Accepted CI execution sequence — 7 December 2026
 
 - [x] #84 full 1,601-case acceptance and protected merge `3ccab98`.

@@ -55,7 +55,7 @@ class PlanManualTests(SimpleTestCase):
     def test_actual_gate_state_is_reported_without_changing_edition(self):
         response = plan_manual(self.request())
         self.assertContains(response, "<strong>enabled</strong>", html=True)
-        self.assertContains(response, "Edition 6")
+        self.assertContains(response, "Edition 7")
         self.assertContains(response, "7 December 2026")
         self.assertContains(response, "not a live deployment assessment")
 

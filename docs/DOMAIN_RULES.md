@@ -2,6 +2,23 @@
 
 This is the canonical source for stable business rules.
 
+## Current customer journey
+
+- Self-service signup creates a verified login and customer profile. The
+  separate plan application needs showroom approval before an agreement can
+  accept payment. Invitations and the older review paths still follow their
+  individual contracts.
+- A monthly deadline is the last India-local day of the recorded payment
+  window. Qualification, payment limits, pauses, holds and eligibility continue
+  to follow that agreement's frozen terms. An email never creates authority.
+- Customer acquisition cost uses recorded paid amounts divided by six-decimal
+  credited grams for one exact grade. Reversed payments are excluded; a
+  redemption changes remaining grams and leaves acquisition history intact.
+- Current owner fulfilment records one full completed jewellery handover or
+  applicable final settlement. Legacy partial records and reversals continue
+  to explain balances and must remain available on statements. The customer
+  display may summarize a single final disposition.
+
 ## Authentication and onboarding rules
 
 - **AUTH-001:** A login account is not itself an active savings agreement; only a valid `SchemeAccount` represents enrolment.

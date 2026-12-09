@@ -51,10 +51,14 @@ updates into a ready runtime PR. A draft intentionally cannot satisfy release ga
 Prose-only evidence belongs in a separate lightweight PR; the served HTML handbook
 and its assets remain runtime changes. Never use `[skip ci]` to bypass required checks.
 
-Once ADR-0019 is activated, an unchanged two-parent merge may reuse a fresh complete
+ADR-0019 is active. An unchanged two-parent merge may reuse a fresh complete
 PR proof and still builds/scans a new main image. A different tree or unavailable
 proof runs full CI. Manual dispatch always forces full validation. Do not assume
 that an old PR pass or a similar-looking source snapshot is reusable evidence.
+
+Review locally with synthetic customer and owner logins. Keep new notification
+switches off unless testing with an in-memory backend and inspect scheduled
+reminder candidates without `--apply` before controlled delivery acceptance.
 
 1. Put financial mutations in explicit services and non-trivial reads in selectors.
    Preserve Decimal precision, database invariants and separate liabilities.

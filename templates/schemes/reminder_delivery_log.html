@@ -7,12 +7,12 @@
   <div>
     <p class="page-eyebrow">Customer communication</p>
     <h1>Reminder deliveries</h1>
-    <p class="page-subtitle">Provider-acceptance evidence for eligibility, allocation-exception, metal redemption and final INR settlement emails.</p>
+    <p class="page-subtitle">Delivery history for payment reminders, eligibility notices and settlement emails.</p>
   </div>
 </div>
 
 {% if reminders_enabled %}
-<div class="alert alert-success" role="status">Scheduled reminder sending is enabled. Eligibility notices are configured for {{ eligibility_days|join:', ' }} days before the contractual date.</div>
+<div class="alert alert-success" role="status">Scheduled reminder sending is enabled. Eligibility notices are configured for {{ eligibility_days|join:', ' }} days before the contractual date. Monthly payment reminders are {% if monthly_payment_reminders_enabled %}enabled{% else %}disabled{% endif %}.</div>
 {% else %}
 <div class="alert alert-warning" role="status">Scheduled reminder sending is disabled. Existing delivery records remain available.</div>
 {% endif %}

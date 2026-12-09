@@ -39,6 +39,14 @@
 
 Configuration comes from process environment variables. `.env.example` is documentation; use shell/IDE variables, Replit Secrets, or a deployment secret manager for real values.
 
+For a workspace walkthrough, use a disposable PostgreSQL database and synthetic
+new customer, existing customer and owner identities. With debug enabled, mock
+checkout can exercise the legacy practice path. Test configured Live-only
+contracts with synthetic provider responses in the test suite. Keep real SMTP
+credentials outside this setup. Use the in-memory email backend to inspect
+messages and run `python manage.py send_scheme_reminders` without `--apply`
+to inspect scheduled candidates.
+
 ## Adding a domain feature
 
 Read the agent contract and domain rules, implement one milestone slice, add constraints and focused tests, apply migrations against PostgreSQL, run the regression suite and checks, manually exercise the flow, then update status/architecture only where reality changed.

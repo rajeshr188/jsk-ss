@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -14,6 +14,7 @@ class PaymentAvailability:
     code: str
     message: str
     next_opening: datetime | None = None
+    next_payment_on: date | None = None
 
 
 OPEN = PaymentAvailability(

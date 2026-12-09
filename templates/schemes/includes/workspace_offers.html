@@ -1,0 +1,22 @@
+{% if available_offers %}
+<section class="my-4" aria-labelledby="workspace-offers">
+  <div class="section-heading">
+    <div><h2 class="h4" id="workspace-offers">Savings plans you can apply for</h2>
+      <p>Choose a plan and apply. The showroom reviews each application before you can pay.</p>
+    </div>
+    <a href="{% url 'pricing' %}">Browse all plans</a>
+  </div>
+  <div class="row g-3">
+    {% for offer in available_offers %}
+    <div class="col-12 col-lg-4">
+      <article class="card card-body h-100">
+        <h3 class="h5">{{ offer.name }}</h3>
+        <p class="mb-1">{{ offer.public_facts.accumulation }}</p>
+        <p class="small text-secondary">{{ offer.public_facts.amount }}</p>
+        <a class="btn btn-outline-dark align-self-start mt-auto" href="{% url 'plan_detail' offer.pk %}" aria-label="View {{ offer.name }}">View plan</a>
+      </article>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}

@@ -11,13 +11,13 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from django.db.models import Case, Count, DecimalField, Exists, F, OuterRef, Q, Subquery, Sum, Value, When
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncMonth
 from django.utils import timezone
 
 from accounts.models import CustomerInvitation, CustomerRegistration
 
 from .bonuses import cash_bonus_policy_for_account
-from .eligibility import eligibility_days_until, is_redemption_eligible
+from .eligibility import add_calendar_months, eligibility_days_until, is_redemption_eligible
 from .models import (
     AuditEvent,
     Contribution,
@@ -261,6 +261,13 @@ class SchemeStatement:
         return any(entry.practice_record for entry in self.entries)
 
 
+def _paid_metal_allocations():
+    return MetalAllocation.objects.filter(
+        contribution__status=Contribution.Status.PAID,
+        metal_grade_id=F("contribution__scheme_account__metal_grade_id"),
+    )
+
+
 def get_customer_scheme_summary(user):
     money_field = DecimalField(max_digits=14, decimal_places=2)
     metal_field = DecimalField(max_digits=18, decimal_places=6)
@@ -273,16 +280,9 @@ def get_customer_scheme_summary(user):
         .annotate(total=Sum("amount"))
         .values("total")
     )
-    metal_allocations = (
-        MetalAllocation.objects.filter(
-            contribution__scheme_account=OuterRef("pk"),
-            contribution__status=Contribution.Status.PAID,
-            metal_grade_id=OuterRef("metal_grade_id"),
-        )
-        .values("contribution__scheme_account")
-        .annotate(total=Sum("quantity"))
-        .values("total")
-    )
+    metal_allocations = _paid_metal_allocations().filter(
+        contribution__scheme_account=OuterRef("pk"),
+    ).values("contribution__scheme_account").annotate(grams=Sum("quantity"), paid=Sum("contribution__amount"))
     cash_redemptions = (
         Redemption.objects.filter(
             scheme_account=OuterRef("pk"),
@@ -315,7 +315,7 @@ def get_customer_scheme_summary(user):
     )
     return (
         SchemeAccount.objects.filter(customer__user=user)
-        .select_related("plan", "customer", "metal_grade")
+        .select_related("plan", "customer", "metal_grade", "configuration_snapshot")
         .annotate(
             cash_contributed=Coalesce(
                 Subquery(cash_contributions, output_field=money_field),
@@ -323,9 +323,14 @@ def get_customer_scheme_summary(user):
                 output_field=money_field,
             ),
             metal_allocated=Coalesce(
-                Subquery(metal_allocations, output_field=metal_field),
+                Subquery(metal_allocations.values("grams"), output_field=metal_field),
                 Value(Decimal("0.000000")),
                 output_field=metal_field,
+            ),
+            metal_acquisition_paid=Coalesce(
+                Subquery(metal_allocations.values("paid"), output_field=money_field),
+                Value(Decimal("0.00")),
+                output_field=money_field,
             ),
             cash_redeemed=Coalesce(
                 Subquery(cash_redemptions, output_field=money_field),
@@ -361,11 +366,24 @@ def get_customer_scheme_summary(user):
     )
 
 
+def get_open_agreements(accounts):
+    return accounts.exclude(status__in=[SchemeAccount.Status.REDEEMED, SchemeAccount.Status.CANCELLED])
+
+
+def get_owner_agreements(*, closed=False):
+    agreements = SchemeAccount.objects.select_related(
+        "customer", "plan", "metal_grade", "configuration_snapshot", "plan_revision",
+    ).order_by("-created_at", "-pk")
+    if closed:
+        return agreements.filter(status__in=[SchemeAccount.Status.REDEEMED, SchemeAccount.Status.CANCELLED])
+    return get_open_agreements(agreements)
+
+
 def get_customer_savings_totals(accounts):
     """Summarize remaining verified balances before the agreement list is paginated."""
     from .inr_settlement_selectors import inr_settlement_balance
 
-    open_accounts = accounts.exclude(status__in=[SchemeAccount.Status.REDEEMED, SchemeAccount.Status.CANCELLED])
+    open_accounts = get_open_agreements(accounts)
     recorded_balances = open_accounts.exclude(savings_mode=SchemeAccount.SavingsMode.INR_CREDIT).order_by(
         "metal_grade__display_order", "metal_grade__code",
     ).values_list("savings_mode", "metal_grade__display_name", "metal_grade__code", "metal_balance", "cash_balance")
@@ -792,14 +810,6 @@ def get_customer_document_payments(user):
     return get_owner_contributions().filter(scheme_account__customer__user=user, status__in=RECEIPT_PAYMENT_STATUSES).order_by("-created_at", "-pk")
 
 
-def get_customer_attention_accounts(user):
-    rows = Contribution.objects.filter(scheme_account=OuterRef("pk"))
-    return get_customer_scheme_summary(user).annotate(
-        workspace_received=Exists(rows.filter(status__in=SUCCESSFUL_PAYMENT_STATUSES)),
-        workspace_unresolved=Exists(rows.filter(Q(status="PAID_UNALLOCATED") | Q(status="PENDING", payment_gateway="razorpay"))),
-    ).filter(Q(workspace_received=False) | Q(workspace_unresolved=True)).exclude(status__in=["REDEEMED", "CANCELLED"]).order_by("-workspace_unresolved", "start_date", "pk")[:6]
-
-
 def get_customer_payment_availability(scheme_account):
     """Read-only presentation of initiation rules; services still enforce them."""
     from .closure_selectors import accepted_closure
@@ -825,6 +835,7 @@ def get_customer_payment_availability(scheme_account):
     if not payment_gateway_is_configured():
         return blocked("UNCONFIGURED", "Online payments are currently unavailable. Contact the showroom for assistance.")
     from .instalments import AGREEMENT_TIMEZONE, has_monthly_instalments
+    from .instalment_selectors import InstalmentPeriodPaid
     monthly = has_monthly_instalments(scheme_account)
     if monthly:
         from django.core.exceptions import ValidationError
@@ -844,6 +855,9 @@ def get_customer_payment_availability(scheme_account):
                 current_instalment_period(scheme_account)
             elif resumable.gateway_mode != settings.RAZORPAY_MODE:
                 return blocked("MODE_MISMATCH", "The showroom must review an earlier payment attempt before you can continue.")
+        except InstalmentPeriodPaid as exc:
+            return PaymentAvailability(False, "MONTH_PAID", "Your payment for this period is recorded.",
+                                       next_payment_on=exc.next_payment_on)
         except ValidationError as exc:
             return blocked("INSTALMENT_UNAVAILABLE", " ".join(exc.messages))
     today = timezone.localdate(timezone=AGREEMENT_TIMEZONE) if monthly else timezone.localdate()
@@ -867,6 +881,13 @@ def get_customer_payment_availability(scheme_account):
         period = today.replace(day=1)
         contributions = Contribution.objects.filter(scheme_account=scheme_account, contribution_period=period)
         if contributions.filter(status__in=SUCCESSFUL_PAYMENT_STATUSES).exists():
+            if scheme_account.amount_rule_snapshot == SchemePlan.AmountRule.FIXED:
+                from .eligibility import add_calendar_months
+                next_month = add_calendar_months(period, 1)
+                if (scheme_account.allow_post_eligibility_contributions_snapshot
+                        or (scheme_account.eligible_from is not None and next_month < scheme_account.eligible_from)):
+                    return PaymentAvailability(False, "MONTH_PAID", "Your payment for this month is recorded.",
+                                               next_payment_on=next_month)
             return blocked("MONTH_PAID", "Your contribution for this calendar month has been received.")
         pending = contributions.filter(status=Contribution.Status.PENDING, payment_gateway="razorpay").first()
         if pending is not None:
@@ -927,6 +948,10 @@ def get_customer_plan_next_action(scheme_account, availability=None):
     real_received = contributions.filter(status__in=SUCCESSFUL_PAYMENT_STATUSES).filter(
         Q(payment_gateway="in_store_cash") | Q(payment_gateway="razorpay", gateway_mode=GatewayMode.LIVE),
     ).exists()
+    if availability.code == "MONTH_PAID":
+        return dict(stage="Payment recorded", message=availability.message,
+                    next_payment_on=availability.next_payment_on, label="View payment history",
+                    url=history_url + "#contribution-history", can_pay=False)
     if not availability.allowed:
         message = availability.message
         if availability.code == "NOT_STARTED":
@@ -938,7 +963,7 @@ def get_customer_plan_next_action(scheme_account, availability=None):
     gateway = get_payment_gateway()
     test_checkout = gateway.name == "razorpay" and gateway.mode == "test"
     practice_checkout = gateway.name == "mock"
-    label = "Make a contribution" if real_received else "Make first payment"
+    label = "Make a payment"
     if test_checkout:
         label = "Open test checkout"
     elif practice_checkout:
@@ -956,7 +981,7 @@ def get_customer_request_progress(user, limit=3, attention_only=False):
     from .services import enrolment_request_offer_is_current
     requests = get_customer_enrolment_requests(user)
     if attention_only:
-        requests = requests.filter(status=SchemeEnrolmentRequest.Status.PENDING_OWNER_REVIEW)
+        requests = requests.filter(status=SchemeEnrolmentRequest.Status.PENDING_OWNER_REVIEW, expires_at__gt=timezone.now())
     requests = requests.annotate(
         priority=Case(When(status=SchemeEnrolmentRequest.Status.PENDING_OWNER_REVIEW, then=Value(0)), default=Value(1)),
     ).order_by("priority", "-created_at", "-pk")[:limit]
@@ -968,7 +993,8 @@ def get_customer_request_progress(user, limit=3, attention_only=False):
         else:
             message = "Contact the showroom to discuss the recorded decision."
             if item.effective_status == SchemeEnrolmentRequest.Status.PENDING_OWNER_REVIEW:
-                message = "The showroom must review your application. No payment is due before an agreement is created."
+                stage = "Awaiting showroom approval"
+                message = "The showroom reviews each plan application separately. Once approved, this plan will appear under My plans with its payment options. No payment is due while you wait."
                 if not enrolment_request_offer_is_current(item):
                     stage = "Confirm current terms"
                     message = "The offer changed. Open your application to withdraw it and submit a fresh confirmation."
@@ -982,7 +1008,7 @@ def get_customer_request_progress(user, limit=3, attention_only=False):
 
 def get_redemption_history(scheme_account):
     return scheme_account.redemptions.select_related(
-        "processed_by", "reversal", "reversal__processed_by", "configured_settlement"
+        "processed_by", "reversal", "reversal__processed_by", "configured_settlement", "metal_grade",
     )
 
 
@@ -1555,15 +1581,60 @@ def get_metal_acquisition_summary(scheme_account):
     """
     if scheme_account.savings_mode not in {"GOLD", "SILVER"} or not scheme_account.metal_grade_id:
         return None
-    totals = MetalAllocation.objects.filter(
-        contribution__scheme_account=scheme_account,
-        contribution__status=Contribution.Status.PAID,
-        metal_grade_id=scheme_account.metal_grade_id,
-    ).aggregate(paid=Sum("contribution__amount"), grams=Sum("quantity"))
-    paid = totals["paid"] or Decimal("0.00")
-    grams = totals["grams"] or Decimal("0.000000")
+    if hasattr(scheme_account, "metal_acquisition_paid"):
+        paid, grams = scheme_account.metal_acquisition_paid, scheme_account.metal_allocated
+    else:
+        totals = _paid_metal_allocations().filter(contribution__scheme_account=scheme_account).aggregate(
+            paid=Sum("contribution__amount"), grams=Sum("quantity"),
+        )
+        paid = totals["paid"] or Decimal("0.00")
+        grams = totals["grams"] or Decimal("0.000000")
     average = (paid / grams).quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP) if grams > 0 else None
     return MetalAcquisitionSummary(paid, grams, average)
+
+
+def get_customer_metal_accumulation(accounts):
+    """Cumulative grams from recorded allocations, grouped by India-local month."""
+    from .instalments import AGREEMENT_TIMEZONE
+
+    account_ids = [a.pk for a in accounts if a.savings_mode in ("GOLD", "SILVER")
+                   and a.frequency_rule_snapshot == SchemePlan.FrequencyRule.FLEXIBLE]
+    if not account_ids:
+        return {}
+    current_month = timezone.localdate(timezone=AGREEMENT_TIMEZONE).replace(day=1)
+    months = [add_calendar_months(current_month, offset) for offset in range(-5, 1)]
+    rows = _paid_metal_allocations().filter(contribution__scheme_account_id__in=account_ids).annotate(
+        month=TruncMonth("created_at", tzinfo=AGREEMENT_TIMEZONE),
+    ).values("contribution__scheme_account_id", "month").annotate(grams=Sum("quantity")).order_by(
+        "contribution__scheme_account_id", "month",
+    )
+    by_account = {}
+    for row in rows:
+        month = row["month"].date()
+        if month <= current_month:
+            by_account.setdefault(row["contribution__scheme_account_id"], {})[month] = row["grams"]
+    charts = {}
+    for account_id, monthly_grams in by_account.items():
+        running = sum((grams for month, grams in monthly_grams.items() if month < months[0]), Decimal(0))
+        points = []
+        for month in months:
+            running += monthly_grams.get(month, Decimal(0))
+            points.append((month, running))
+        charts[account_id] = points
+    return charts
+
+
+def get_customer_monthly_progress(account):
+    from .instalments import has_monthly_instalments
+
+    if not has_monthly_instalments(account) or account.status not in (
+        SchemeAccount.Status.ACTIVE, SchemeAccount.Status.REDEMPTION_ELIGIBLE,
+    ):
+        return None
+    progress = account.independent_eligibility if account.agreement_schema_version == 2 else account.monthly_eligibility
+    if progress.required_payments and progress.state not in ("REVIEW", "CLOSURE_PENDING"):
+        return progress
+    return None
 
 
 def get_outstanding_entitlement(scheme_account):
