@@ -258,17 +258,17 @@ class ActivationContinuationTests(ApplicationFixtures, TestCase):
                                        customer_message="Another plan application", actor=self.user)
         with override_settings(CUSTOMER_ENROLMENT_REQUESTS_ENABLED=False):
             response = self.client.get(reverse("schemes:my_schemes"))
-        self.assertContains(response, "Your application progress")
+        self.assertContains(response, "Plan applications")
         content = response.content.decode()
-        self.assertLess(content.index("Your application progress"), content.index(self.account.scheme_number))
-        self.assertContains(response, "No payment is due before an agreement is created")
+        self.assertLess(content.index("Plan applications"), content.index(self.account.scheme_number))
+        self.assertContains(response, "Awaiting showroom approval")
+        self.assertContains(response, "No payment is due while you wait.")
         self.assertIn("no-store", response["Cache-Control"])
-        self.assertEqual(len(response.context["plan_applications"]), 1)
         self.assertEqual(len(response.context["application_updates"]), 1)
         self.client.force_login(self.owner)
         other = self.client.get(reverse("schemes:my_schemes"))
         self.assertNotContains(other, self.account.scheme_number)
-        self.assertFalse(other.context["plan_applications"])
+        self.assertFalse(other.context["application_updates"])
 
     def test_query_payment_claim_cannot_override_server_record(self):
         self.activate()
