@@ -40,6 +40,102 @@ class IndependentCustomerWorkflowTests(TestCase):
     def pay_url(self, account):
         return reverse("schemes:pay_contribution", args=[account.scheme_number])
 
+    def test_fixed_monthly_payment_action_follows_agreed_window(self):
+        for basis in ("CALENDAR_MONTH", "ANNIVERSARY"):
+            with self.subTest(basis=basis):
+                self.client.force_login(self.customer.user)
+                account = self.account(True, required_count=2, period_basis=basis)
+                home = reverse("schemes:my_schemes")
+                detail = reverse("schemes:my_scheme_detail", args=[account.scheme_number])
+                self.assertContains(self.client.get(detail), "Make a payment")
+                self.cash(account)
+                next_period = account.instalment_periods.get(number=2)
+                action = get_customer_plan_next_action(account)
+                self.assertFalse(action["can_pay"])
+                self.assertEqual(action["next_payment_on"], next_period.starts_on)
+                for url in (home, detail):
+                    content = self.client.get(url)
+                    self.assertContains(content, "<strong>1 of 2</strong> qualifying payments recorded")
+                    self.assertContains(content, "Next scheduled payment opens")
+                    self.assertContains(content, next_period.starts_on.strftime("%d %b %Y"))
+                    self.assertNotContains(content, self.pay_url(account))
+                opens_at = NOW + timedelta(days=(next_period.starts_on - NOW.date()).days)
+                with patch("django.utils.timezone.now", return_value=opens_at):
+                    self.client.force_login(self.customer.user)
+                    self.assertContains(self.client.get(detail), "Make a payment")
+                    self.cash(account)
+                    self.assertNotContains(self.client.get(detail), "Next scheduled payment opens")
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        SCHEME_REMINDERS_ENABLED=True,
+        SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS=True,
+    )
+    def test_due_notice_records_one_delivery_and_skips_paid_or_pending_periods(self):
+        from django.core import mail
+        from django.utils import timezone
+        from schemes.instalments import AGREEMENT_TIMEZONE
+        from schemes.reminders import build_scheme_reminder_plan, deliver_scheme_reminder
+
+        due = self.account(True, required_count=2)
+        paid = self.account(True, required_count=2)
+        pending = self.account(True, required_count=2)
+        self.cash(paid)
+        initiate_razorpay_contribution(scheme_account=pending, amount=Decimal("500"), gateway=self.gateway())
+        today = timezone.localdate(timezone=AGREEMENT_TIMEZONE)
+        candidates = [c for c in build_scheme_reminder_plan(as_of=today).candidates
+                      if c.kind == "MONTHLY_PAYMENT_DUE"]
+        self.assertEqual([item.scheme_account.pk for item in candidates], [due.pk])
+        notice = candidates[0]
+        self.assertEqual(notice.event_date, due.instalment_periods.get(number=1).ends_before - timedelta(days=1))
+        self.assertEqual(deliver_scheme_reminder(notice, as_of=today).outcome, "SENT")
+        self.assertEqual(deliver_scheme_reminder(notice, as_of=today).outcome, "ALREADY_SENT")
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("INR 500.00", mail.outbox[0].body)
+        self.assertIn(reverse("schemes:my_scheme_detail", args=[due.scheme_number]), mail.outbox[0].body)
+        self.cash(due)
+        self.assertEqual(deliver_scheme_reminder(notice, as_of=today).outcome, "SKIPPED")
+
+    @override_settings(SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS=True)
+    def test_due_notice_is_not_sent_before_window_or_replayed(self):
+        from django.utils import timezone
+        from schemes.instalments import AGREEMENT_TIMEZONE
+        from schemes.monthly_payment_reminders import monthly_payment_reminder_periods
+
+        self.account(True, required_count=2, period_basis="ANNIVERSARY")
+        today = timezone.localdate(timezone=AGREEMENT_TIMEZONE)
+        self.assertEqual(list(monthly_payment_reminder_periods(as_of=today)), [])
+        self.assertEqual(list(monthly_payment_reminder_periods(as_of=today + timedelta(days=27))), [])
+
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        SCHEME_REMINDERS_ENABLED=True,
+        SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES=True,
+    )
+    def test_receipt_and_stale_checkout_emails_use_distinct_evidence(self):
+        from django.core import mail
+        from django.utils import timezone
+        from schemes.reminders import build_scheme_reminder_plan, deliver_scheme_reminder
+
+        paid = self.cash(self.account())
+        pending = initiate_razorpay_contribution(scheme_account=self.account(),
+                                               amount=Decimal("500"), gateway=self.gateway())
+        today = timezone.localdate()
+        early = build_scheme_reminder_plan(as_of=today).candidates
+        self.assertFalse(any(c.kind == "PAYMENT_PENDING" for c in early))
+        with patch("django.utils.timezone.now", return_value=NOW + timedelta(hours=2)):
+            candidates = {c.kind: c for c in build_scheme_reminder_plan(as_of=today).candidates
+                          if c.kind in ("PAYMENT_PENDING", "PAYMENT_RECORDED")}
+            for kind in ("PAYMENT_RECORDED", "PAYMENT_PENDING"):
+                self.assertEqual(deliver_scheme_reminder(candidates[kind]).outcome, "SENT")
+                self.assertEqual(deliver_scheme_reminder(candidates[kind]).outcome, "ALREADY_SENT")
+            self.assertIn(reverse("schemes:contribution_receipt", args=[paid.pk]), mail.outbox[0].body)
+            self.assertIn(reverse("schemes:payment_status", args=[pending.pk]), mail.outbox[1].body)
+            self.assertIn("do not pay again", mail.outbox[1].body)
+            Contribution.objects.filter(pk=pending.pk).update(status=Contribution.Status.ABANDONED)
+            self.assertEqual(deliver_scheme_reminder(candidates["PAYMENT_PENDING"]).outcome, "SKIPPED")
+        self.assertEqual(len(mail.outbox), 2)
+
     def test_five_families_both_units_show_real_entry_without_writes(self):
         for metal in (False, True):
             for required, options in ((False, {}), (False, dict(eligibility_policy="CALENDAR", duration_months=1)),

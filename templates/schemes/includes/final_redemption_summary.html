@@ -1,0 +1,17 @@
+{% load workspace %}
+<section class="card card-body mb-4" aria-labelledby="final-redemption">
+  <h2 class="h4" id="final-redemption">{% if redemption.showroom_refunded_on %}Refund completed{% else %}Redemption completed{% endif %}</h2>
+  <dl class="row mb-0">
+    <dt class="col-sm-5">Date</dt>
+    <dd class="col-sm-7">{% if redemption.showroom_refunded_on %}{{ redemption.showroom_refunded_on|date:'d M Y' }}{% else %}{{ redemption.completed_at|date:'d M Y' }}{% endif %}</dd>
+    {% if redemption.showroom_refunded_on %}
+    <dt class="col-sm-5">Amount refunded</dt><dd class="col-sm-7">₹{{ redemption.showroom_refund_amount|inr }}</dd>
+    {% else %}
+    <dt class="col-sm-5">Redeemed</dt><dd class="col-sm-7">{% include 'schemes/includes/redemption_amount.html' %}</dd>
+    {% endif %}
+    {% if redemption.external_reference %}
+    <dt class="col-sm-5">{% if redemption.showroom_refunded_on %}Refund reference{% elif redemption.settlement_type == 'JEWELLERY_PURCHASE' %}Invoice reference{% else %}External reference{% endif %}</dt>
+    <dd class="col-sm-7 text-break">{{ redemption.external_reference }}</dd>
+    {% endif %}
+  </dl>
+</section>

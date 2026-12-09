@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -3451,6 +3452,9 @@ class SchemeReminder(models.Model):
             "UPCOMING_MONTHLY_COMPLETION",
             "Upcoming monthly completion",
         )
+        MONTHLY_PAYMENT_DUE = "MONTHLY_PAYMENT_DUE", "Monthly payment due"
+        PAYMENT_RECORDED = "PAYMENT_RECORDED", "Payment recorded"
+        PAYMENT_PENDING = "PAYMENT_PENDING", "Payment awaiting confirmation"
         ALLOCATION_EXCEPTION = (
             "ALLOCATION_EXCEPTION",
             "Allocation exception",
@@ -3503,6 +3507,9 @@ class SchemeReminder(models.Model):
                     kind__in=[
                         "UPCOMING_ELIGIBILITY",
                         "UPCOMING_MONTHLY_COMPLETION",
+                        "MONTHLY_PAYMENT_DUE",
+                        "PAYMENT_RECORDED",
+                        "PAYMENT_PENDING",
                         "ALLOCATION_EXCEPTION",
                         "COMPLETED_REDEMPTION",
                         "COMPLETED_INR_SETTLEMENT",
@@ -3521,6 +3528,22 @@ class SchemeReminder(models.Model):
                         contribution__isnull=True,
                         redemption__isnull=True,
                         eligibility_lead_days__isnull=False,
+                        inr_completion__isnull=True,
+                    )
+                    | models.Q(
+                        kind="MONTHLY_PAYMENT_DUE",
+                        audience="CUSTOMER",
+                        contribution__isnull=True,
+                        redemption__isnull=True,
+                        eligibility_lead_days__isnull=True,
+                        inr_completion__isnull=True,
+                    )
+                    | models.Q(
+                        kind__in=["PAYMENT_RECORDED", "PAYMENT_PENDING"],
+                        audience="CUSTOMER",
+                        contribution__isnull=False,
+                        redemption__isnull=True,
+                        eligibility_lead_days__isnull=True,
                         inr_completion__isnull=True,
                     )
                     | models.Q(
@@ -3594,6 +3617,12 @@ class SchemeReminder(models.Model):
                 errors["eligibility_lead_days"] = (
                     "An upcoming eligibility reminder requires a positive lead time."
                 )
+        if self.kind == self.Kind.MONTHLY_PAYMENT_DUE:
+            from .instalments import has_monthly_instalments
+            if (not has_monthly_instalments(self.scheme_account) or not self.event_date
+                    or not self.scheme_account.instalment_periods.filter(
+                        ends_before=self.event_date + timedelta(days=1)).exists()):
+                errors["event_date"] = "A monthly payment reminder needs the last payable day of a recorded instalment period."
         if errors:
             raise ValidationError(errors)
 

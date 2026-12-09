@@ -110,9 +110,10 @@ def send_enrolment_request_received(*, enrolment_request, base_url):
 
 
 def send_enrolment_request_decision(*, enrolment_request, base_url):
+    account = enrolment_request.scheme_account
     customer_url = _absolute_url(
         base_url,
-        reverse(
+        reverse("schemes:my_scheme_detail", args=[account.scheme_number]) if account else reverse(
             "schemes:my_enrolment_request_detail",
             args=[enrolment_request.pk],
         ),

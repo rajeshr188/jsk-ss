@@ -1,6 +1,6 @@
 import hashlib
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from itertools import chain
 
 from django.conf import settings
@@ -16,6 +16,7 @@ from .models import (
     InrSettlementCompletion,
     Redemption,
     SchemeAccount,
+    SchemeInstalmentPeriod,
     SchemeReminder,
     SchemeReminderDeliveryAttempt,
 )
@@ -40,6 +41,7 @@ class SchemeReminderCandidate:
     redemption: Redemption | None = None
     eligibility_lead_days: int | None = None
     inr_completion: InrSettlementCompletion | None = None
+    monthly_period: SchemeInstalmentPeriod | None = None
 
     @property
     def idempotency_key(self):
@@ -115,6 +117,34 @@ def build_scheme_reminder_plan(*, as_of):
     owner_emails = get_scheme_reminder_owner_emails()
     candidates = []
     invalid_customer_recipients = 0
+
+    if (settings.SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES
+            and as_of == timezone.localdate()):
+        from .payment_notifications import payment_notification_candidates
+        for kind, payment, event_date in payment_notification_candidates(now=timezone.now()):
+            recipient = _customer_recipient(payment.scheme_account)
+            if recipient:
+                candidates.append(_candidate(kind=kind, audience=SchemeReminder.Audience.CUSTOMER,
+                    recipient_email=recipient, scheme_account=payment.scheme_account,
+                    event_date=event_date, contribution=payment))
+            else:
+                invalid_customer_recipients += 1
+
+    if settings.SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS:
+        from .monthly_payment_reminders import monthly_payment_reminder_periods
+        for period in monthly_payment_reminder_periods(as_of=as_of):
+            recipient = _customer_recipient(period.scheme_account)
+            if recipient:
+                candidates.append(SchemeReminderCandidate(
+                    kind=SchemeReminder.Kind.MONTHLY_PAYMENT_DUE,
+                    audience=SchemeReminder.Audience.CUSTOMER,
+                    recipient_email=recipient,
+                    scheme_account=period.scheme_account,
+                    event_date=period.ends_before - timedelta(days=1),
+                    monthly_period=period,
+                ))
+            else:
+                invalid_customer_recipients += 1
 
     if (
         settings.SCHEME_REMINDER_CUSTOMER_ELIGIBILITY
@@ -241,7 +271,11 @@ def build_scheme_reminder_plan(*, as_of):
 
 
 def _action_url(candidate):
-    if candidate.audience == SchemeReminder.Audience.CUSTOMER:
+    if candidate.kind == SchemeReminder.Kind.PAYMENT_RECORDED:
+        path = reverse("schemes:contribution_receipt", args=[candidate.contribution.pk])
+    elif candidate.kind == SchemeReminder.Kind.PAYMENT_PENDING:
+        path = reverse("schemes:payment_status", args=[candidate.contribution.pk])
+    elif candidate.audience == SchemeReminder.Audience.CUSTOMER:
         path = reverse(
             "schemes:my_scheme_detail",
             args=[candidate.scheme_account.scheme_number],
@@ -282,6 +316,10 @@ def _build_message(candidate):
         ),
         "action_url": _action_url(candidate),
         "inr_completion": candidate.inr_completion,
+        "monthly_payment_amount": candidate.monthly_period.amount if candidate.monthly_period else None,
+        "monthly_payment_due_on": candidate.event_date,
+        "plan_name": candidate.scheme_account.display_plan_name,
+        "payment_amount": candidate.contribution.amount if candidate.contribution else None,
     }
     subject = render_to_string(
         "schemes/email/scheme_reminder_subject.txt",
@@ -354,7 +392,33 @@ def deliver_scheme_reminder(candidate, *, as_of=None):
         allowed = False
     if candidate.kind != SchemeReminder.Kind.COMPLETED_INR_SETTLEMENT:
         allowed = allowed and candidate.inr_completion is None
-    if candidate.kind in eligibility_kinds:
+    if candidate.kind in (SchemeReminder.Kind.PAYMENT_RECORDED, SchemeReminder.Kind.PAYMENT_PENDING):
+        from .payment_notifications import payment_notification_candidates
+        allowed = (allowed and settings.SCHEME_REMINDER_CUSTOMER_PAYMENT_UPDATES
+                   and candidate.audience == SchemeReminder.Audience.CUSTOMER
+                   and candidate.contribution is not None and candidate.redemption is None
+                   and candidate.eligibility_lead_days is None and candidate.monthly_period is None
+                   and (as_of is None or as_of == timezone.localdate()))
+        if allowed:
+            entry = next(payment_notification_candidates(now=timezone.now(),
+                contribution_id=candidate.contribution.pk, account_id=account.pk), None)
+            allowed = (entry is not None and entry[0] == candidate.kind and entry[2] == candidate.event_date)
+            if allowed:
+                candidate = replace(candidate, contribution=entry[1])
+    elif candidate.kind == SchemeReminder.Kind.MONTHLY_PAYMENT_DUE:
+        from .monthly_payment_reminders import monthly_payment_reminder_periods
+        today = timezone.localdate(timezone=AGREEMENT_TIMEZONE)
+        allowed = (allowed and settings.SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS
+                   and candidate.audience == SchemeReminder.Audience.CUSTOMER
+                   and candidate.contribution is None and candidate.redemption is None
+                   and candidate.eligibility_lead_days is None and candidate.monthly_period is not None
+                   and (as_of is None or as_of == today))
+        if allowed:
+            period = next(monthly_payment_reminder_periods(as_of=today, account_id=account.pk), None)
+            allowed = (period is not None and period.pk == candidate.monthly_period.pk
+                       and period.ends_before - timedelta(days=1) == candidate.event_date)
+            candidate = replace(candidate, monthly_period=period)
+    elif candidate.kind in eligibility_kinds:
         today = timezone.localdate(timezone=AGREEMENT_TIMEZONE)
         # Explicit legacy date replay remains available. Monthly evidence is a
         # current projection, so even a confirmed CLI override cannot replay it.

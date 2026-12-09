@@ -413,7 +413,7 @@ class RedemptionViewTests(TestCase):
         )
         make_paid_contribution(self.account, Decimal("5000.00"), "view-source")
 
-    def test_owner_completes_redemption_and_customer_sees_history(self):
+    def test_owner_completes_redemption_and_customer_sees_summary_and_statement(self):
         self.client.force_login(self.owner)
         url = reverse("schemes:redemption_create", args=[self.account.scheme_number])
         page = self.client.get(url)
@@ -439,9 +439,17 @@ class RedemptionViewTests(TestCase):
         detail = self.client.get(
             reverse("schemes:my_scheme_detail", args=[self.account.scheme_number])
         )
-        self.assertContains(detail, redemption.redemption_number)
+        self.assertContains(detail, "Redemption completed")
+        self.assertContains(detail, "SETTLEMENT-5000")
         self.assertContains(detail, "5,000.00")
-        self.assertNotContains(detail, ">Pay now<")
+        self.assertNotContains(detail, "Settlement records")
+        pay_url = reverse("schemes:pay_contribution", args=[self.account.scheme_number])
+        self.assertNotContains(detail, f'href="{pay_url}"')
+
+        statement_url = reverse("schemes:scheme_statement", args=[self.account.scheme_number])
+        self.assertContains(detail, f'href="{statement_url}"')
+        statement = self.client.get(statement_url)
+        self.assertContains(statement, redemption.redemption_number)
 
     def test_customer_cannot_access_owner_redemption_views(self):
         self.client.force_login(self.customer.user)

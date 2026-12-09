@@ -1,5 +1,30 @@
 # Testing
 
+## December customer workspace and email acceptance — 9 December 2026
+
+Production baseline `be2745f` passed [PR #92 hosted validation](https://github.com/rajeshr188/jsk-ss/actions/runs/48089347197)
+and the [main image publication and scan](https://github.com/rajeshr188/jsk-ss/actions/runs/48093860236).
+Production migrations 0062/0063 and post-release closure, payment/financial,
+Razorpay and graded-rate checks passed.
+
+The local follow-up passed these separate focused PostgreSQL runs. They overlap
+and must not be added together as complete-suite coverage.
+
+| Area | Evidence |
+| --- | --- |
+| Monthly windows and customer/owner workspace | 46 tests for calendar and anniversary dates, final-payment guard and workspace transitions |
+| Monthly reminders and approval email | 60 tests for eligible windows, deduplication, paid and pending exclusions and enrolment email |
+| Payment updates and signup guide | 29 tests using in-memory email; Django checks and migration drift check passed |
+| Savings figures and charts | 35 tests for weighted averages, exact-grade credits, reversals and qualifying counts |
+| Customer settlement display | 25 tests for open, final, refund and corrected records; normal statement and owner paths retained |
+
+The final combined PostgreSQL regression passed 64 tests, Django system
+checks and migration drift checks. Browser automation against synthetic
+owner and customer accounts passed at 390px and 1440px, including the compact
+header, mobile menu, agreement directory and expandable accumulation chart.
+Full hosted CI, exact-image migration rehearsal and controlled inbox acceptance
+are still needed. Never treat SMTP acceptance as proof of inbox delivery.
+
 ## Final CI rollout acceptance — 7 December 2026
 
 PR #85 full run **47794341954** passed **1,605 cases / four reports / no omissions

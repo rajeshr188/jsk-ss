@@ -1,5 +1,30 @@
 # Future Work Register
 
+## Active register — 9 December 2026
+
+| Priority | Work | Status and next evidence |
+| --- | --- | --- |
+| Before the next production window | **FW-PROD-011 · Image housekeeping** | Installed and scheduled. A stale current-image pin caused the latest service refusal. The pin was refreshed while preserving every prior pin. Locked preview found zero candidates; confirm a successful scheduled run and re-pin after the next healthy release. |
+| Next application release | **Workspace, dashboard and customer emails** | [PR #93](https://github.com/rajeshr188/jsk-ss/pull/93). The consolidated local review passed. Re-run protected CI on the corrected payment presentation regression and rehearse migrations 0064/0065 with the published image. Deploy with the three email settings off, then dry-run and verify inbox delivery before activating them individually. |
+| Owner follow-up | **FW-PRIV-001B · Open privacy decisions** | Two overdue reviews remain. Record each case's actual disposition or next review date. Signed-out verification and external/provider and restore-reconciliation evidence remain separate. |
+| After app acceptance | **Customer payment clarity** | Show the last payable day and agreed amount when a monthly window is open. Tighten checkout outcome wording and observe whether customers can find receipts, distinguish pending from paid, and avoid paying twice. |
+| Operational follow-up | **FW-PAY-003, FW-PROD-003/007, FW-MEDIA-002** | Exercise bounded payment recovery, rehearse coordinated secret rotation, measure security-log preservation, and prove protected application/media recovery custody. Managed PostgreSQL migration and deletion are complete under FW-PROD-010. |
+| Observe | **FW-ELIG-002 · Real delivery evidence** | Existing production reminder job is healthy and six redemption notices were accepted by the provider. Qualifying-completion and new monthly/payment-update inbox observations remain separate. |
+| Deferred | **FW-MOBILE-004/005, varied plans, paid FW-PROD-002 monitoring** | Keep the current two 22K offers and PWA/TWA baseline. Broader Play release, native clients, extra products and paid services await a recorded need or their own readiness evidence. Separate staging remains an option for higher-risk releases. |
+
+**Complete:** FW-CI-002/ADR-0019 is live in the repository release pipeline.
+PR #92 passed full CI and its successful main publication used validated-tree
+reuse. Current coverage stays intact. Billing and runtime-query performance
+claims still need measurement.
+
+The owner plan detail workflow from #80 and expiry source from superseded #81
+are live. The older registration queue has no remaining pending entries.
+FW-CMS-004 is publicly launched, with five live public articles.
+Further editorial, catalogue and plan-media expansion remains demand-led.
+
+The dated checkpoints below are historical evidence. The table above governs
+current priorities where an older entry shows a different state.
+
 7 December final acceptance supersedes older pending CI checkpoints:
 **FW-CI-002 / ADR-0019 rollout is complete.** #85 passed all 1,605 hosted cases and
 required gates; main `7921d90` reused that proof and built/scanned/published its
@@ -8,8 +33,8 @@ actual image with the final gate successful in 47797462008. Measured shards are
 unverified. Keep timing refreshes in a necessary runtime/CI batch; preserve all
 whole-class migration/concurrency/financial coverage. Production query-latency/
 tuning and account billing analysis remain separate future reviews.
-**FW-PROD-011 is source validated, not installed/deployed**; use the bounded release
-process next. No paid services, on-host builds, broad prune or live data changes.
+At that checkpoint, **FW-PROD-011** was source validated and still awaiting
+installation. See the active register for the installed timer's current state.
 
 7 December latest acceptance: #84 is merged at `3ccab98` with all 1,601 hosted
 tests and required gates passed. Main actually reused the exact-tree receipt, but
@@ -729,10 +754,8 @@ outcome by itself. Source: [official HTMX documentation](https://htmx.org/docs/)
 
 ## Prioritization
 
-Use the **29 October current priority override** above for active delivery order:
-one reviewed supported offer through controlled activation, then observed feedback,
-then one scoped improvement. The principles below govern risk; they do not reopen
-every historic backlog item as a new prerequisite for this already-deployed builder.
+Use the **9 December active register** for delivery order. The principles below
+govern risk. Historical builder and offer checkpoints remain as release evidence.
 
 1. Protect real funds: monitoring, recovery, rotation, webhook reconciliation, and
    correction controls.
@@ -763,10 +786,8 @@ every historic backlog item as a new prerequisite for this already-deployed buil
     The broad run passed 134 tests in 1,633.997s; 23 final focused tests verify the
     final SQL-error guard and concurrent settlement replacements. One profiled
     local case improved 21.4%; this is not a hosted or invoice savings claim.
-  - [ ] Validate the workflow locally and obtain one final hosted complete run before
-    merge/release. Local lint/scope checks pass; owner explicitly chose a draft and
-    deferred the full hosted run to conserve budget. Do not launch repeated paid
-    full runs during implementation or mark this draft ready without that decision.
+  - [x] Complete local and hosted acceptance. The final #85 rollout and later #92
+    publication succeeded. Keep full hosted validation for the final runtime tree.
   - [ ] Measure the first real cached build/full run before claiming hosted cost
     savings. Rebalance whole classes using measured durations only if needed;
     more parallel runners alone do not reduce aggregate compute minutes.
@@ -837,8 +858,8 @@ every historic backlog item as a new prerequisite for this already-deployed buil
   certificate renewal, backup failure, escalation, and retention. Paid monitoring
   remains explicitly deferred for budget reasons; local checks and provider consoles
   do not close this item.
-- **FW-PROD-003 — Rehearse coordinated secret rotation:** Postmark delivery and the
-  owned Django Site identity are verified. Rehearse Django signing-key, database,
+- **FW-PROD-003 — Rehearse coordinated secret rotation:** SES is the live SMTP
+  provider and former Postmark evidence is historical. Rehearse Django signing-key, database,
   SMTP, Razorpay API, and webhook-secret changes with bounded overlap or coordinated
   cutover, rollback criteria, and retained evidence. SMTP token rotation remains
   explicitly deferred.
@@ -1064,9 +1085,9 @@ every historic backlog item as a new prerequisite for this already-deployed buil
     fresh applications through existing identity safeguards.
   - [x] Test permission/CSRF, stale/racing decisions, retained evidence, no messages
     or financial changes and correct Needs attention/Recorded decisions counts.
-  - [ ] Pass hosted CI and deploy `accounts.0010` with a verified recovery point;
-    review and expire the three eligible requests individually. Obtain a genuine
-    applicant versus obsolete/test decision for the separate verified request.
+  - [x] Integrate and deploy the `accounts.0010` expiry workflow. PR #81 was
+    superseded; its exact commit is included in the live #92 history. Current
+    production statuses are three expired, one rejected and ten approved.
   This is not completed cleanup, applicant-data erasure or a retention-period policy.
 
 - **FW-PRIV-001B — Complete verified customer account deletion:** ADR-0015 is accepted,
@@ -1134,12 +1155,12 @@ every historic backlog item as a new prerequisite for this already-deployed buil
 
 ## Rates, media, and catalogue
 
-- **FW-CMS-004 — Complete the bounded Jewellery journal launch:** The separate
+- **FW-CMS-004 — Public Articles launched:** The separate
   Wagtail root/article model, dedicated staff groups/media/workflow, Bootstrap 5
-  presentation, and disabled-first gate are deployed and production-accepted. Create
-  and approve genuine business-authored articles, then verify direct routes, mobile,
-  accessibility, metadata, pagination, and R2 renditions before separately enabling
-  public discovery. Scheme Rates, plans, products, policies, customer advice, and
+  presentation, and disabled-first gate are deployed. Public discovery is enabled
+  and production has five live public articles as of 9 December. Continue to
+  review direct routes, accessibility, metadata and R2 renditions as content changes.
+  Scheme Rates, plans, products, policies, customer advice, and
   financial records remain outside the journal.
 - **FW-RATE-003 — Keep external rates informational:** If market data is later useful,
   add it only as owner-facing reference information. It must not control customer

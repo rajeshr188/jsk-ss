@@ -207,6 +207,7 @@ def owner_dashboard(request):
 @require_GET
 @never_cache
 def owner_today(request):
+    from .selectors import get_owner_agreements
     from accounts.selectors import get_activation_attention
     from accounts.selectors import customer_account_deletion_queue
     application_keys = get_owner_application_keys()
@@ -221,6 +222,20 @@ def owner_today(request):
         "readiness": get_owner_readiness(),
         "privacy_due_count": customer_account_deletion_queue().filter(owner_review_due_at__lte=timezone.now()).count() if settings.CUSTOMER_ACCOUNT_DELETION_ENABLED else 0,
         "settlement_due_count": get_owner_settlement_review_count(),
+        "open_agreement_count": get_owner_agreements().count(),
+    })
+
+
+@owner_required
+@require_GET
+@never_cache
+def owner_agreements(request):
+    from .selectors import get_owner_agreements
+
+    closed = request.GET.get("status") == "closed"
+    page = Paginator(get_owner_agreements(closed=closed), 25).get_page(request.GET.get("page"))
+    return render(request, "schemes/owner_agreements.html", {
+        "page_obj": page, "agreements": page.object_list, "closed": closed,
     })
 
 
@@ -498,6 +513,7 @@ def reminder_delivery_log(request):
         {
             "reminders": get_owner_scheme_reminders()[:200],
             "reminders_enabled": settings.SCHEME_REMINDERS_ENABLED,
+            "monthly_payment_reminders_enabled": settings.SCHEME_REMINDER_CUSTOMER_MONTHLY_PAYMENTS,
             "eligibility_days": settings.SCHEME_REMINDER_ELIGIBILITY_DAYS,
         },
     )
@@ -1608,40 +1624,39 @@ def plan_edit(request, plan_id):
 def my_schemes(request, section="home"):
     from .selectors import (
         get_customer_payment_availability, get_customer_plan_next_action,
-        get_customer_request_progress, get_customer_savings_totals,
+        get_customer_request_progress, get_customer_savings_totals, get_open_agreements,
+        get_metal_acquisition_summary, get_customer_metal_accumulation, get_customer_monthly_progress,
     )
-    from accounts.application_selectors import get_customer_plan_applications
     from accounts.selectors import google_signin_candidates
+    from pages.offer_selectors import get_public_offers
 
     account_summary = get_customer_scheme_summary(request.user)
-    account_page = Paginator(account_summary, 12).get_page(request.GET.get("page"))
+    is_home = section == "home"
+    account_page = Paginator(
+        get_open_agreements(account_summary) if is_home else account_summary, 12,
+    ).get_page(request.GET.get("page"))
     accounts = list(account_page.object_list)
+    accumulation = get_customer_metal_accumulation(accounts)
     for account in accounts:
         account.payment_availability = get_customer_payment_availability(account)
         account.next_action = get_customer_plan_next_action(account, account.payment_availability)
-    applications = list(get_customer_plan_applications(request.user)[:3])
-    actions = {account.pk: account.next_action for account in accounts}
-    for application in applications:
-        application.next_action = actions.get(application.scheme_account_id)
-    from .selectors import get_customer_attention_accounts
-    attention = list(get_customer_attention_accounts(request.user))
-    for account in attention:
-        account.next_action = get_customer_plan_next_action(account)
+        account.metal_acquisition = get_metal_acquisition_summary(account)
+        account.accumulation_points = accumulation.get(account.pk)
+        account.monthly_progress = get_customer_monthly_progress(account)
+    intake_enabled = settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED and request.user.role == "CUSTOMER"
     return render(
         request,
         "schemes/my_schemes.html",
         {
             "scheme_accounts": accounts,
             "savings_totals": get_customer_savings_totals(account_summary),
-            "page_obj": account_page, "section": section, "attention_accounts": attention,
-            "plan_applications": applications,
-            "application_updates": get_customer_request_progress(request.user, attention_only=True),
+            "page_obj": account_page, "section": section,
+            "application_updates": get_customer_request_progress(request.user, attention_only=True) if is_home else (),
+            "available_offers": get_public_offers(limit=3) if is_home and intake_enabled else (),
             "mock_payment_enabled": mock_payment_is_enabled(),
             "payment_gateway_enabled": payment_gateway_is_configured(),
             "cash_scheme_activity_enabled": cash_scheme_activity_is_enabled(),
-            "enrolment_requests_enabled": (
-                settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED
-            ),
+            "enrolment_requests_enabled": intake_enabled,
             "show_google_signin_prompt": section == "home" and google_signin_candidates().filter(pk=request.user.pk).exists(),
         },
     )
@@ -1670,7 +1685,10 @@ def customer_documents(request):
 @login_required
 @never_cache
 def my_scheme_detail(request, scheme_number):
-    from .selectors import get_customer_payment_availability, get_customer_plan_next_action, get_metal_acquisition_summary
+    from .selectors import (
+        get_customer_payment_availability, get_customer_plan_next_action, get_metal_acquisition_summary,
+        get_customer_metal_accumulation, get_customer_monthly_progress,
+    )
 
     account = get_customer_scheme_account(request.user, scheme_number)
     if account is None:
@@ -1683,6 +1701,11 @@ def my_scheme_detail(request, scheme_number):
     payment_availability = get_customer_payment_availability(account)
     payments_page = Paginator(get_contribution_history(account), 25).get_page(request.GET.get("page"))
     redemptions_page = Paginator(get_redemption_history(account), 25).get_page(request.GET.get("redemption_page"))
+    final_redemption = None
+    if account.status == SchemeAccount.Status.REDEEMED and redemptions_page.paginator.count == 1:
+        redemption = redemptions_page.object_list[0]
+        if not hasattr(redemption, "reversal"):
+            final_redemption = redemption
     return render(
         request,
         "schemes/my_scheme_detail.html",
@@ -1692,10 +1715,13 @@ def my_scheme_detail(request, scheme_number):
             "cash_bonus": get_cash_bonus_summary(account),
             "metal_balance": get_metal_balance(account),
             "metal_acquisition": get_metal_acquisition_summary(account),
+            "accumulation_points": get_customer_metal_accumulation([account]).get(account.pk),
+            "monthly_progress": get_customer_monthly_progress(account),
             "contributions": payments_page.object_list,
             "page_obj": payments_page,
             "redemptions_page": redemptions_page,
             "redemptions": redemptions_page.object_list,
+            "final_redemption": final_redemption,
             "mock_payment_enabled": mock_payment_is_enabled(),
             "payment_gateway_enabled": payment_gateway_is_configured(),
             "razorpay_mode": (

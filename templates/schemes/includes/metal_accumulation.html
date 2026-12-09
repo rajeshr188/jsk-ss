@@ -1,0 +1,18 @@
+{% load l10n %}
+{% if points %}
+<details class="mb-3">
+  <summary class="fw-semibold">Grams accumulated over time</summary>
+  <p class="small text-secondary my-2">Last six months of cumulative credits, including earlier credits. Reversed payments are excluded. Redemptions appear in your remaining balance.</p>
+  {% with latest=points|last %}
+  <ul class="list-unstyled mb-0">
+    {% for month, grams in points %}
+    <li class="d-flex align-items-center gap-2 small">
+      <span class="text-nowrap">{{ month|date:'M Y' }}</span>
+      <meter class="flex-fill" value="{{ grams|unlocalize }}" max="{{ latest.1|unlocalize }}" aria-hidden="true"></meter>
+      <strong class="text-end text-nowrap">{{ grams|floatformat:3 }} g</strong>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endwith %}
+</details>
+{% endif %}

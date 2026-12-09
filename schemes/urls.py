@@ -24,6 +24,7 @@ urlpatterns = [
     path("start/", views.post_login, name="post_login"),
     path("owner/", views.owner_dashboard, name="owner_dashboard"),
     path("owner/today/", views.owner_today, name="owner_today"),
+    path("owner/agreements/", views.owner_agreements, name="owner_agreements"),
     path("owner/applications/", views.owner_applications, name="owner_applications"),
     path("owner/activation/", views.owner_activation_queue, name="owner_activation_queue"),
     path("owner/activation/<uuid:invitation_id>/dismiss/", views.owner_dismiss_login_setup, name="owner_dismiss_login_setup"),

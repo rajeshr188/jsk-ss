@@ -5,7 +5,7 @@
   {% if audience == 'owner' %}
   <p>A customer submitted a non-binding request for <strong>{{ enrolment_request.plan_name_snapshot }} — {{ enrolment_request.entitlement_name }}</strong>. Review the request before creating any agreement.</p>
   {% elif event == 'enrolled' %}
-  <p>Your <strong>{{ enrolment_request.plan_name_snapshot }}</strong> agreement has been created after showroom review. Sign in to see the recorded agreement. Payment is available only under its recorded terms and current payment controls.</p>
+  <p>Your <strong>{{ enrolment_request.plan_name_snapshot }}</strong> agreement has been created after showroom approval. Sign in and open your plan for your first payment. Select “Make a payment” when available. If your payment window has not opened, check the plan for its current status.</p>
   {% elif event == 'declined' %}
   <p>The showroom has reviewed and declined your request. No scheme account or payment access was created. Contact the showroom if you need clarification.</p>
   {% elif event == 'expired' %}
@@ -13,7 +13,7 @@
   {% else %}
   <p>We received your non-binding request for <strong>{{ enrolment_request.plan_name_snapshot }} — {{ enrolment_request.entitlement_name }}</strong>. This is not enrolment and does not create payment access. The showroom will contact you and review the current terms before any agreement is created.</p>
   {% endif %}
-  <p><a href="{{ action_url }}">Open the request</a></p>
+  <p><a href="{{ action_url }}">{% if event == 'enrolled' %}Open your plan{% else %}Open the request{% endif %}</a></p>
   {% if enrolment_request.request_schema_version == 2 %}
   <p>Recorded request: {{ enrolment_request.entitlement_name }}; requested amount INR {{ enrolment_request.requested_contribution_amount }}.</p>
   <dl>{% for label, value in enrolment_request.independent_terms %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>

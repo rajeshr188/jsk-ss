@@ -3,6 +3,7 @@
 <div class="offcanvas-header"><h2 class="h5" id="owner-navigation-title">Owner workspace</h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#owner-navigation" aria-label="Close navigation"></button></div>
 <div class="offcanvas-body"><nav aria-label="Owner workspace">
 <a class="workspace-nav-link" {% if current == 'owner_today' %}aria-current="page"{% endif %} href="{% url 'schemes:owner_today' %}">Today</a>
+<a class="workspace-nav-link" {% if current == 'owner_agreements' %}aria-current="page"{% endif %} href="{% url 'schemes:owner_agreements' %}">Agreements</a>
 <a class="workspace-nav-link" {% if current == 'customer_list' %}aria-current="page"{% elif current == 'customer_detail' %}aria-current="location"{% endif %} href="{% url 'schemes:customer_list' %}">Customers</a>
 <a class="workspace-nav-link" {% if current == 'owner_applications' %}aria-current="page"{% elif current == 'customer_registration_detail' or current == 'owner_enrolment_request_detail' %}aria-current="location"{% endif %} href="{% url 'schemes:owner_applications' %}">Applications</a>
 <a class="workspace-nav-link" {% if current == 'owner_activation_queue' %}aria-current="page"{% endif %} href="{% url 'schemes:owner_activation_queue' %}">Login setup recovery</a>

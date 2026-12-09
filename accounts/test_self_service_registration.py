@@ -81,6 +81,21 @@ class SelfServiceRegistrationTests(TestCase):
         self.assertFalse(SchemeAccount.objects.exists())
         self.assertFalse(Contribution.objects.exists())
 
+    @override_settings(CUSTOMER_SELF_SERVICE_WELCOME_EMAIL_ENABLED=True)
+    def test_completed_signup_sends_one_plan_guide_after_commit(self):
+        self._email_start()
+        self.client.post(self._verify_path())
+        complete = reverse("self_service_complete")
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(complete, self._details())
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("No payment is due while you wait for approval", mail.outbox[-1].body)
+        self.assertIn(reverse("schemes:scheme_enrolment_request_create", args=[self.plan.pk]), mail.outbox[-1].body)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(complete, self._details())
+        self.assertEqual(len(mail.outbox), 2)
+        self._assert_no_financial_records()
+
     @override_settings(CUSTOMER_SELF_SERVICE_REGISTRATION_ENABLED=False)
     def test_disabled_entry_keeps_the_legacy_offer_path(self):
         self.assertEqual(self.client.get(reverse("self_service_start")).status_code, 404)

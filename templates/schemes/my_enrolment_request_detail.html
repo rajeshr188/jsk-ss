@@ -6,20 +6,23 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <p class="page-eyebrow">Non-binding interest</p>
     <h1>{{ enrolment_request.plan_name_snapshot }}</h1>
-    <p class="page-subtitle">This request does not itself create a savings agreement or payment access.</p>
+    <p class="page-subtitle">Plan application · {{ enrolment_request.effective_status_label }}</p>
   </div>
   <div class="page-actions"><a class="btn btn-outline-dark" href="{% url 'schemes:my_enrolment_requests' %}">All requests</a></div>
 </div>
 
 <div class="alert alert-secondary"><strong>Next action:</strong>
-{% if enrolment_request.status == 'ENROLLED' %}Open your linked plan to review the approved agreement.
+{% if enrolment_request.status == 'ENROLLED' %}Your application was approved. Open your plan to view its terms and available payment options.
 {% elif enrolment_request.effective_status == 'EXPIRED' %}Contact the showroom about expiry or review current plans before submitting again.
 {% elif enrolment_request.status == 'PENDING_OWNER_REVIEW' and not offer_is_current %}Withdraw this request and confirm a current offer in a new application.
-{% elif enrolment_request.status == 'PENDING_OWNER_REVIEW' %}Your application is awaiting showroom review. The showroom must review current terms and the start date with you before approval.
+{% elif enrolment_request.status == 'PENDING_OWNER_REVIEW' %}Wait for showroom approval. No payment is due while you wait. After approval, this plan will appear under My plans.
 {% else %}This request is closed. Contact the showroom if you need help choosing another plan.{% endif %}
 <a href="{% url 'contact' %}">Showroom support</a></div>
+
+{% if enrolment_request.scheme_account %}
+<a class="btn btn-jsk mb-4" href="{% url 'schemes:my_scheme_detail' enrolment_request.scheme_account.scheme_number %}">Open plan and payments</a>
+{% endif %}
 
 {% if enrolment_request.status == 'PENDING_OWNER_REVIEW' and not offer_is_current %}
 <div class="alert alert-warning">

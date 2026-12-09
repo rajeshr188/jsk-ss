@@ -1,0 +1,5 @@
+{% if next_action.next_payment_on %}
+<p class="small mb-2"><strong>Next scheduled payment opens</strong>
+  <time datetime="{{ next_action.next_payment_on|date:'Y-m-d' }}">{{ next_action.next_payment_on|date:'d M Y' }}</time>
+</p>
+{% endif %}

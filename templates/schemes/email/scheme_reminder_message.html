@@ -2,7 +2,14 @@
 <html lang="en">
 <body>
   <p>{% if audience == 'CUSTOMER' %}Hello {{ customer_name }},{% else %}Hello,{% endif %}</p>
-  {% if kind == 'COMPLETED_INR_SETTLEMENT' %}
+  {% if kind == 'PAYMENT_RECORDED' %}
+    <p>We recorded your payment of <strong>INR {{ payment_amount|floatformat:2 }}</strong> for {{ plan_name }} ({{ scheme_number }}). Sign in to view your receipt.</p>
+  {% elif kind == 'PAYMENT_PENDING' %}
+    <p>Your online checkout for <strong>INR {{ payment_amount|floatformat:2 }}</strong> under {{ plan_name }} ({{ scheme_number }}) is still awaiting confirmation. If you were debited, do not pay again. Check the recorded status or contact the showroom for help.</p>
+  {% elif kind == 'MONTHLY_PAYMENT_DUE' %}
+    <p>Your scheduled payment of <strong>INR {{ monthly_payment_amount|floatformat:2 }}</strong> for {{ plan_name }} ({{ scheme_number }}) is due by <strong>{{ monthly_payment_due_on|date:'d M Y' }}</strong> (India time).</p>
+    <p>Sign in to check the latest payment status and select <strong>Make a payment</strong>. If you have already paid or your payment is awaiting confirmation, check your plan before trying again.</p>
+  {% elif kind == 'COMPLETED_INR_SETTLEMENT' %}
     <p>Final INR purchase-credit settlement <strong>{{ inr_completion.pk }}</strong> for scheme <strong>{{ scheme_number }}</strong> was recorded on {{ inr_completion.event.created_at|date:'d M Y' }} (India time).</p>
     <p>All paid principal of <strong>INR {{ inr_completion.proposal.principal|floatformat:2 }}</strong> has been recorded as fulfilled:</p>
     <ul><li>INR {{ inr_completion.proposal.principal_to_invoice|floatformat:2 }} applied toward jewellery.</li><li>INR {{ inr_completion.proposal.principal_refund|floatformat:2 }} returned through the recorded original-source refund routes.</li></ul>
@@ -38,7 +45,7 @@
       <p>Review the immutable redemption ledger using the link below.</p>
     {% endif %}
   {% endif %}
-  <p><a href="{{ action_url }}">Review scheme information</a></p>
+  <p><a href="{{ action_url }}">{% if kind == 'PAYMENT_RECORDED' %}View receipt{% elif kind == 'PAYMENT_PENDING' %}Check payment status{% else %}Review scheme information{% endif %}</a></p>
   <p><small>This is a transactional service message from Jai Sri Krishna Jewellery. Email-provider acceptance is recorded as delivery evidence, but it does not prove that this message was received or read.</small></p>
 </body>
 </html>

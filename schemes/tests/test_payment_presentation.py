@@ -32,9 +32,10 @@ class CustomerPaymentPresentationTests(TestCase):
     def test_dashboard_and_detail_hide_payment_during_pause(self):
         # A display restriction must not create an order or change the agreement.
         PaymentOperationsControl.objects.filter(pk=1).update(global_pause=True)
+        pay_url = reverse("schemes:pay_contribution", args=[self.account.scheme_number])
         for url in [reverse("schemes:my_schemes"), reverse("schemes:my_scheme_detail", args=[self.account.scheme_number])]:
             response = self.client.get(url)
-            self.assertNotContains(response, ">Pay now<")
+            self.assertNotContains(response, f'href="{pay_url}"')
             self.assertContains(response, "temporarily paused")
         self.assertEqual(Contribution.objects.count(), 0)
 
@@ -42,21 +43,24 @@ class CustomerPaymentPresentationTests(TestCase):
         # Unused test rates can be removed; no financial history references them.
         from schemes.models import SchemeRate
         SchemeRate.objects.all().delete()
+        pay_url = reverse("schemes:pay_contribution", args=[self.account.scheme_number])
         response = self.client.get(reverse("schemes:my_schemes"))
-        self.assertNotContains(response, ">Pay now<")
+        self.assertNotContains(response, f'href="{pay_url}"')
         self.assertContains(response, "Rate has not been published")
 
     def test_monthly_paid_or_expired_pending_has_no_new_payment_action(self):
+        pay_url = reverse("schemes:pay_contribution", args=[self.account.scheme_number])
         contribution = self.attempt()
         Contribution.objects.filter(pk=contribution.pk).update(checkout_expires_at=timezone.now() - timedelta(minutes=1))
         response = self.client.get(reverse("schemes:my_schemes"))
-        self.assertNotContains(response, ">Pay now<")
+        self.assertNotContains(response, f'href="{pay_url}"')
         self.assertContains(response, "awaiting provider reconciliation")
         with patch("schemes.payments.RazorpayPaymentGateway.verify_payment", return_value=True):
             confirm_razorpay_contribution(contribution_id=contribution.pk, callback_order_id=contribution.gateway_order_id, payment_id="pay_expired_presentation", signature="signed")
         response = self.client.get(reverse("schemes:my_schemes"))
-        self.assertNotContains(response, ">Pay now<")
-        self.assertContains(response, "calendar month has been received")
+        self.assertNotContains(response, f'href="{pay_url}"')
+        self.assertContains(response, "Your payment for this month is recorded.")
+        self.assertContains(response, "Next scheduled payment opens")
 
     def test_abandoned_is_never_labelled_pending_in_desktop_or_mobile_history(self):
         contribution = self.attempt()

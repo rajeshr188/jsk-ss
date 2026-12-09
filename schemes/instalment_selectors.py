@@ -173,6 +173,12 @@ def validated_instalment_periods(account):
     return periods
 
 
+class InstalmentPeriodPaid(ValidationError):
+    def __init__(self, next_payment_on):
+        super().__init__("This monthly period already has a qualifying payment.")
+        self.next_payment_on = next_payment_on
+
+
 def current_instalment_period(account, *, exclude_contribution_id=None):
     """New-payment guard; caller holds the agreement lock when mutating."""
     from .plan_policies import require_current_payment_workflow
@@ -184,7 +190,8 @@ def current_instalment_period(account, *, exclude_contribution_id=None):
     require_no_capture_exception(account)
     if exclude_contribution_id is not None and order_was_recovered(exclude_contribution_id):
         raise ValidationError("The recovered provider order is reconciliation-only; its checkout cannot be resumed.")
-    period = window_for_instant(validated_instalment_periods(account), timezone.now())
+    periods = validated_instalment_periods(account)
+    period = window_for_instant(periods, timezone.now())
     if account.status != "ACTIVE" or period is None:
         raise ValidationError("No current payable monthly period exists for this active agreement.")
     claims = InstalmentReservation.objects.filter(period__scheme_account=account)
@@ -194,14 +201,20 @@ def current_instalment_period(account, *, exclude_contribution_id=None):
         claims = claims.exclude(contribution_id=exclude_contribution_id)
     if claims.filter(state__in=["RESERVED", "ORDERING", "AWAITING", "REVIEW", "RELEASED_REVIEW"]).exists():
         raise ValidationError("Resolve the existing payment reservation or evidence review first.")
-    if claims.filter(period=period).exclude(state__in=["REVERSED", "RELEASED"]).exists():
-        raise ValidationError("This monthly period already has a qualifying payment.")
     orphan = Contribution.objects.filter(scheme_account=account,
         status__in=["PENDING", "PAID", "PAID_UNALLOCATED"], instalment_reservation__isnull=True)
     if exclude_contribution_id is not None:
         orphan = orphan.exclude(pk=exclude_contribution_id)
     if orphan.exists():
         raise ValidationError("A payment without a period reservation requires review.")
+    occupied_states = set(claims.filter(period=period).exclude(
+        state__in=["REVERSED", "RELEASED"],
+    ).values_list("state", flat=True))
+    if "QUALIFIED" in occupied_states:
+        next_window = next((window for window in periods if window.starts_on >= period.ends_before), None)
+        raise InstalmentPeriodPaid(next_window.starts_on if next_window else None)
+    if occupied_states:
+        raise ValidationError("This monthly period already has a qualifying payment.")
     return period
 
 

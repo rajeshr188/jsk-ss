@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.auth import login
 from django.contrib.auth.forms import SetPasswordMixin
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -16,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from .models import CustomUser
 from .self_service import (
     SESSION_KEY, complete_registration, enrolment_destination, grant_browser_access,
-    pending_registrations, selected_plan, send_verification, start_registration, token_matches, verify_email,
+    pending_registrations, selected_plan, send_enrolment_guide, send_verification, start_registration, token_matches, verify_email,
 )
 from .services import normalize_indian_mobile
 from .views import _source_ip
@@ -194,5 +195,10 @@ def registration_complete(request):
         else:
             request.session.pop(SESSION_KEY, None)
             login(request, user, backend="django.contrib.auth.backends.ModelBackend")
-            return redirect(enrolment_destination(plan_id))
+            destination = enrolment_destination(plan_id)
+            if (settings.CUSTOMER_SELF_SERVICE_WELCOME_EMAIL_ENABLED
+                    and settings.CUSTOMER_ENROLMENT_REQUESTS_ENABLED):
+                url = request.build_absolute_uri(destination)
+                transaction.on_commit(lambda: send_enrolment_guide(recipient=user.email, url=url))
+            return redirect(destination)
     return _signup_page(request, stage="complete", form=form, plan=selected_plan(registration.plan_id), email=registration.email)

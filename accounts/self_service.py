@@ -117,6 +117,26 @@ def send_verification(request, registration, raw_token):
         logger.warning("Self-service verification email could not be sent")
 
 
+def send_enrolment_guide(*, recipient, url):
+    try:
+        accepted = EmailMessage(
+            "Your login is ready. Choose a savings plan",
+            "Welcome to Jai Sri Krishna Jewellery.\n\n"
+            "1. Sign in and compare the available savings plans.\n"
+            "2. Choose a plan and submit an application. The showroom reviews each application separately.\n"
+            "3. After approval, open My plans to see your agreement and payment options. "
+            "No payment is due while you wait for approval.\n\n"
+            f"Find your next step: {url}",
+            settings.DEFAULT_FROM_EMAIL,
+            [recipient],
+            headers={"X-PM-TrackLinks": "None", "X-PM-TrackOpens": "false"},
+        ).send()
+        if accepted != 1:
+            logger.warning("Self-service enrolment guide was not accepted")
+    except Exception:
+        logger.warning("Self-service enrolment guide could not be sent")
+
+
 def pending_registrations():
     return SelfServiceRegistration.objects.filter(
         customer_user__isnull=True, expires_at__gt=timezone.now(),

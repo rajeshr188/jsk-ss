@@ -1,0 +1,26 @@
+{% extends '_base.html' %}
+{% block title %}Agreements | Jai Sri Krishna Jewellery{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><p class="page-eyebrow">Owner workspace</p><h1>Agreements</h1></div>
+</div>
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="Agreement status">
+  <a class="btn {% if closed %}btn-outline-dark{% else %}btn-jsk{% endif %}" {% if not closed %}aria-current="page"{% endif %} href="{% url 'schemes:owner_agreements' %}">Open agreements</a>
+  <a class="btn {% if closed %}btn-jsk{% else %}btn-outline-dark{% endif %}" {% if closed %}aria-current="page"{% endif %} href="{% url 'schemes:owner_agreements' %}?status=closed">Closed agreements</a>
+</nav>
+<ul class="list-group">
+  {% for agreement in agreements %}
+  <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div>
+      <h2 class="h6 mb-1">{{ agreement.display_plan_name }}</h2>
+      <p class="small mb-1"><a href="{% url 'schemes:customer_detail' agreement.customer_id %}">{{ agreement.customer.full_name }}</a> · {{ agreement.scheme_number }}</p>
+      <p class="small mb-0">{{ agreement.entitlement_name }} · {{ agreement.effective_status_label }}</p>
+    </div>
+    <a class="btn btn-outline-dark" href="{% url 'schemes:closure_workspace' agreement.scheme_number %}" aria-label="{% if closed %}View{% else %}Manage{% endif %} agreement {{ agreement.scheme_number }}">{% if closed %}View agreement{% else %}Manage agreement{% endif %}</a>
+  </li>
+  {% empty %}
+  <li class="list-group-item">No {% if closed %}closed{% else %}open{% endif %} agreements.</li>
+  {% endfor %}
+</ul>
+{% if page_obj.has_other_pages %}{% include 'schemes/includes/pagination.html' %}{% endif %}
+{% endblock %}

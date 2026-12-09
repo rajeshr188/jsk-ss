@@ -21,7 +21,7 @@ def get_independent_payment_availability(account):
     from django.conf import settings
     from .closure_selectors import accepted_closure
     from .instalments import has_monthly_instalments
-    from .instalment_selectors import resumable_instalment_contribution
+    from .instalment_selectors import InstalmentPeriodPaid, resumable_instalment_contribution
     from .models import SchemeAccount
     from .operations import PaymentAvailability, get_payment_availability
     from .payments import payment_gateway_is_configured
@@ -53,6 +53,9 @@ def get_independent_payment_availability(account):
         if resume and (resume.gateway_mode != "live" or resume.razorpay_checkout_expired):
             raise ValidationError("This checkout is expired or mode-mismatched; reconcile it before another payment.")
         validate_independent_payment_window(account, exclude_contribution_id=resume.pk if resume else None)
+    except InstalmentPeriodPaid as error:
+        return PaymentAvailability(False, "MONTH_PAID", "Your payment for this period is recorded.",
+                                   next_payment_on=error.next_payment_on)
     except ValidationError as error:
         return blocked("INDEPENDENT_PAYMENT_REVIEW", " ".join(error.messages))
     return get_payment_availability(metal_grade=account.metal_grade, savings_mode=account.savings_mode)
