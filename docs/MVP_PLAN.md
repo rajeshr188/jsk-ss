@@ -6,11 +6,11 @@
    current-image pin was corrected while preserving all prior pins. The locked
    preview found zero candidates. Confirm a successful timer run and refresh
    the current pin again after the next healthy release.
-2. **Package the current app work in one review.** Include both workspaces,
-   monthly windows, savings metrics, simplified settlement views and the three
-   opt-in customer email settings. Review desktop and mobile with synthetic
-   customers, replay the email scenarios locally, and check migrations 0064/0065
-   on PostgreSQL. Run one full hosted PR gate on the final reviewed tree.
+2. **Finish app review in [PR #93](https://github.com/rajeshr188/jsk-ss/pull/93).**
+   Both workspaces, monthly windows, savings metrics, settlement summaries
+   and the opt-in email settings passed combined local PostgreSQL and browser
+   checks. Complete the full hosted gate with the corrected payment test, then
+   rehearse migrations 0064/0065 using the scanned image.
 3. **Deploy the scanned main digest with the new email switches off.** Check
    recovery, migration plan, public readiness, roles, customer balances,
    payment intake and all seven timer schedules. Keep the previous image pinned.

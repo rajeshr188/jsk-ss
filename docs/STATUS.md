@@ -29,10 +29,13 @@ queue has three expired, one rejected and ten approved records, with no
 pending records in that workflow at the time of review.
 
 The December workspace, dashboard, settlement-display and email changes below
-are uncommitted local work on top of `be2745f`. No open PR or running release CI
-was visible at the review. Migrations 0064 and 0065 are applied to the disposable
-demo and pending in production. Local suites passed at intermediate checkpoints;
-the complete combined diff still needs one consolidated review and hosted run.
+are under review in [PR #93](https://github.com/rajeshr188/jsk-ss/pull/93).
+The consolidated local PostgreSQL suite passed 64 tests, and the mobile and
+desktop browser smoke checks passed for both roles. The first hosted run found
+a stale monthly-payment test assertion after the customer copy changed. The
+updated test checks that the dashboard shows the next payment window and omits
+the payment link while a further payment is unavailable. Migrations 0064 and
+0065 are applied to the disposable demo and pending in production.
 The dedicated email switches remain off in the demo and are not present in the
 running production release. See the [current delivery order](MVP_PLAN.md#current-delivery-order--9-december-2026).
 
